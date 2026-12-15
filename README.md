@@ -1,0 +1,1 @@
+Esta app se crea con la finalidad de que sea de uso gratuito para todos los combatientes de incendios Forestales de Latam, la idea es que pueda servir de mucha utilidad en la gestión y toma de desiciones ante la atención de incidentes por incendios Forestales.
