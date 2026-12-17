@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="es-CR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>SCI-201 · Resumen del incidente</title>
+<style>
+:root{--ink:#16211b;--mut:#55625a;--bg:#eef1ea;--card:#fff;--line:#c9d1c6;--pri:#1f4d3a;--onpri:#fff;--acc:#c2410c}
+@media(prefers-color-scheme:dark){:root{--ink:#eef3ec;--mut:#a9b5ad;--bg:#121a15;--card:#1b2620;--line:#37463c;--pri:#7fd1a3;--onpri:#0e1a13;--acc:#ff8a4c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:104px}
+header,main{max-width:720px;margin:auto}
+header{padding:20px 16px 4px}
+h1{font-size:23px;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 6px}
+.sub,.m{color:var(--mut);font-size:15px;margin:4px 0}
+main{padding:0 12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+label.f{display:block;font-size:15px;color:var(--mut);margin:10px 0 4px}
+input[type=text],input[type=datetime-local],textarea{width:100%;min-height:48px;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px}
+textarea{resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:12px;color:var(--pri)}
+.logo{width:44px;height:44px;flex:none}
+.wm{display:block;font-size:20px;font-weight:700;line-height:1.1;color:var(--ink)}
+.tag{display:block;font-size:13px;color:var(--mut)}
+.btn{min-height:52px;font:inherit;font-weight:600;border-radius:12px;border:2px solid var(--pri);background:var(--pri);color:var(--onpri);padding:0 16px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--pri)}
+.wide{width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.rw{border:1.5px solid var(--line);border-radius:10px;padding:8px;margin:8px 0}
+.rw button{min-height:40px;margin-top:6px;border:1.5px solid #c92a2a;background:transparent;color:#c92a2a;border-radius:8px;font:600 14px system-ui;padding:0 12px;cursor:pointer}
+#cq svg{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block}
+.lg{display:inline-flex;align-items:center;gap:5px;margin:6px 12px 0 0;font-size:13px}
+.lg i{width:18px;height:5px;border-radius:3px;border:1px solid #0006}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+.bar .btn{flex:1;max-width:420px}
+#doc{display:none;color:#000}
+#doc .pg{min-height:250mm;display:flex;flex-direction:column;break-after:page}
+#doc .pg:last-child{break-after:auto}
+#doc .ph{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+#doc .ph svg{width:54px;height:54px;color:#000}
+#doc .ph h2{flex:1;margin:0;text-align:center;color:#4a4a8a;font-size:19px;line-height:1.25}
+#doc .bx{border:1px solid #000}
+#doc .bx>div{padding:4px 7px;border-top:1px solid #000}
+#doc .bx>div:first-child{border-top:0}
+#doc .cols{display:flex;padding:0!important}
+#doc .cols>div{flex:1;padding:4px 7px;border-left:1px solid #000;min-width:0}
+#doc .cols>div:first-child{border-left:0}
+#doc .n{color:#1a2f6b}
+#doc .v{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+#doc .bl{margin:3px 0 0 2px;white-space:pre-wrap}
+#doc .cqp svg{width:100%;height:auto;display:block}
+#doc .pf{margin-top:auto;border:1px solid #000;padding:6px 8px}
+#doc .pf .sg{display:inline-block;width:190px;border-bottom:1px solid #000;margin-left:6px}
+#doc table{width:100%;border-collapse:collapse}
+#doc th,#doc td{border:1px solid #000;padding:4px 7px;vertical-align:top;text-align:left}
+#doc th{text-align:center}
+#doc td{height:26px}
+#doc .oc{text-align:center}
+#doc .orow{display:flex;gap:10px;justify-content:center;margin-top:14px}
+#doc .ob{border:1.5px solid #000;padding:8px 10px;min-width:150px;flex:1}
+#doc .ob b{display:block}
+#doc .ob span{display:block;min-height:16px}
+#doc .top{max-width:260px;margin:0 auto}
+@page{size:letter;margin:10mm}
+@media print{
+:root{--ink:#000;--mut:#333;--bg:#fff;--card:#fff;--line:#999}
+body{padding:0;background:#fff;color:#000;font:11px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,main,.bar{display:none!important}
+#doc{display:block}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4L44 41H4z"/><path transform="translate(2.4 5.1) scale(.9)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z"/></svg>
+<div><span class="wm">TKabi App</span><span class="tag">Reportes iniciales de incendios Forestales</span></div>
+</div>
+<h1>SCI-201 · Resumen del incidente</h1>
+<p class="sub">Lo que escribe se guarda solo en este dispositivo. El croquis (punto 16) sale del Mapa del incendio y el resumen de acciones (17 y 18) puede salir del SCI-211.</p>
+</header>
+<main>
+<section>
+<button type="button" class="btn wide" id="traer">Traer datos de los reportes y del mapa</button>
+<p class="m">Completa solo los campos que estén vacíos con lo ya registrado en el Primer y Segundo reporte.</p>
+</section>
+<div id="form"></div>
+<section>
+<h2>16. Mapa situacional o croquis</h2>
+<div id="cq"></div>
+<p class="m" id="cqm"></p>
+<button type="button" class="btn alt wide" id="cqb">Actualizar croquis</button>
+</section>
+<section>
+<h2>17 y 18. Resumen de las acciones</h2>
+<div id="rows"></div>
+<div class="two"><button type="button" class="btn alt" id="addr">Agregar fila</button><button type="button" class="btn alt" id="d211">Traer del SCI-211</button></div>
+</section>
+<section>
+<h2>19. Organigrama actual</h2>
+<div id="org"></div>
+</section>
+<p><button type="button" class="btn alt wide" id="nuevo">Empezar un SCI-201 nuevo</button></p>
+</main>
+<div id="doc"></div>
+<div class="bar"><button type="button" class="btn" id="pdf">Guardar PDF</button></div>
+<script>
+const $=s=>document.querySelector(s),K='sci201',p2=n=>String(n).padStart(2,'0');
+/*SHARED*/
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* tipos de línea: [nombre, color, trazo, grosor] */
+const LT={
+  ctrl:['Línea de control','#e03131','',4],
+  def:['Línea de defensa','#f08c00','9 7',4],
+  via:['Calle o camino','#ffffff','',3],
+  sen:['Sendero','#d9a066','2 7',3],
+  rio:['Río o quebrada','#339af0','',3],
+  seg:['Perímetro de seguridad','#be4bdb','9 7',3]
+};
+/* símbolos: [nombre, forma, color, texto]  forma: sq cuadrado, rd círculo, cp cierre de paso, tx rótulo */
+const SY={
+  PC:['Puesto de comando','sq','#c92a2a','PC'],
+  E:['Área de espera','sq','#1c7ed6','E'],
+  ARV:['ARV','sq','#2b8a3e','ARV'],
+  B:['Base','sq','#5f3dc4','B'],
+  ZS:['Zona de seguridad','sq','#2f9e44','ZS'],
+  PA:['Punto de agua','sq','#1098ad','PA'],
+  CP:['Cierre de paso','cp','#e03131',''],
+  CF:['Cuadrilla forestal','rd','#e8590c','CF'],
+  CB:['Camión de bomberos','rd','#c92a2a','CB'],
+  VIR:['Vehículo VIR','rd','#1971c2','VIR'],
+  HE:['Helicóptero','rd','#5f3dc4','HE'],
+  MQ:['Maquinaria','rd','#8d6e3f','MQ'],
+  AM:['Ambulancia','rd','#0b7285','AM'],
+  T:['Rótulo de texto','tx','#ffffff','Aa']
+};
+const MCAP={mapa:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'};
+/* grilla de 6 sectores (3 columnas x 2 filas). g={lat,lng,w,h,a}: centro, ancho y alto en metros, giro en grados.
+   Numeración en lazo, como en el ejemplo del SCI-201: fila inferior 3-2-1 (de izquierda a derecha), fila superior 4-5-6. */
+const gridCells=g=>{
+  const ml=111320,mg=111320*Math.cos(g.lat*Math.PI/180),a=g.a*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+  const P=(u,v)=>[g.lat+(u*s+v*c)/ml,g.lng+(u*c-v*s)/mg],num=[[4,5,6],[3,2,1]],out=[];
+  for(let r=0;r<2;r++)for(let k=0;k<3;k++){
+    const u0=-g.w/2+k*g.w/3,u1=u0+g.w/3,v1=r===0?g.h/2:0,v0=r===0?0:-g.h/2;
+    out.push({n:num[r][k],ring:[P(u0,v1),P(u1,v1),P(u1,v0),P(u0,v0)]});
+  }
+  return out;
+};
+/*FIN-SHARED*/
+
+const LOGO='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4L44 41H4z"/><path transform="translate(2.4 5.1) scale(.9)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z"/></svg>';
+const SPEC=[
+ ['Datos del incidente',[['nom','1. Nombre del incidente','t'],['fh','2. Fecha y hora del incidente','d'],['lugar','3. Lugar del incidente','a',2]]],
+ ['4. Evaluación inicial',[['ev_nat','Naturaleza del incidente','a',3],['ev_amen','Amenazas','a',3],['ev_area','Área afectada','a',2],['ev_aisl','Aislamiento','a',2]]],
+ ['Plan inicial',[['obj','5. Objetivos','a',3],['est','6. Estrategias','a',3],['tac','7. Tácticas','a',3]]],
+ ['Ubicaciones y rutas',[['pc','8. Ubicación del PC','a',2],['esp','9. Ubicación del E (área de espera)','a',2],['ring','10. Ruta de ingreso','a',2],['regr','11. Ruta de egreso','a',2]]],
+ ['Seguridad y comunicaciones',[['seg','12. Mensaje general de seguridad','a',3],['can','13. Canales de comunicación','a',4]]],
+ ['Comandante y preparación',[['ci','14. Comandante del incidente (nombre y apellidos)','t'],['prep','15. Fecha y hora de preparación','d']]]
+];
+const ROLES=[['seg','Oficial de Seguridad'],['enl','Oficial de Enlace'],['inf','Oficial de Información Pública'],['ope','Jefe de Operaciones'],['pla','Jefe de Planificación'],['log','Jefe de Logística'],['fin','Jefe de Administración y Finanzas']];
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+let S={f:{},rows:[],org:{}};
+try{const x=JSON.parse(localStorage.getItem(K));if(x&&x.f)S=Object.assign(S,x)}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const now=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
+const dt=t=>t?t.slice(8,10)+'-'+t.slice(5,7)+'-'+t.slice(0,4)+' '+t.slice(11,16)+' hrs.':'';
+const dS=t=>t?t.slice(8,10)+'-'+MES[+t.slice(5,7)-1]+' '+t.slice(11,16):'';
+const gl=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')||{}}catch(e){return{}}};
+const MD=()=>{const s=gl('mapa-incendio');if(Array.isArray(s))return{areas:s,lines:[],marks:[],grid:null,capa:'mapa'};return Object.assign({areas:[],lines:[],marks:[],grid:null,capa:'mapa'},s)};
+
+/* ---------- formulario ---------- */
+function pintarForm(){
+  $('#form').innerHTML=SPEC.map(([t,fs])=>'<section><h2>'+t+'</h2>'+fs.map(([k,l,ty,r])=>'<label class="f">'+l+(ty==='a'?'<textarea data-k="'+k+'" rows="'+r+'"></textarea>':'<input type="'+(ty==='d'?'datetime-local':'text')+'" data-k="'+k+'">')+'</label>').join('')+'</section>').join('');
+  document.querySelectorAll('[data-k]').forEach(e=>{e.value=S.f[e.dataset.k]||'';e.oninput=()=>{S.f[e.dataset.k]=e.value;save()}});
+  $('#org').innerHTML='<p class="m">El Comandante del incidente es el que figura en el punto 14.</p>'+ROLES.map(([k,n])=>'<label class="f">'+n+'<input type="text" data-o="'+k+'"></label>').join('');
+  document.querySelectorAll('[data-o]').forEach(e=>{e.value=S.org[e.dataset.o]||'';e.oninput=()=>{S.org[e.dataset.o]=e.value;save()}});
+}
+function pintarRows(){
+  S.rows.sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
+  $('#rows').innerHTML=S.rows.length?S.rows.map((r,i)=>'<div class="rw"><input type="datetime-local" data-r="'+i+'" data-c="ts" value="'+esc(r.ts)+'"><textarea rows="2" data-r="'+i+'" data-c="txt">'+esc(r.txt)+'</textarea><button type="button" data-del="'+i+'">Quitar</button></div>').join(''):'<p class="m">Todavía no hay acciones. Agregue filas o traiga los movimientos del SCI-211.</p>';
+}
+$('#rows').oninput=e=>{const t=e.target;if(t.dataset.r!==undefined){S.rows[+t.dataset.r][t.dataset.c]=t.value;save()}};
+$('#rows').onclick=e=>{const b=e.target.closest('[data-del]');if(b){S.rows.splice(+b.dataset.del,1);save();pintarRows()}};
+$('#addr').onclick=()=>{S.rows.push({ts:now(),txt:'',src:''});save();pintarRows();const t=document.querySelectorAll('#rows textarea');if(t.length)t[t.length-1].focus()};
+$('#d211').onclick=()=>{
+  const d=gl('sci211');
+  if(!d.rec||!d.rec.length){alert('Todavía no hay movimientos en el SCI-211.');return}
+  const lab=r=>r.cod||[r.clase,r.tipo].filter(Boolean).join(' ')||'Recurso',ev=[];
+  d.rec.forEach(r=>(r.hist||[]).forEach(h=>ev.push({ts:h.ts,txt:lab(r)+': '+h.txt,src:'211'})));
+  S.rows=S.rows.filter(r=>r.src!=='211').concat(ev);save();pintarRows();
+};
+
+/* ---------- traer datos de los reportes ---------- */
+function traer(){
+  const a=gl('primer-reporte'),b=gl('segundo-reporte'),m=MD();
+  const L=(o,n)=>Object.keys(o).filter(k=>k.startsWith(n+'|')&&o[k]).map(k=>k.slice(n.length+1));
+  const num=(x,y)=>[x,y].filter(Boolean).map((t,i)=>(i+1)+'. '+t).join('\n');
+  const comb=L(a,'comb').concat(a.comb_otras||[]);
+  const v={
+    nom:a.if,
+    fh:a.fecha?a.fecha+'T'+(a.hora||'00:00'):'',
+    lugar:[a.ubic,a.lat&&a.lng?'('+a.lat+', '+a.lng+')':''].filter(Boolean).join(' '),
+    ev_nat:[[L(a,'nat')[0]||a.nat_otro,comb.length?'sobre '+comb.join(', ').toLowerCase():''].filter(Boolean).join(' '),a.apr].filter(Boolean).join('. '),
+    ev_amen:L(a,'amen').concat(a.amen_det||[]).join(', '),
+    ev_area:a.sup_a?a.sup_a+' ha afectadas'+(a.sup_p?'; potencial '+a.sup_p+' ha':''):'',
+    ev_aisl:b.per,
+    obj:num(b.ob1,b.ob2),est:num(b.es1,b.es2),tac:num(b.tc1,b.tc2),
+    pc:a.lat&&a.lng?'Lat '+a.lat+', Lng '+a.lng+(a.ubic?'. '+a.ubic:''):'',
+    esp:(m.marks||[]).filter(k=>k.k==='E').map(k=>k.lat.toFixed(6)+', '+k.lng.toFixed(6)+(k.txt?' ('+k.txt+')':'')).join('; '),
+    ring:b.ruta,
+    seg:[b.sg1,b.sg2].filter(Boolean).join('\n'),
+    can:[1,2,3,4,5,6].map(i=>(b['c'+i+'rx']||b['c'+i+'tx']||b['c'+i+'as'])?'Canal '+i+': Rx '+(b['c'+i+'rx']||'')+', Tx '+(b['c'+i+'tx']||'')+(b['c'+i+'as']?', '+b['c'+i+'as']:''):'').filter(Boolean).join('\n'),
+    ci:a.ci
+  };
+  let n=0;
+  Object.keys(v).forEach(k=>{if(v[k]&&!S.f[k]){S.f[k]=v[k];n++}});
+  if(!S.f.prep){S.f.prep=now();n++}
+  save();pintarForm();cq();
+  alert(n?n+' campos completados. Revíselos y corrija lo que haga falta.':'No había campos vacíos que completar o todavía no hay datos en los reportes.');
+}
+$('#traer').onclick=traer;
+
+/* ---------- croquis (punto 16) ---------- */
+const WX=(lng,z)=>(lng+180)/360*256*2**z;
+const WY=(lat,z)=>{const s=Math.sin(lat*Math.PI/180);return(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*2**z};
+const tw=(t,fs)=>String(t).length*fs*.58+10;
+function croquis(){
+  const m=MD(),P=[];
+  m.areas.forEach(a=>P.push(...a.pts));m.lines.forEach(l=>P.push(...l.pts));m.marks.forEach(k=>P.push([k.lat,k.lng]));
+  if(m.grid)gridCells(m.grid).forEach(c=>P.push(...c.ring));
+  if(!P.length)return null;
+  const W=700,H=560,la=P.map(p=>p[0]),lo=P.map(p=>p[1]),a0=Math.min(...la),a1=Math.max(...la),o0=Math.min(...lo),o1=Math.max(...lo);
+  let z=18;
+  for(;z>3;z--){if((WX(o1,z)-WX(o0,z))*1.2+80<=W&&(WY(a0,z)-WY(a1,z))*1.2+80<=H)break}
+  const L0=(WX(o0,z)+WX(o1,z))/2-W/2,T0=(WY(a0,z)+WY(a1,z))/2-H/2;
+  const X=g=>(WX(g,z)-L0).toFixed(1),Y=g=>(WY(g,z)-T0).toFixed(1),pt=p=>X(p[1])+','+Y(p[0]);
+  const halo='fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-weight="700"';
+  let s='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Croquis del incidente"><rect width="'+W+'" height="'+H+'" fill="#e4eadf"/>';
+  const n=2**z,url=MCAP[m.capa]||MCAP.mapa;
+  for(let tx=Math.floor(L0/256);tx<=Math.floor((L0+W)/256);tx++)for(let ty=Math.floor(T0/256);ty<=Math.floor((T0+H)/256);ty++){
+    if(ty<0||ty>=n)continue;
+    s+='<image href="'+url.replace('{z}',z).replace('{x}',((tx%n)+n)%n).replace('{y}',ty)+'" x="'+(tx*256-L0)+'" y="'+(ty*256-T0)+'" width="256" height="256"/>';
+  }
+  m.areas.forEach(a=>{s+='<polygon points="'+a.pts.map(pt).join(' ')+'" fill="#d9480f" fill-opacity=".28" stroke="#d9480f" stroke-width="3"/>'});
+  m.lines.forEach(l=>{
+    const t=LT[l.t];if(!t)return;const q=l.pts.map(pt).join(' ');
+    s+='<polyline points="'+q+'" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="'+(t[3]+3)+'" stroke-linejoin="round"/><polyline points="'+q+'" fill="none" stroke="'+t[1]+'" stroke-width="'+t[3]+'"'+(t[2]?' stroke-dasharray="'+t[2]+'"':'')+' stroke-linejoin="round"/>';
+  });
+  if(m.grid)gridCells(m.grid).forEach(c=>{
+    const cx=c.ring.reduce((x,p)=>x+WX(p[1],z),0)/4-L0,cy=c.ring.reduce((x,p)=>x+WY(p[0],z),0)/4-T0;
+    s+='<polygon points="'+c.ring.map(pt).join(' ')+'" fill="#f5c400" fill-opacity=".07" stroke="#f5c400" stroke-width="2"/><text x="'+cx.toFixed(1)+'" y="'+cy.toFixed(1)+'" text-anchor="middle" dominant-baseline="central" font-size="24" fill="#f5c400" stroke="#000" stroke-width="3" paint-order="stroke" font-weight="800">'+c.n+'</text>';
+  });
+  m.marks.forEach(k=>{
+    const d=SY[k.k];if(!d)return;const x=+X(k.lng),y=+Y(k.lat);
+    if(d[1]==='tx'){const w=tw(k.txt,12);s+='<rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" fill="#fff" stroke="#000"/><text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#111">'+esc(k.txt)+'</text>';return}
+    if(d[1]==='sq'){const w=Math.max(26,tw(d[3],12));s+='<rect x="'+(x-w/2)+'" y="'+(y-12)+'" width="'+w+'" height="24" rx="4" fill="'+d[2]+'" stroke="#fff" stroke-width="2"/><text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#fff">'+d[3]+'</text>'}
+    else{s+='<circle cx="'+x+'" cy="'+y+'" r="15" fill="'+d[2]+'" stroke="#fff" stroke-width="2"/>'+(d[1]==='cp'?'<rect x="'+(x-8)+'" y="'+(y-2)+'" width="16" height="4" fill="#fff"/>':'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#fff">'+d[3]+'</text>')}
+    if(k.txt){const w=tw(k.txt,11);s+='<rect x="'+(x-w/2)+'" y="'+(y+17)+'" width="'+w+'" height="18" fill="#fff" stroke="#000"/><text x="'+x+'" y="'+(y+26)+'" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#111">'+esc(k.txt)+'</text>'}
+  });
+  const mpp=156543.03392*Math.cos((a0+a1)/2*Math.PI/180)/n,tg=120*mpp,p10=10**Math.floor(Math.log10(tg));
+  const nice=[5,2,1].map(q=>q*p10).find(v=>v<=tg),len=nice/mpp;
+  s+='<g transform="translate(34 14)"><polygon points="0,0 10,32 0,26 -10,32" fill="#111" stroke="#fff" stroke-width="1.5"/><text x="0" y="52" text-anchor="middle" font-size="14" '+halo+'>N</text></g>';
+  s+='<g transform="translate(16 '+(H-22)+')"><rect x="-4" y="-14" width="'+(len+16)+'" height="30" fill="#fff" fill-opacity=".8"/><path d="M0 8V0H'+len.toFixed(1)+'V8" fill="none" stroke="#000" stroke-width="2"/><text x="0" y="-3" font-size="11" font-weight="700" fill="#000">'+(nice>=1000?nice/1000+' km':nice+' m')+'</text></g>';
+  s+='<text x="'+(W-6)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">'+(m.capa==='sat'?'Imágenes © Esri':'© OpenStreetMap')+'</text></svg>';
+  const ls=[...new Set(m.lines.map(l=>l.t))].filter(k=>LT[k]).map(k=>'<span class="lg"><i style="background:'+LT[k][1]+'"></i>'+LT[k][0]+'</span>');
+  const ms=[...new Set(m.marks.map(k=>k.k))].filter(k=>SY[k]&&SY[k][1]!=='tx').map(k=>'<span class="lg"><b>'+(SY[k][3]||'—')+'</b> '+(SY[k][3]?'= ':'')+SY[k][0]+'</span>');
+  const ex=[m.areas.length?'<span class="lg"><i style="background:#d9480f"></i>Área del incendio</span>':'',m.grid?'<span class="lg"><b>1–6</b> = Sectores de la grilla</span>':''].filter(Boolean);
+  return{svg:s,leg:ex.concat(ls,ms).join('')};
+}
+function cq(){
+  const c=croquis();
+  $('#cq').innerHTML=c?c.svg+'<div>'+c.leg+'</div>':'';
+  $('#cqm').textContent=c?'Se arma con lo dibujado en el Mapa del incendio. El fondo del mapa necesita internet.':'Todavía no hay nada dibujado. Abra el Mapa del incendio, dibuje el área, las líneas y los símbolos, y vuelva aquí.';
+}
+$('#cqb').onclick=cq;
+
+/* ---------- PDF: 4 páginas, como el formulario ---------- */
+function buildDoc(){
+  const f=S.f,E=k=>esc(f[k]||''),V=k=>'<div class="v">'+E(k)+'</div>',N=t=>'<b class="n">'+t+'</b>';
+  const ph='<div class="ph">'+LOGO+'<h2>Formulario SCI - 201<br>Resumen del Incidente</h2></div>';
+  const pf='<div class="pf">'+N('14. Comandante del Incidente (nombre, apellidos) y firma:')+' '+E('ci')+' <span class="sg"></span></div>';
+  const bl=[['Naturaleza del incidente','ev_nat'],['Amenazas','ev_amen'],['Área afectada','ev_area'],['Aislamiento','ev_aisl']].map(x=>'<div class="bl">- <b>'+x[0]+'.</b> '+E(x[1])+'</div>').join('');
+  const p1='<div class="pg">'+ph+'<div class="bx">'
+   +'<div class="cols"><div>'+N('1. Nombre del Incidente:')+' '+E('nom')+'</div><div>'+N('2. Fecha y hora del Incidente:')+' '+dt(f.fh)+'</div></div>'
+   +'<div>'+N('3. Lugar del Incidente:')+' '+E('lugar')+'</div>'
+   +'<div>'+N('4. Evaluación Inicial:')+bl+'</div>'
+   +'<div class="cols"><div>'+N('5. Objetivos:')+V('obj')+'</div><div>'+N('6. Estrategias:')+V('est')+'</div><div>'+N('7. Tácticas:')+V('tac')+'</div></div>'
+   +'<div class="cols"><div>'+N('8. Ubicación del PC:')+V('pc')+'</div><div>'+N('9. Ubicación del E:')+V('esp')+'</div></div>'
+   +'<div class="cols"><div>'+N('10. Ruta de Ingreso:')+V('ring')+'</div><div>'+N('11. Ruta de Egreso:')+V('regr')+'</div></div>'
+   +'<div>'+N('12. Mensaje general de seguridad:')+V('seg')+'</div>'
+   +'<div>'+N('13. Canales de comunicación:')+V('can')+'</div>'
+   +'<div>'+N('15. Fecha y hora de preparación:')+' '+dt(f.prep)+'</div></div>'+pf+'</div>';
+  const c=croquis();
+  const p2h='<div class="pg">'+ph+'<div class="bx"><div style="text-align:center">'+N('16. Mapa Situacional o Croquis:')+'</div><div class="cqp">'+(c?c.svg+'<div>'+c.leg+'</div>':'<p>Sin mapa. Dibuje en el Mapa del incendio.</p>')+'</div></div>'+pf+'</div>';
+  const rs=S.rows.slice().sort((a,b)=>(a.ts||'').localeCompare(b.ts||'')).map(r=>'<tr><td>'+dS(r.ts)+'</td><td class="v">'+esc(r.txt)+'</td></tr>');
+  while(rs.length<14)rs.push('<tr><td></td><td></td></tr>');
+  const p3='<div class="pg">'+ph+'<table><thead><tr><th style="width:17%">'+N('17. Fecha y Hora:')+'</th><th>'+N('18. Resumen de las Acciones:')+'</th></tr></thead><tbody>'+rs.join('')+'</tbody></table>'+pf+'</div>';
+  const bo=(t,n)=>'<div class="ob"><b>'+t+'</b><span>'+esc(n||'')+'</span></div>';
+  const p4='<div class="pg">'+ph+'<div class="bx"><div style="text-align:center">'+N('19. Organigrama Actual:')+'</div><div class="oc"><div class="top">'+bo('Comandante del Incidente',f.ci)+'</div>'
+   +'<div class="orow">'+ROLES.slice(0,3).map(r=>bo(r[1],S.org[r[0]])).join('')+'</div><div class="orow">'+ROLES.slice(3).map(r=>bo(r[1],S.org[r[0]])).join('')+'</div></div></div>'+pf+'</div>';
+  $('#doc').innerHTML=p1+p2h+p3+p4;
+}
+$('#pdf').onclick=()=>{
+  buildDoc();
+  const t=document.title;
+  document.title='SCI-201 '+(S.f.nom||'incidente')+' '+now().replace('T',' ');
+  window.print();
+  setTimeout(()=>document.title=t,1500);
+};
+$('#nuevo').onclick=()=>{
+  if(!confirm('¿Borrar este SCI-201 y empezar uno nuevo? Guarde el PDF antes si lo necesita.'))return;
+  S={f:{prep:now()},rows:[],org:{}};save();pintarForm();pintarRows();cq();window.scrollTo({top:0,behavior:'smooth'});
+};
+if(!S.f.prep){S.f.prep=now();save()}
+pintarForm();pintarRows();cq();
+</script>
+</body>
+</html>

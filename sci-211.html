@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es-CR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>SCI-211 · Registro y control de recursos</title>
+<style>
+:root{--ink:#16211b;--mut:#55625a;--bg:#eef1ea;--card:#fff;--line:#c9d1c6;--pri:#1f4d3a;--onpri:#fff;--acc:#c2410c;--sel:#dff0e5;--d:#1f7a4d;--nn:#8a5a00;--aa:#1f5fa8}
+@media(prefers-color-scheme:dark){:root{--ink:#eef3ec;--mut:#a9b5ad;--bg:#121a15;--card:#1b2620;--line:#37463c;--pri:#7fd1a3;--onpri:#0e1a13;--acc:#ff8a4c;--sel:#24402f;--d:#6fd6a0;--nn:#f0c060;--aa:#7db8ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:104px}
+header,main{max-width:720px;margin:auto}
+header{padding:20px 16px 4px}
+h1{font-size:23px;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 6px}
+h3{font-size:19px;margin:0 0 6px}
+.sub,.m{color:var(--mut);font-size:15px;margin:0}
+main{padding:0 12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+label.f{display:block;font-size:15px;color:var(--mut);margin:10px 0 4px}
+.q{font-size:15px;color:var(--mut);margin:12px 0 6px}
+input[type=text],input[type=number],input[type=datetime-local],textarea{width:100%;min-height:48px;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px}
+input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+summary{cursor:pointer;color:var(--pri);font-weight:600;margin-top:10px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:12px;color:var(--pri)}
+.logo{width:44px;height:44px;flex:none}
+.wm{display:block;font-size:20px;font-weight:700;line-height:1.1;color:var(--ink)}
+.tag{display:block;font-size:13px;color:var(--mut)}
+.clk{font-size:15px;color:var(--mut);margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bx{border:1.5px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.bx b{display:block;font-size:26px;line-height:1.1}
+.bx span{font-size:13px;color:var(--mut)}
+.bx.big{border-color:var(--pri)}
+.btn{min-height:52px;font:inherit;font-weight:600;border-radius:12px;border:2px solid var(--pri);background:var(--pri);color:var(--onpri);padding:0 16px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--pri)}
+.wide{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips label{position:relative}
+.chips input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.chips span,.ch{display:block;min-height:46px;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.chips input:checked+span,.ch.on{background:var(--sel);border-color:var(--pri);font-weight:600}
+.chips input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.ch{cursor:pointer}
+.rc{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.rc.off{opacity:.65}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:18px}
+.rc p{margin:4px 0}
+.st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;border:1.5px solid var(--line);white-space:nowrap}
+.st.D{border-color:var(--d);color:var(--d)}
+.st.N{border-color:var(--nn);color:var(--nn)}
+.st.A{border-color:var(--aa);color:var(--aa)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.acts button{min-height:44px;padding:0 12px;font:600 15px system-ui,sans-serif;border-radius:10px;border:1.5px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer}
+.hs{margin:10px 0 0;padding:0;list-style:none;font-size:15px}
+.hs li{padding:5px 0;border-top:1px solid var(--line)}
+.hs time{display:block;font-size:13px;color:var(--mut)}
+dialog{border:0;border-radius:14px;padding:16px;width:min(560px,94vw);max-height:90vh;overflow:auto;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0009}
+.dbt{display:flex;gap:10px;margin-top:14px}
+.dbt .btn{flex:1}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+.bar .btn{flex:1;max-width:340px}
+#doc{display:none;color:#000}
+#doc .dh{display:flex;justify-content:space-between;gap:12px;margin:0 0 4px;font-size:10px}
+#doc table{width:100%;border-collapse:collapse;table-layout:fixed}
+#doc th,#doc td{border:1px solid #000;padding:2px 3px;vertical-align:top;font-size:8.5px;overflow-wrap:anywhere}
+#doc td{height:22px}
+#doc th{text-align:center;font-weight:700}
+#doc thead{display:table-header-group}
+#doc tr{break-inside:avoid}
+#doc .c{text-align:center}
+#doc .ob div{margin:0 0 1px}
+#doc .ft{margin-top:6px;font-size:10px;display:flex;flex-wrap:wrap;gap:4px 24px}
+@page{size:letter landscape;margin:8mm}
+@media print{
+:root{--ink:#000;--mut:#333;--bg:#fff;--card:#fff;--line:#999;--pri:#000}
+body{padding:0;background:#fff;color:#000;font:10px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,.bar,dialog,.sub{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;max-width:none;padding:0 0 4px;border-bottom:1.5px solid #000;margin:0 0 6px}
+.brand{margin:0;gap:8px;color:#000}
+.logo{width:28px;height:28px}
+.wm{font-size:14px;color:#000}
+.tag{font-size:9px;color:#333}
+h1{font-size:14px;margin:0}
+#doc{display:block}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4L44 41H4z"/><path transform="translate(2.4 5.1) scale(.9)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z"/></svg>
+<div><span class="wm">TKabi App</span><span class="tag">Reportes iniciales de incendios Forestales</span></div>
+</div>
+<h1>SCI-211 · Registro y control de recursos</h1>
+<p class="sub">Formulario N° 4. Registre cada recurso una sola vez y cambie su estado conforme avanza el incidente. Lo que escribe se guarda solo en este dispositivo.</p>
+</header>
+<main>
+<section>
+<h2>Incidente</h2>
+<label class="f">Nombre del incidente<input type="text" id="i_nombre"></label>
+<label class="f">Lugar de registro<input type="text" id="i_lugar"></label>
+<label class="f">Fecha y hora de preparación<input type="datetime-local" id="i_prep"></label>
+<details><summary>Nombres de los registradores</summary>
+<label class="f">Registrador 1<input type="text" id="i_r1"></label>
+<label class="f">Registrador 2<input type="text" id="i_r2"></label>
+<label class="f">Registrador 3<input type="text" id="i_r3"></label>
+</details>
+</section>
+<section>
+<p class="clk" id="clk"></p>
+<div class="grid" id="tot"></div>
+</section>
+<section>
+<button type="button" class="btn wide" id="add">+ Agregar recurso</button>
+<div class="chips" id="flt"></div>
+<div id="lista"></div>
+</section>
+<p><button type="button" class="btn alt wide" id="nuevo">Empezar un registro nuevo</button></p>
+</main>
+<div id="doc"></div>
+<dialog id="dlg"><div id="dc"></div></dialog>
+<datalist id="cl"><option value="Brigada"><option value="Vehículo"><option value="Cisterna"><option value="Aeronave"><option value="Maquinaria pesada"><option value="Personal especialista"></datalist>
+<div class="bar">
+<button type="button" class="btn" id="pdf">Guardar PDF</button>
+<button type="button" class="btn alt" id="r201">Resumen para SCI-201</button>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),p2=n=>String(n).padStart(2,'0'),K='sci211';
+const ES={D:'Disponible',N:'No disponible',A:'Asignado'},DL={D:'Ubicación geográfica',N:'Motivo o ubicación',A:'Asignado a'};
+let S={inc:{nombre:'',lugar:'',prep:'',r1:'',r2:'',r3:''},rec:[]},flt='T';const ab=new Set();
+try{const x=JSON.parse(localStorage.getItem(K));if(x&&x.rec&&x.inc)S=x}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const now=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
+const fmt=t=>t?t.slice(8,10)+'/'+t.slice(5,7)+'/'+t.slice(0,4)+' '+t.slice(11,16):'';
+const lab=r=>r.cod||[r.clase,r.tipo].filter(Boolean).join(' ')||'Recurso';
+const hs=r=>r.hist.slice().sort((a,b)=>a.ts.localeCompare(b.ts));
+const per=a=>a.reduce((s,r)=>s+(+r.n||0),0);
+
+/* ---------- incidente ---------- */
+[['i_nombre','nombre'],['i_lugar','lugar'],['i_prep','prep'],['i_r1','r1'],['i_r2','r2'],['i_r3','r3']].forEach(([id,k])=>{
+  const e=$('#'+id);e.value=S.inc[k]||'';e.oninput=()=>{S.inc[k]=e.value;save()};
+});
+if(!S.inc.prep){S.inc.prep=now();$('#i_prep').value=S.inc.prep;save()}
+setInterval(()=>{const d=new Date();$('#clk').textContent='Hora del incidente: '+fmt(now())+':'+p2(d.getSeconds())},1000);
+
+/* ---------- pantalla ---------- */
+function render(){
+  const act=S.rec.filter(r=>!r.des),c=k=>act.filter(r=>r.est===k).length;
+  const bx=(n,t,big)=>'<div class="bx'+(big?' big':'')+'"><b>'+n+'</b><span>'+t+'</span></div>';
+  $('#tot').innerHTML=bx(act.length,'Recursos activos')+bx(per(act),'Personas en el incidente',1)+bx(c('D'),'Disponibles')+bx(c('N'),'No disponibles')+bx(c('A'),'Asignados')+bx(S.rec.length-act.length,'Desmovilizados');
+  $('#flt').innerHTML=[['T','Todos'],['D','Disponible'],['N','No disponible'],['A','Asignado'],['X','Desmovilizado']].map(x=>'<button type="button" class="ch'+(flt===x[0]?' on':'')+'" data-f="'+x[0]+'">'+x[1]+'</button>').join('');
+  const ls=S.rec.filter(r=>flt==='T'||(flt==='X'?r.des:!r.des&&r.est===flt)).reverse();
+  $('#lista').innerHTML=ls.length?ls.map(card).join(''):'<p class="m">'+(S.rec.length?'No hay recursos en este estado.':'Todavía no hay recursos registrados. Pulse «Agregar recurso».')+'</p>';
+}
+function card(r){
+  const st=r.des?'<span class="st">Desmovilizado</span>':r.est?'<span class="st '+r.est+'">'+ES[r.est]+'</span>':'<span class="st">Sin estado</span>';
+  const bt=(a,t)=>'<button type="button" data-a="'+a+'">'+t+'</button>';
+  return '<article class="rc'+(r.des?' off':'')+'" data-id="'+r.id+'"><div class="top"><b>'+esc(lab(r))+'</b>'+st+'</div>'
+  +'<p class="m">'+esc([r.clase,r.tipo,r.inst,r.mat].filter(Boolean).join(' · '))+'</p>'
+  +'<p>'+(+r.n||0)+' personas'+(r.det&&!r.des?' · '+esc(r.det):'')+(r.arr?' · llegó '+fmt(r.arr):'')+(r.des?' · desmovilizado '+fmt(r.des.ts)+' ('+esc(r.des.por)+')':'')+'</p>'
+  +'<div class="acts">'+(r.des?'':bt('est','Cambiar estado')+bt('des','Desmovilizar')+bt('edit','Editar'))+bt('nota','Nota')+bt('hist','Historial ('+r.hist.length+')')+'</div>'
+  +'<ol class="hs"'+(ab.has(r.id)?'':' hidden')+'>'+hs(r).map(h=>'<li><time>'+fmt(h.ts)+'</time>'+esc(h.txt)+'</li>').join('')+'</ol></article>';
+}
+$('#flt').onclick=e=>{const b=e.target.closest('button');if(b){flt=b.dataset.f;render()}};
+$('#lista').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const c=b.closest('.rc'),r=S.rec.find(x=>x.id===c.dataset.id);if(!r)return;
+  const a=b.dataset.a;
+  if(a==='hist'){ab.has(r.id)?ab.delete(r.id):ab.add(r.id);c.querySelector('.hs').hidden=!ab.has(r.id)}
+  else({est:cambiarEst,nota,des:desmov,edit:formRec})[a](r);
+};
+
+/* ---------- ventanas ---------- */
+const dlg=$('#dlg'),dc=$('#dc');
+function abrir(html,ok,okTxt){
+  dc.innerHTML=html+'<div class="dbt"><button type="button" class="btn alt" id="dno">Cancelar</button>'+(ok?'<button type="button" class="btn" id="dsi">'+(okTxt||'Guardar')+'</button>':'')+'</div>';
+  $('#dno').onclick=()=>dlg.close();
+  if(ok)$('#dsi').onclick=()=>{if(ok()!==false)dlg.close()};
+  dlg.showModal();
+}
+const F=(l,id,t,v,x)=>'<label class="f">'+l+'<input type="'+(t||'text')+'" id="'+id+'" value="'+esc(v||'')+'"'+(x||'')+'></label>';
+const V=id=>$('#'+id).value.trim();
+const RD=(n,o,sel)=>'<div class="chips">'+o.map(x=>'<label><input type="radio" name="'+n+'" value="'+x[0]+'"'+(x[0]===sel?' checked':'')+'><span>'+x[1]+'</span></label>').join('')+'</div>';
+const radio=n=>{const e=dc.querySelector('input[name="'+n+'"]:checked');return e?e.value:''};
+const estBlock=(sel,det)=>'<p class="q">Estado</p>'+RD('est',Object.keys(ES).map(k=>[k,ES[k]]),sel)+'<label class="f" id="dl">'+(DL[sel]||'Detalle (ubicación, motivo o asignación)')+'<input type="text" id="det" value="'+esc(det||'')+'"></label>';
+dc.addEventListener('change',e=>{if(e.target.name==='est')$('#dl').firstChild.nodeValue=DL[e.target.value]});
+
+function formRec(r){
+  const nuevo=!r.id;
+  abrir('<h3>'+(nuevo?'Agregar recurso':'Editar recurso')+'</h3>'
+   +F('1. Solicitado por','f1','text',r.sol)+F('2. Fecha y hora de la solicitud','f2','datetime-local',r.solTs)
+   +F('3. Clase','f3','text',r.clase,' list="cl"')+F('4. Tipo','f4','text',r.tipo)+F('5. Codificación asignada en el incidente','f5','text',r.cod)
+   +F('6. Fecha y hora del arribo real','f6','datetime-local',r.arr||(nuevo?now():''))
+   +F('7. Institución','f7','text',r.inst)+F('8. Matrícula','f8','text',r.mat)+F('9. Número de personas','f9','number',r.n,' inputmode="numeric" min="0"')
+   +(nuevo?estBlock('D',''):''),()=>{
+    const x={sol:V('f1'),solTs:V('f2'),clase:V('f3'),tipo:V('f4'),cod:V('f5'),arr:V('f6'),inst:V('f7'),mat:V('f8'),n:V('f9')};
+    if(!x.clase&&!x.tipo&&!x.cod){alert('Escriba al menos la clase, el tipo o el código del recurso.');return false}
+    if(nuevo){
+      const e=radio('est'),t=x.arr||now();
+      const o=Object.assign({id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),est:e,det:V('det'),des:null,hist:[]},x);
+      o.hist.push({ts:t,txt:'Arribo registrado: '+[x.clase,x.tipo].filter(Boolean).join(' ')+(x.inst?', '+x.inst:'')+', '+(+x.n||0)+' personas'+(x.sol?'. Solicitado por '+x.sol:'')});
+      if(e)o.hist.push({ts:t,txt:'Estado: '+ES[e]+(o.det?' ('+o.det+')':'')});
+      S.rec.push(o);
+    }else{
+      if((+x.n||0)!==(+r.n||0))r.hist.push({ts:now(),txt:'Número de personas: '+(+r.n||0)+' → '+(+x.n||0)});
+      Object.assign(r,x);
+    }
+    save();render();
+  });
+}
+$('#add').onclick=()=>formRec({});
+function cambiarEst(r){
+  abrir('<h3>Cambiar estado · '+esc(lab(r))+'</h3><p class="m">Ahora: '+(r.est?ES[r.est]+(r.det?' ('+esc(r.det)+')':''):'sin estado')+'</p>'+estBlock('','')+F('Fecha y hora del cambio','ts','datetime-local',now())+F('Nota (opcional)','nt'),()=>{
+    const e=radio('est');if(!e){alert('Elija el nuevo estado.');return false}
+    const d=V('det'),n=V('nt');
+    r.hist.push({ts:V('ts')||now(),txt:'Estado: '+(r.est?ES[r.est]+' → ':'')+ES[e]+(d?' ('+d+')':'')+(n?'. '+n:'')});
+    r.est=e;r.det=d;save();render();
+  });
+}
+function desmov(r){
+  abrir('<h3>Desmovilizar · '+esc(lab(r))+'</h3><p class="q">13. Autorizado por</p>'+RD('por',[['CI','CI'],['JSP','JSP'],['JSO','JSO']],'')+F('14. Fecha y hora de la desmovilización','ts','datetime-local',now()),()=>{
+    const p=radio('por');if(!p){alert('Indique quién autoriza la desmovilización.');return false}
+    const t=V('ts')||now();r.des={por:p,ts:t};r.hist.push({ts:t,txt:'Desmovilizado, autorizado por '+p});save();render();
+  },'Desmovilizar');
+}
+function nota(r){
+  abrir('<h3>Nota · '+esc(lab(r))+'</h3>'+F('Fecha y hora','ts','datetime-local',now())+'<label class="f">Nota<textarea id="nt" rows="3"></textarea></label>',()=>{
+    if(!V('nt')){alert('Escriba la nota.');return false}
+    r.hist.push({ts:V('ts')||now(),txt:V('nt')});save();render();
+  });
+}
+
+/* ---------- resumen para el SCI-201 (puntos 17 y 18) ---------- */
+$('#r201').onclick=()=>{
+  const ev=[];S.rec.forEach(r=>r.hist.forEach(h=>ev.push({ts:h.ts,t:lab(r)+': '+h.txt})));
+  ev.sort((a,b)=>a.ts.localeCompare(b.ts));
+  const tx=ev.map(e=>fmt(e.ts)+'\t'+e.t).join('\n');
+  abrir('<h3>Resumen para el SCI-201</h3><p class="m">Puntos 17 (fecha y hora) y 18 (resumen de las acciones), en orden cronológico. Copie y pegue en el formulario.</p><pre>'+(esc(tx)||'Todavía no hay movimientos registrados.')+'</pre>',()=>{
+    if(!tx)return false;
+    navigator.clipboard.writeText(tx).then(()=>{$('#dsi').textContent='Copiado'},()=>alert('No se pudo copiar solo. Mantenga presionado el texto para seleccionarlo y copiarlo.'));
+    return false;
+  },'Copiar');
+};
+
+/* ---------- PDF horizontal (formato SCI-211) ---------- */
+const obsR=r=>hs(r).filter(h=>!/^(Arribo registrado|Desmovilizado, autorizado)/.test(h.txt)&&!(/^Estado: /.test(h.txt)&&h.txt.indexOf('→')<0)).map(h=>({ts:h.ts,txt:h.txt.replace(/^Estado: /,'')}));
+function buildDoc(){
+  const i=S.inc,act=S.rec.filter(r=>!r.des),c=k=>act.filter(r=>r.est===k).length;
+  const col=[6.5,6,6,5.5,6.5,6,6.5,5,4,6,6,6,4,6,20];
+  const th=(t,a)=>'<th'+(a||'')+'>'+t+'</th>';
+  const rows=S.rec.map(r=>{
+    const t=k=>r.est===k?esc(r.det||'X'):'';
+    return '<tr><td>'+esc(r.sol)+'</td><td>'+fmt(r.solTs)+'</td><td>'+esc(r.clase)+'</td><td>'+esc(r.tipo)+'</td><td>'+esc(r.cod)+'</td><td>'+fmt(r.arr)+'</td><td>'+esc(r.inst)+'</td><td>'+esc(r.mat)+'</td><td class="c">'+(+r.n||0)+'</td><td>'+t('D')+'</td><td>'+t('N')+'</td><td>'+t('A')+'</td><td>'+(r.des?esc(r.des.por):'')+'</td><td>'+(r.des?fmt(r.des.ts):'')+'</td><td class="ob">'+obsR(r).map(h=>'<div>'+fmt(h.ts).slice(0,5)+' '+fmt(h.ts).slice(11)+' '+esc(h.txt)+'</div>').join('')+'</td></tr>';
+  });
+  while(rows.length<12)rows.push('<tr>'+'<td></td>'.repeat(15)+'</tr>');
+  const ab2=['1. Por quién?','2. Fecha y hora','3. Clase','4. Tipo','5. Codificación asignada en el incidente','6. Fecha y hora','7. Institución','8. Matrícula','9. Número de personas','10. Disponible','11. No disponible','12. Asignado a','13. Por quién','14. Fecha y hora'];
+  $('#doc').innerHTML='<div class="dh"><span><b>Nombre del Incidente:</b> '+esc(i.nombre)+'</span><span><b>Fecha y hora de preparación:</b> '+fmt(i.prep)+'</span><span><b>Lugar de Registro:</b> '+esc(i.lugar)+'</span></div>'
+  +'<table><colgroup>'+col.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr>'+th('A. SOLICITUD DE RECURSO',' colspan="5"')+th('B. ARRIBO REAL')+th('C. SUMINISTRADO POR',' colspan="3"')+th('D. ESTADO DE LOS RECURSOS',' colspan="3"')+th('E. DESMOVILIZADO',' colspan="2"')+th('15. OBSERVACIONES',' rowspan="2"')+'</tr><tr>'+ab2.map(t=>th(t)).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'
+  +'<div class="ft"><span><b>Recursos activos:</b> '+act.length+'</span><span><b>Personas en el incidente:</b> '+per(act)+'</span><span><b>Disponibles:</b> '+c('D')+'</span><span><b>No disponibles:</b> '+c('N')+'</span><span><b>Asignados:</b> '+c('A')+'</span><span><b>Desmovilizados:</b> '+(S.rec.length-act.length)+'</span><span><b>Impreso:</b> '+fmt(now())+'</span></div>'
+  +'<div class="ft"><span><b>Nombre del Registrador 1:</b> '+esc(i.r1)+'</span><span><b>Nombre del Registrador 2:</b> '+esc(i.r2)+'</span><span><b>Nombre del Registrador 3:</b> '+esc(i.r3)+'</span><span>Rev. 06 - 2016</span></div>';
+}
+$('#pdf').onclick=()=>{
+  buildDoc();
+  const t=document.title;
+  document.title='SCI-211 '+(S.inc.nombre||'incidente')+' '+now().replace('T',' ');
+  window.print();
+  setTimeout(()=>document.title=t,1500);
+};
+$('#nuevo').onclick=()=>{
+  if(!confirm('¿Borrar todos los recursos y empezar un registro nuevo? Guarde el PDF antes si lo necesita.'))return;
+  S={inc:{nombre:'',lugar:'',prep:now(),r1:'',r2:'',r3:''},rec:[]};flt='T';ab.clear();save();
+  [['i_nombre','nombre'],['i_lugar','lugar'],['i_prep','prep'],['i_r1','r1'],['i_r2','r2'],['i_r3','r3']].forEach(([id,k])=>$('#'+id).value=S.inc[k]);
+  render();window.scrollTo({top:0,behavior:'smooth'});
+};
+render();
+</script>
+</body>
+</html>
