@@ -737,8 +737,8 @@ button{font-family:inherit}
 .gn{position:absolute;transform:translate(-50%,-50%);font:800 26px/1 system-ui;color:#f5c400;-webkit-text-stroke:1.5px #000;paint-order:stroke fill;text-shadow:0 0 3px #000}
 .hd{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;display:grid;place-items:center;background:#f5c400;color:#000;font:700 18px/1 system-ui;border:2.5px solid #000;border-radius:50%;cursor:grab}
 .hd.s{border-radius:5px}
-#bpt{position:absolute;right:12px;bottom:calc(var(--dock) + env(safe-area-inset-bottom) + 36px);z-index:900;display:flex;align-items:center;gap:6px;min-height:52px;padding:0 18px 0 14px;border:0;border-radius:99px;background:#d6336c;color:#fff;font:700 15px system-ui;box-shadow:0 3px 10px #0006;cursor:pointer}
-#bpt svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#bpt{position:absolute;right:12px;bottom:calc(var(--dock) + env(safe-area-inset-bottom) + 36px);z-index:900;display:grid;place-items:center;width:58px;height:58px;padding:0;border:0;border-radius:50%;background:#e03131;color:#fff;font:700 15px system-ui;box-shadow:0 3px 10px #0006;cursor:pointer}
+#bpt svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #bpt.busy{opacity:.6}
 .cols{display:flex;flex-wrap:wrap;gap:8px}
 .cols button{width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #0007;cursor:pointer;padding:0}
@@ -773,7 +773,7 @@ dialog#dpt .row2{margin-top:14px}
 </div>
 <div id="map"></div>
 <div id="hint" hidden></div>
-<button type="button" id="bpt" aria-label="Agregar punto GPS en mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7.5v5M9.5 10h5"/></svg>Punto GPS</button>
+<button type="button" id="bpt" aria-label="Agregar punto GPS en mi ubicación" title="Punto GPS en mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7.5v5M9.5 10h5"/></svg></button>
 <div id="rec" hidden><i></i><span id="rect"></span><button type="button" id="recf">Finalizar</button></div>
 <dialog id="dpt"><form method="dialog" id="fpt"><b id="dpth">Punto</b><label for="dpn">Nombre</label><input type="text" id="dpn" maxlength="60" autocomplete="off"><label for="dpd">Descripción</label><textarea id="dpd" rows="3"></textarea><label>Color del icono</label><div class="cols" id="dpcol"></div><label>Foto (opcional)</label><div class="row2" style="margin-top:0"><button type="button" id="dpcam" class="sm">Tomar foto</button><button type="button" id="dpgal" class="sm">De la galería</button></div><input type="file" id="dpf" accept="image/*" hidden><input type="file" id="dpf2" accept="image/*" capture="environment" hidden><div id="dpp"></div><div class="row2"><button type="button" id="dpc" class="sm">Cancelar</button><button type="submit" id="dpg" class="sm main">Guardar</button></div></form></dialog>
 <div class="fabs">
@@ -831,10 +831,10 @@ const SY={
   HE:['Helicóptero','rd','#5f3dc4','HE','heli'],
   MQ:['Maquinaria','rd','#8d6e3f','MQ','dozer'],
   AM:['Ambulancia','rd','#0b7285','AM','amb'],
-  PI:['Punto GPS','rd','#d6336c','','pin'],
+  PI:['Punto GPS','rd','#e03131','','pin'],
   T:['Rótulo de texto','tx','#ffffff','Aa']
 };
-const CAT=[['Puntos del SCI',['PC','E','ACV','B','HB','HP','ZS','PA','CP']],['Recursos',['CF','CB','VIR','UTV','HE','MQ','AM']],['Rótulos',['T']]];
+const CAT=[['Mis puntos',['PI']],['Puntos del SCI',['PC','E','ACV','B','HB','HP','ZS','PA','CP']],['Recursos',['CF','CB','VIR','UTV','HE','MQ','AM']],['Rótulos',['T']]];
 /* pictogramas en cuadrícula de 24 x 24, trazo blanco */
 const ICON={
   h:'<path d="M8 6v12M16 6v12M8 12h8"/>',
@@ -922,7 +922,7 @@ async function reducir(file){
 }
 const nuevoId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 /* ---------- puntos con nombre, descripción y foto ---------- */
-const COLS=['#d6336c','#e03131','#e8590c','#b08900','#2f9e44','#0b7285','#1c7ed6','#7048e8','#212529'];
+const COLS=['#e03131','#d6336c','#e8590c','#b08900','#2f9e44','#0b7285','#1c7ed6','#7048e8','#212529'];
 let EDM=null,EDF=null,EDQ=false,EDN=false,EDC=null,STR=null;
 function paraCam(){if(STR){STR.getTracks().forEach(t=>t.stop());STR=null}}
 function pintarCol(){$('#dpcol').innerHTML=COLS.map(c=>'<button type="button" data-c="'+c+'" style="background:'+c+'"'+(c===EDC?' class="on"':'')+' aria-label="Color"></button>').join('')}
@@ -962,7 +962,7 @@ $('#dpp').onclick=e=>{
 };
 function cerrarEd(cancel){
   paraCam();const m=EDM;$('#dpt').close();EDM=null;
-  if(cancel&&EDN&&m){const i=M.marks.indexOf(m);if(i>=0)M.marks.splice(i,1);guardar();pintar()}
+  if(cancel&&EDN&&m){const i=M.marks.indexOf(m);if(i>=0)M.marks.splice(i,1);const ui=U.lastIndexOf('marks');if(ui>=0)U.splice(ui,1);guardar();pintar()}
 }
 $('#dpt').addEventListener('cancel',e=>{e.preventDefault();cerrarEd(true)});
 $('#dpc').onclick=()=>cerrarEd(true);
@@ -1168,6 +1168,7 @@ map.on('click',e=>{
     if(s[1]==='tx'){t=(prompt('Texto del rótulo')||'').trim();if(!t)return}
     else if(sel!=='PI'&&(s[1]==='rd'||s[1]==='cp')){t=(prompt('Código o nombre (opcional)')||'').trim()}
     const nm={k:sel,lat:p[0],lng:p[1],txt:t};M.marks.push(nm);U.push('marks');guardar();pintar();
+    if(sel==='PI')editarPunto(nm,true);
 
   }
 });
