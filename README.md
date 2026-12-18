@@ -12,5 +12,10 @@ Cada herramienta vive en su propia carpeta, con un `index.html` independiente. L
 | `mapa/` | Mapa del incendio: áreas, líneas, símbolos y grilla de sectores |
 | `sci-211/` | Registro y control de recursos |
 | `sci-201/` | Resumen del incidente |
+| `sci-202/` | Plan de acción del incidente (PAI) |
+| `sci-205/` | Plan de comunicaciones |
+| `sci-206/` | Plan médico |
+| `sci-207/` | Registro de víctimas |
+| `informe-situacion/` | Informe de situación (SINAC–MINAE, Formulario N.º 5) |
 
 Todo funciona en el navegador y los datos se guardan solo en el dispositivo de cada persona. Las páginas comparten ese almacenamiento, por eso el SCI-201 puede tomar datos de los reportes, del mapa y del SCI-211.
