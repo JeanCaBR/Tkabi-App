@@ -30,6 +30,11 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px soli
 .wide{width:100%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .rw{border:1.5px solid var(--line);border-radius:10px;padding:8px;margin:8px 0}
+.nd{margin:8px 0}
+.nc{border:1.5px solid var(--line);border-radius:10px;padding:10px}
+.kids{margin-left:12px;padding-left:10px;border-left:3px solid var(--line)}
+.al{color:#c92a2a;font-weight:600;font-size:14px;margin:6px 0}
+.ok{color:#2f855a;font-size:14px;margin:6px 0}
 .rw button{min-height:40px;margin-top:6px;border:1.5px solid #c92a2a;background:transparent;color:#c92a2a;border-radius:8px;font:600 14px system-ui;padding:0 12px;cursor:pointer}
 #cq svg{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block}
 .lg{display:inline-flex;align-items:center;gap:5px;margin:6px 12px 0 0;font-size:13px}
@@ -58,12 +63,23 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px soli
 #doc th,#doc td{border:1px solid #000;padding:4px 7px;vertical-align:top;text-align:left}
 #doc th{text-align:center}
 #doc td{height:26px}
-#doc .oc{text-align:center}
-#doc .orow{display:flex;gap:10px;justify-content:center;margin-top:14px}
-#doc .ob{border:1.5px solid #000;padding:8px 10px;min-width:150px;flex:1}
+#doc .tree{text-align:center;padding:10px 0;overflow:visible}
+#doc .tree ul{display:flex;justify-content:center;padding:18px 0 0;position:relative;margin:0}
+#doc .tree>ul{padding-top:0}
+#doc .tree li{list-style:none;text-align:center;position:relative;padding:18px 5px 0}
+#doc .tree>ul>li{padding-top:0}
+#doc .tree li::before,#doc .tree li::after{content:"";position:absolute;top:0;right:50%;border-top:1.5px solid #000;width:50%;height:18px}
+#doc .tree li::after{right:auto;left:50%;border-left:1.5px solid #000}
+#doc .tree>ul>li::before,#doc .tree>ul>li::after{display:none}
+#doc .tree li:only-child::before,#doc .tree li:only-child::after{display:none}
+#doc .tree li:only-child{padding-top:18px}
+#doc .tree li:first-child::before,#doc .tree li:last-child::after{border:0 none}
+#doc .tree li:last-child::before{border-right:1.5px solid #000;border-radius:0 5px 0 0}
+#doc .tree li:first-child::after{border-radius:5px 0 0 0}
+#doc .tree ul ul::before{content:"";position:absolute;top:0;left:50%;border-left:1.5px solid #000;height:18px}
+#doc .ob{display:inline-block;border:1.5px solid #000;padding:5px 7px;min-width:92px;max-width:130px;font-size:10px;line-height:1.25;vertical-align:top}
 #doc .ob b{display:block}
-#doc .ob span{display:block;min-height:16px}
-#doc .top{max-width:260px;margin:0 auto}
+#doc .ob span{display:block;min-height:13px}
 @page{size:letter;margin:10mm}
 @media print{
 :root{--ink:#000;--mut:#333;--bg:#fff;--card:#fff;--line:#999}
@@ -72,8 +88,9 @@ header,main,.bar{display:none!important}
 #doc{display:block}
 }
 </style>
-</head>
+<style>@media print{.sw{display:none!important}}</style></head>
 <body>
+<div class="sw" style="background:#1f4d3a;padding:6px 12px"><a href="../" style="display:inline-block;font:600 15px system-ui,sans-serif;line-height:40px;border-radius:8px;padding:0 14px;background:#fff;color:#1f4d3a;text-decoration:none">← Inicio</a></div>
 <header>
 <div class="brand">
 <svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4L44 41H4z"/><path transform="translate(2.4 5.1) scale(.9)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z"/></svg>
@@ -102,6 +119,7 @@ header,main,.bar{display:none!important}
 <section>
 <h2>19. Organigrama actual</h2>
 <div id="org"></div>
+<datalist id="cargos"><option value="Oficial de Seguridad"><option value="Oficial de Enlace"><option value="Oficial de Información Pública"><option value="Jefe de Operaciones"><option value="Jefe de Planificación"><option value="Jefe de Logística"><option value="Jefe de Administración y Finanzas"><option value="Coordinador de División Terrestre"><option value="Coordinador de División Aérea"><option value="Coordinador de Grupo"><option value="Jefe de Sector"><option value="Líder de cuadrilla"><option value="Líder de brigada"><option value="Jefe de Helibase"></datalist>
 </section>
 <p><button type="button" class="btn alt wide" id="nuevo">Empezar un SCI-201 nuevo</button></p>
 </main>
@@ -120,34 +138,60 @@ const LT={
   rio:['Río o quebrada','#339af0','',3],
   seg:['Perímetro de seguridad','#be4bdb','9 7',3]
 };
-/* símbolos: [nombre, forma, color, texto]  forma: sq cuadrado, rd círculo, cp cierre de paso, tx rótulo */
+/* símbolos: [nombre, forma, color, texto, pictograma]  forma: sq cuadrado, rd círculo, cp cierre de paso, tx rótulo */
 const SY={
   PC:['Puesto de comando','sq','#c92a2a','PC'],
   E:['Área de espera','sq','#1c7ed6','E'],
-  ARV:['ARV','sq','#2b8a3e','ARV'],
+  ACV:['Área de concentración de víctimas','sq','#2b8a3e','ACV'],
   B:['Base','sq','#5f3dc4','B'],
+  HB:['Helibase','sq','#364fc7','HB','h'],
+  HP:['Helipunto','rd','#1864ab','HP','h'],
   ZS:['Zona de seguridad','sq','#2f9e44','ZS'],
   PA:['Punto de agua','sq','#1098ad','PA'],
   CP:['Cierre de paso','cp','#e03131',''],
-  CF:['Cuadrilla forestal','rd','#e8590c','CF'],
-  CB:['Camión de bomberos','rd','#c92a2a','CB'],
-  VIR:['Vehículo VIR','rd','#1971c2','VIR'],
-  HE:['Helicóptero','rd','#5f3dc4','HE'],
-  MQ:['Maquinaria','rd','#8d6e3f','MQ'],
-  AM:['Ambulancia','rd','#0b7285','AM'],
+  CF:['Cuadrilla forestal','rd','#e8590c','CF','crew'],
+  CB:['Camión de bomberos','rd','#c92a2a','CB','truck'],
+  VIR:['Vehículo VIR','rd','#1971c2','VIR','pickup'],
+  UTV:['Vehículo UTV / ATV','rd','#2b8a3e','UTV','utv'],
+  HE:['Helicóptero','rd','#5f3dc4','HE','heli'],
+  MQ:['Maquinaria','rd','#8d6e3f','MQ','dozer'],
+  AM:['Ambulancia','rd','#0b7285','AM','amb'],
   T:['Rótulo de texto','tx','#ffffff','Aa']
 };
+const CAT=[['Puntos del SCI',['PC','E','ACV','B','HB','HP','ZS','PA','CP']],['Recursos',['CF','CB','VIR','UTV','HE','MQ','AM']],['Rótulos',['T']]];
+/* pictogramas en cuadrícula de 24 x 24, trazo blanco */
+const ICON={
+  h:'<path d="M8 6v12M16 6v12M8 12h8"/>',
+  crew:'<circle cx="6" cy="7" r="2"/><circle cx="12" cy="7" r="2"/><circle cx="18" cy="7" r="2"/><path d="M3.5 18v-3a2.5 2.5 0 0 1 5 0v3M9.5 18v-3a2.5 2.5 0 0 1 5 0v3M15.5 18v-3a2.5 2.5 0 0 1 5 0v3"/>',
+  truck:'<path d="M2 7h11v9H2zM13 10h4.5l3.5 3.5V16h-8"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/>',
+  pickup:'<path d="M2 16v-4l2.5-4H12v8M12 11h5.5l3.5 3v2"/><circle cx="6.5" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  utv:'<path d="M5 16v-6l2.5-3h9L19 10v6M5 12h14M9.5 7v5M14.5 7v5"/><circle cx="6.5" cy="18" r="2.3"/><circle cx="17.5" cy="18" r="2.3"/>',
+  heli:'<path d="M3 6h18M12 6v3"/><path d="M6.5 13a5.5 4 0 1 0 11 0 5.5 4 0 1 0-11 0zM17.5 13H22M7 19h10"/>',
+  dozer:'<path d="M4 15h11V9h-4L9.5 6H6v9M15 12h3M3 18h13M19 7v11"/>',
+  amb:'<path d="M2 7h12v10H2zM14 10h4l4 3.5V17h-8"/><path d="M8 9.5v5M5.5 12h5"/><circle cx="7" cy="18" r="1.8"/><circle cx="18" cy="18" r="1.8"/>'
+};
+const icoH=(k,z)=>'<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[SY[k][4]]+'</svg>';
+const icoG=(k,x,y,z)=>'<g transform="translate('+(x-z/2)+' '+(y-z/2)+') scale('+(z/24)+')" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICON[SY[k][4]]+'</g>';
+const migrar=m=>{(m.marks||[]).forEach(k=>{if(k.k==='ARV')k.k='ACV'});return m};
 const MCAP={mapa:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'};
 /* grilla de 6 sectores (3 columnas x 2 filas). g={lat,lng,w,h,a}: centro, ancho y alto en metros, giro en grados.
    Numeración en lazo, como en el ejemplo del SCI-201: fila inferior 3-2-1 (de izquierda a derecha), fila superior 4-5-6. */
-const gridCells=g=>{
+const gridP=g=>{
   const ml=111320,mg=111320*Math.cos(g.lat*Math.PI/180),a=g.a*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
-  const P=(u,v)=>[g.lat+(u*s+v*c)/ml,g.lng+(u*c-v*s)/mg],num=[[4,5,6],[3,2,1]],out=[];
+  return(u,v)=>[g.lat+(u*s+v*c)/ml,g.lng+(u*c-v*s)/mg];
+};
+const gridCells=g=>{
+  const P=gridP(g),num=[[4,5,6],[3,2,1]],out=[];
   for(let r=0;r<2;r++)for(let k=0;k<3;k++){
     const u0=-g.w/2+k*g.w/3,u1=u0+g.w/3,v1=r===0?g.h/2:0,v0=r===0?0:-g.h/2;
     out.push({n:num[r][k],ring:[P(u0,v1),P(u1,v1),P(u1,v0),P(u0,v0)]});
   }
   return out;
+};
+/* solo las líneas interiores: el borde exterior no se dibuja, para que se vea como una grilla */
+const gridLines=g=>{
+  const P=gridP(g);
+  return[[P(-g.w/6,-g.h/2),P(-g.w/6,g.h/2)],[P(g.w/6,-g.h/2),P(g.w/6,g.h/2)],[P(-g.w/2,0),P(g.w/2,0)]];
 };
 /*FIN-SHARED*/
 
@@ -160,24 +204,52 @@ const SPEC=[
  ['Seguridad y comunicaciones',[['seg','12. Mensaje general de seguridad','a',3],['can','13. Canales de comunicación','a',4]]],
  ['Comandante y preparación',[['ci','14. Comandante del incidente (nombre y apellidos)','t'],['prep','15. Fecha y hora de preparación','d']]]
 ];
-const ROLES=[['seg','Oficial de Seguridad'],['enl','Oficial de Enlace'],['inf','Oficial de Información Pública'],['ope','Jefe de Operaciones'],['pla','Jefe de Planificación'],['log','Jefe de Logística'],['fin','Jefe de Administración y Finanzas']];
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-let S={f:{},rows:[],org:{}};
+let S={f:{},rows:[],org:{},tree:null};
 try{const x=JSON.parse(localStorage.getItem(K));if(x&&x.f)S=Object.assign(S,x)}catch(e){}
+function initTree(){
+  if(S.tree&&S.tree.length)return;
+  const leg={seg:'Oficial de Seguridad',enl:'Oficial de Enlace',inf:'Oficial de Información Pública',ope:'Jefe de Operaciones',pla:'Jefe de Planificación',log:'Jefe de Logística',fin:'Jefe de Administración y Finanzas'};
+  S.tree=[{id:'root',p:'',cargo:'Comandante del Incidente',nombre:''}];
+  Object.keys(S.org||{}).forEach(k=>{if(leg[k]&&S.org[k])S.tree.push({id:'n'+k,p:'root',cargo:leg[k],nombre:S.org[k]})});
+}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const now=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
 const dt=t=>t?t.slice(8,10)+'-'+t.slice(5,7)+'-'+t.slice(0,4)+' '+t.slice(11,16)+' hrs.':'';
 const dS=t=>t?t.slice(8,10)+'-'+MES[+t.slice(5,7)-1]+' '+t.slice(11,16):'';
+initTree();
 const gl=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')||{}}catch(e){return{}}};
-const MD=()=>{const s=gl('mapa-incendio');if(Array.isArray(s))return{areas:s,lines:[],marks:[],grid:null,capa:'mapa'};return Object.assign({areas:[],lines:[],marks:[],grid:null,capa:'mapa'},s)};
+const MD=()=>{const s=gl('mapa-incendio');if(Array.isArray(s))return migrar({areas:s,lines:[],marks:[],grid:null,capa:'mapa'});return migrar(Object.assign({areas:[],lines:[],marks:[],grid:null,capa:'mapa'},s))};
 
 /* ---------- formulario ---------- */
 function pintarForm(){
   $('#form').innerHTML=SPEC.map(([t,fs])=>'<section><h2>'+t+'</h2>'+fs.map(([k,l,ty,r])=>'<label class="f">'+l+(ty==='a'?'<textarea data-k="'+k+'" rows="'+r+'"></textarea>':'<input type="'+(ty==='d'?'datetime-local':'text')+'" data-k="'+k+'">')+'</label>').join('')+'</section>').join('');
   document.querySelectorAll('[data-k]').forEach(e=>{e.value=S.f[e.dataset.k]||'';e.oninput=()=>{S.f[e.dataset.k]=e.value;save()}});
-  $('#org').innerHTML='<p class="m">El Comandante del incidente es el que figura en el punto 14.</p>'+ROLES.map(([k,n])=>'<label class="f">'+n+'<input type="text" data-o="'+k+'"></label>').join('');
-  document.querySelectorAll('[data-o]').forEach(e=>{e.value=S.org[e.dataset.o]||'';e.oninput=()=>{S.org[e.dataset.o]=e.value;save()}});
+  pintarOrg();
 }
+const hij=id=>S.tree.filter(n=>n.p===id);
+const desc=id=>[id].concat(...hij(id).map(h=>desc(h.id)));
+const nid=()=>'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function ndHTML(n){
+  const h=hij(n.id),c=h.length,root=n.id==='root';
+  let msg='';
+  if(c>7)msg='<p class="al">⚠ '+c+' a cargo: supera el máximo de 7. Cree un nivel intermedio (por ejemplo un coordinador o jefe de grupo).</p>';
+  else if(c>=3)msg='<p class="ok">'+c+' a cargo (rango recomendado de 3 a 7, óptimo 5)</p>';
+  else if(c>0)msg='<p class="m">'+c+' a cargo. Puede sumar hasta 7 antes de crear otro nivel.</p>';
+  return '<div class="nd"><div class="nc" data-id="'+n.id+'">'
+   +(root?'<b>Comandante del Incidente</b><p class="m">Su nombre es el del punto 14.</p>':'<label class="f">Cargo<input type="text" list="cargos" data-nf="cargo" value="'+esc(n.cargo)+'"></label><label class="f">Nombre<input type="text" data-nf="nombre" value="'+esc(n.nombre)+'"></label>')
+   +msg+'<div class="two"><button type="button" class="btn alt" data-add="'+n.id+'">+ Agregar a cargo</button>'+(root?'':'<button type="button" class="btn alt" data-rm="'+n.id+'">Quitar</button>')+'</div></div>'
+   +(c?'<div class="kids">'+h.map(ndHTML).join('')+'</div>':'')+'</div>';
+}
+function pintarOrg(){
+  $('#org').innerHTML='<p class="m">Al inicio solo existe el CI. Agregue cargos cuando la estructura crezca. Cada cargo debe tener entre 3 y 7 personas a cargo (óptimo 5); cree un nivel nuevo solo cuando un cargo supere 7, para mantener la estructura lo más horizontal posible.</p>'+ndHTML(S.tree[0]);
+}
+$('#org').oninput=e=>{const t=e.target,c=t.closest('.nc');if(!c||!t.dataset.nf)return;const n=S.tree.find(x=>x.id===c.dataset.id);if(n){n[t.dataset.nf]=t.value;save()}};
+$('#org').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add){S.tree.push({id:nid(),p:b.dataset.add,cargo:'',nombre:''});save();pintarOrg();return}
+  if(b.dataset.rm){const d=desc(b.dataset.rm);if(confirm(d.length>1?'¿Quitar este cargo y los '+(d.length-1)+' cargos que dependen de él?':'¿Quitar este cargo?')){S.tree=S.tree.filter(n=>!d.includes(n.id));save();pintarOrg()}}
+};
 function pintarRows(){
   S.rows.sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
   $('#rows').innerHTML=S.rows.length?S.rows.map((r,i)=>'<div class="rw"><input type="datetime-local" data-r="'+i+'" data-c="ts" value="'+esc(r.ts)+'"><textarea rows="2" data-r="'+i+'" data-c="txt">'+esc(r.txt)+'</textarea><button type="button" data-del="'+i+'">Quitar</button></div>').join(''):'<p class="m">Todavía no hay acciones. Agregue filas o traiga los movimientos del SCI-211.</p>';
@@ -249,15 +321,21 @@ function croquis(){
     const t=LT[l.t];if(!t)return;const q=l.pts.map(pt).join(' ');
     s+='<polyline points="'+q+'" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="'+(t[3]+3)+'" stroke-linejoin="round"/><polyline points="'+q+'" fill="none" stroke="'+t[1]+'" stroke-width="'+t[3]+'"'+(t[2]?' stroke-dasharray="'+t[2]+'"':'')+' stroke-linejoin="round"/>';
   });
-  if(m.grid)gridCells(m.grid).forEach(c=>{
-    const cx=c.ring.reduce((x,p)=>x+WX(p[1],z),0)/4-L0,cy=c.ring.reduce((x,p)=>x+WY(p[0],z),0)/4-T0;
-    s+='<polygon points="'+c.ring.map(pt).join(' ')+'" fill="#f5c400" fill-opacity=".07" stroke="#f5c400" stroke-width="2"/><text x="'+cx.toFixed(1)+'" y="'+cy.toFixed(1)+'" text-anchor="middle" dominant-baseline="central" font-size="24" fill="#f5c400" stroke="#000" stroke-width="3" paint-order="stroke" font-weight="800">'+c.n+'</text>';
-  });
+  if(m.grid){
+    const g=m.grid,P=gridP(g);
+    s+='<polygon points="'+[P(-g.w/2,g.h/2),P(g.w/2,g.h/2),P(g.w/2,-g.h/2),P(-g.w/2,-g.h/2)].map(pt).join(' ')+'" fill="#f5c400" fill-opacity=".05"/>';
+    gridLines(g).forEach(l=>{const q=l.map(pt).join(' ');s+='<polyline points="'+q+'" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="5"/><polyline points="'+q+'" fill="none" stroke="#f5c400" stroke-width="2.5"/>'});
+    gridCells(g).forEach(c=>{
+      const cx=c.ring.reduce((x,p)=>x+WX(p[1],z),0)/4-L0,cy=c.ring.reduce((x,p)=>x+WY(p[0],z),0)/4-T0;
+      s+='<text x="'+cx.toFixed(1)+'" y="'+cy.toFixed(1)+'" text-anchor="middle" dominant-baseline="central" font-size="24" fill="#f5c400" stroke="#000" stroke-width="3" paint-order="stroke" font-weight="800">'+c.n+'</text>';
+    });
+  }
   m.marks.forEach(k=>{
     const d=SY[k.k];if(!d)return;const x=+X(k.lng),y=+Y(k.lat);
     if(d[1]==='tx'){const w=tw(k.txt,12);s+='<rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" fill="#fff" stroke="#000"/><text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#111">'+esc(k.txt)+'</text>';return}
-    if(d[1]==='sq'){const w=Math.max(26,tw(d[3],12));s+='<rect x="'+(x-w/2)+'" y="'+(y-12)+'" width="'+w+'" height="24" rx="4" fill="'+d[2]+'" stroke="#fff" stroke-width="2"/><text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#fff">'+d[3]+'</text>'}
-    else{s+='<circle cx="'+x+'" cy="'+y+'" r="15" fill="'+d[2]+'" stroke="#fff" stroke-width="2"/>'+(d[1]==='cp'?'<rect x="'+(x-8)+'" y="'+(y-2)+'" width="16" height="4" fill="#fff"/>':'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#fff">'+d[3]+'</text>')}
+    const ct=(x,y)=>d[4]?icoG(k.k,x,y,18):'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#fff">'+d[3]+'</text>';
+    if(d[1]==='sq'){const w=d[4]?28:Math.max(28,tw(d[3],12));s+='<rect x="'+(x-w/2)+'" y="'+(y-13)+'" width="'+w+'" height="26" rx="4" fill="'+d[2]+'" stroke="#fff" stroke-width="2"/>'+ct(x,y)}
+    else{s+='<circle cx="'+x+'" cy="'+y+'" r="15" fill="'+d[2]+'" stroke="#fff" stroke-width="2"/>'+(d[1]==='cp'?'<rect x="'+(x-8)+'" y="'+(y-2)+'" width="16" height="4" fill="#fff"/>':ct(x,y))}
     if(k.txt){const w=tw(k.txt,11);s+='<rect x="'+(x-w/2)+'" y="'+(y+17)+'" width="'+w+'" height="18" fill="#fff" stroke="#000"/><text x="'+x+'" y="'+(y+26)+'" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#111">'+esc(k.txt)+'</text>'}
   });
   const mpp=156543.03392*Math.cos((a0+a1)/2*Math.PI/180)/n,tg=120*mpp,p10=10**Math.floor(Math.log10(tg));
@@ -298,9 +376,9 @@ function buildDoc(){
   const rs=S.rows.slice().sort((a,b)=>(a.ts||'').localeCompare(b.ts||'')).map(r=>'<tr><td>'+dS(r.ts)+'</td><td class="v">'+esc(r.txt)+'</td></tr>');
   while(rs.length<14)rs.push('<tr><td></td><td></td></tr>');
   const p3='<div class="pg">'+ph+'<table><thead><tr><th style="width:17%">'+N('17. Fecha y Hora:')+'</th><th>'+N('18. Resumen de las Acciones:')+'</th></tr></thead><tbody>'+rs.join('')+'</tbody></table>'+pf+'</div>';
-  const bo=(t,n)=>'<div class="ob"><b>'+t+'</b><span>'+esc(n||'')+'</span></div>';
-  const p4='<div class="pg">'+ph+'<div class="bx"><div style="text-align:center">'+N('19. Organigrama Actual:')+'</div><div class="oc"><div class="top">'+bo('Comandante del Incidente',f.ci)+'</div>'
-   +'<div class="orow">'+ROLES.slice(0,3).map(r=>bo(r[1],S.org[r[0]])).join('')+'</div><div class="orow">'+ROLES.slice(3).map(r=>bo(r[1],S.org[r[0]])).join('')+'</div></div></div>'+pf+'</div>';
+  const li=n=>'<li><div class="ob"><b>'+esc(n.cargo||'(sin cargo)')+'</b><span>'+esc(n.id==='root'?f.ci:n.nombre)+'</span></div>'+(hij(n.id).length?'<ul>'+hij(n.id).map(li).join('')+'</ul>':'')+'</li>';
+  const hojas=S.tree.filter(n=>!hij(n.id).length).length,zm=Math.min(1,6/Math.max(1,hojas)).toFixed(2);
+  const p4='<div class="pg">'+ph+'<div class="bx"><div style="text-align:center">'+N('19. Organigrama Actual:')+'</div><div class="tree" style="zoom:'+zm+'"><ul>'+li(S.tree[0])+'</ul></div></div>'+pf+'</div>';
   $('#doc').innerHTML=p1+p2h+p3+p4;
 }
 $('#pdf').onclick=()=>{
@@ -312,7 +390,7 @@ $('#pdf').onclick=()=>{
 };
 $('#nuevo').onclick=()=>{
   if(!confirm('¿Borrar este SCI-201 y empezar uno nuevo? Guarde el PDF antes si lo necesita.'))return;
-  S={f:{prep:now()},rows:[],org:{}};save();pintarForm();pintarRows();cq();window.scrollTo({top:0,behavior:'smooth'});
+  S={f:{prep:now()},rows:[],org:{},tree:null};initTree();save();pintarForm();pintarRows();cq();window.scrollTo({top:0,behavior:'smooth'});
 };
 if(!S.f.prep){S.f.prep=now();save()}
 pintarForm();pintarRows();cq();

@@ -1,1 +1,16 @@
 Esta app se crea con la finalidad de que sea de uso gratuito para todos los combatientes de incendios Forestales de Latam, la idea es que pueda servir de mucha utilidad en la gestión y toma de desiciones ante la atención de incidentes por incendios Forestales.
+
+
+## Estructura
+
+Cada herramienta vive en su propia carpeta, con un `index.html` independiente. La página de inicio (`index.html`) es el menú.
+
+| Carpeta | Contenido |
+|---|---|
+| `primer-reporte/` | Primer reporte (primeros 10 minutos) |
+| `segundo-reporte/` | Segundo reporte (siguientes 30 minutos) |
+| `mapa/` | Mapa del incendio: áreas, líneas, símbolos y grilla de sectores |
+| `sci-211/` | Registro y control de recursos |
+| `sci-201/` | Resumen del incidente |
+
+Todo funciona en el navegador y los datos se guardan solo en el dispositivo de cada persona. Las páginas comparten ese almacenamiento, por eso el SCI-201 puede tomar datos de los reportes, del mapa y del SCI-211.

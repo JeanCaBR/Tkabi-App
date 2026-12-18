@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="es-CR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Segundo reporte · Incendio forestal</title>
+<style>
+:root{--ink:#16211b;--mut:#55625a;--bg:#eef1ea;--card:#fff;--line:#c9d1c6;--pri:#1f4d3a;--onpri:#fff;--acc:#c2410c;--sel:#dff0e5}
+@media(prefers-color-scheme:dark){:root{--ink:#eef3ec;--mut:#a9b5ad;--bg:#121a15;--card:#1b2620;--line:#37463c;--pri:#7fd1a3;--onpri:#0e1a13;--acc:#ff8a4c;--sel:#24402f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:104px}
+header,main{max-width:720px;margin:auto}
+header{padding:20px 16px 4px}
+h1{font-size:25px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:15px;margin:0}
+#msg{color:var(--mut);font-size:14px;margin:6px 0 0;min-height:20px}
+main{padding:0 12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+h2{font-size:18px;margin:0 0 6px;display:flex;gap:8px;align-items:center}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary h2::after{content:"▾";margin-left:auto;color:var(--mut)}
+details[open] summary h2::after{content:"▴"}
+h2 b{background:var(--pri);color:var(--onpri);border-radius:8px;min-width:30px;height:30px;padding:0 6px;display:grid;place-items:center;font-size:16px}
+label.f{display:block;font-size:15px;color:var(--mut);margin:10px 0 4px}
+.q{font-size:15px;color:var(--mut);margin:12px 0 6px}
+input[type=text],input[type=number],input[type=time],textarea{width:100%;min-height:48px;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px}
+textarea{resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.chips span{display:block;min-height:48px;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.chips input:checked+span{background:var(--sel);border-color:var(--pri);font-weight:600;box-shadow:inset 0 0 0 1px var(--pri)}
+.chips input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:52px;font:inherit;font-weight:600;border-radius:12px;border:2px solid var(--pri);background:var(--pri);color:var(--onpri);padding:0 16px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--pri)}
+.btn.gps{background:var(--acc);border-color:var(--acc);color:#fff;width:100%;margin-top:12px}
+fieldset{border:1px solid var(--line);border-radius:10px;margin:10px 0 0;padding:4px 10px 12px;min-width:0}
+legend{font-weight:600;padding:0 6px}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px;font:16px/1.55 ui-monospace,Menlo,Consolas,monospace;margin:8px 0 12px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+.bar .btn{flex:1;max-width:340px}
+.foot{color:var(--mut);font-size:14px;margin:8px 4px 24px}
+.wide{width:100%}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:12px;color:var(--pri)}
+.logo{width:44px;height:44px;flex:none}
+.wm{display:block;font-size:20px;font-weight:700;line-height:1.1;color:var(--ink)}
+.tag{display:block;font-size:13px;color:var(--mut)}
+.mxw{overflow-x:auto;margin:6px -6px 0}
+table.mx{border-collapse:collapse;min-width:680px;width:100%}
+table.mx th,table.mx td{border:1px solid var(--line);padding:2px;text-align:center;font-size:14px}
+table.mx th:first-child,table.mx td:first-child{position:sticky;left:0;background:var(--card);text-align:left;min-width:118px;padding:4px 6px}
+table.mx input{width:100%;min-height:44px;border:0;background:transparent;text-align:center;font:inherit;padding:0;color:var(--ink);border-radius:0}
+table.mx input.cy{cursor:pointer;font-weight:700}
+table.mx td.ob input{text-align:left;min-width:130px;padding:0 6px}
+.pt,.onlyprint{display:none}
+.firma .linea{height:64px;border-bottom:1.5px solid #000;margin-top:8px}
+.firma p{margin:8px 0 0;font-size:13px}
+@page{size:letter;margin:8mm}
+@media print{
+:root{--ink:#000;--mut:#333;--bg:#fff;--card:#fff;--line:#999;--pri:#000;--onpri:#fff;--sel:#eee}
+body{font:10px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0}
+.bar,.noprint,.btn.gps,.sub,#msg,#outs,.vacio,textarea{display:none!important}
+.onlyprint{display:block!important}
+.pt{display:block;flex:1;border-bottom:1px solid #555;min-height:12px;white-space:pre-wrap;padding:0 3px;color:#000}
+header,main{max-width:none}
+main{padding:0}
+header{display:flex;justify-content:space-between;align-items:center;padding:0 0 4px;border-bottom:1.5px solid #000;margin:0 0 6px}
+.brand{margin:0;gap:8px}
+.logo{width:28px;height:28px}
+.wm{font-size:14px}
+.tag{font-size:9px}
+h1{font-size:15px;margin:0}
+form#f{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;align-items:start}
+section{break-inside:avoid;padding:4px 6px;margin:0;border:1px solid #999;border-radius:4px}
+.full{grid-column:1/-1}
+h2{font-size:11px;margin:0 0 2px;gap:4px}
+summary h2::after{content:""}
+h2 b{min-width:16px;height:16px;font-size:10px;border-radius:4px;padding:0 3px}
+label.f{display:flex;gap:4px;align-items:baseline;margin:2px 0;font-size:9.5px;color:#000}
+.q{font-size:9px;margin:3px 0 2px}
+.chips{gap:3px 5px}
+.chips input:not(:checked)+span{display:none}
+.chips span{min-height:0;padding:0 6px;border-radius:3px;font-weight:600}
+.row{gap:0 8px}
+fieldset{margin:2px 0 0;padding:0 4px 2px;border-radius:4px}
+legend{font-size:9.5px;padding:0 3px}
+fieldset .row{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
+input[type=text],input[type=number],input[type=time]{flex:1;min-width:0;min-height:0!important;padding:0 3px!important;font-size:10px;border:0!important;border-bottom:1px solid #555!important;border-radius:0!important;background:none!important}
+.mxw{overflow:visible;margin:2px 0 0}
+table.mx{min-width:0}
+table.mx th,table.mx td{border:1px solid #777;font-size:9px;padding:1px}
+table.mx th:first-child,table.mx td:first-child{position:static;min-width:0}
+table.mx input{min-height:0!important;font-size:10px;border:0!important}
+table.mx td.ob input{min-width:0}
+.firma .linea{height:40px;margin-top:2px}
+.firma p{display:inline-block;margin:4px 16px 0 0;font-size:10px}
+}
+</style>
+<style>@media print{.sw{display:none!important}}</style></head>
+<body>
+<div class="sw" style="background:#1f4d3a;padding:6px 12px"><a href="../" style="display:inline-block;font:600 15px system-ui,sans-serif;line-height:40px;border-radius:8px;padding:0 14px;background:#fff;color:#1f4d3a;text-decoration:none">← Inicio</a></div>
+<header>
+<div class="brand">
+<svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4L44 41H4z"/><path transform="translate(2.4 5.1) scale(.9)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z"/></svg>
+<div><span class="wm">TKabi App</span><span class="tag">Reportes iniciales de incendios Forestales</span></div>
+</div>
+<h1>Segundo reporte</h1>
+<p class="sub">Incendio forestal · siguientes 30 minutos. Lo que escribe se guarda solo en este dispositivo.</p>
+<p id="msg"></p>
+</header>
+<main>
+<form id="f" autocomplete="off" onsubmit="return false">
+
+<section class="full">
+<h2>Datos del reporte</h2>
+<div class="row">
+<label class="f">Hora de emisión<input type="time" name="hora"></label>
+<label class="f">Nombre del IF<input type="text" name="if"></label>
+</div>
+</section>
+
+<section>
+<h2><b>L</b>Punto de inicio del incendio</h2>
+<p class="q">Ubicación aproximada</p>
+<div data-t="one" data-n="aprox" data-o="Sí|No"></div>
+<div class="row">
+<label class="f">Distancia desde el observador (km)<input type="number" name="dist" inputmode="decimal" step="any" min="0"></label>
+<label class="f">Azimut (°)<input type="number" name="az" inputmode="numeric" min="0" max="360"></label>
+</div>
+<div class="row">
+<label class="f">Latitud (Y)<input type="text" name="lat" placeholder="9.000000"></label>
+<label class="f">Longitud (X)<input type="text" name="lng" placeholder="-83.500000"></label>
+</div>
+<button type="button" class="btn gps" id="gps">Usar mi ubicación del GPS</button>
+<p class="q">Posición respecto a la ladera</p>
+<div data-t="one" data-n="lad" data-o="Terreno plano|Tercio inferior|Tercio intermedio|Tercio superior"></div>
+</section>
+
+<section>
+<h2><b>M</b>Topografía</h2>
+<p class="q">Exposición</p>
+<div data-t="one" data-n="exp" data-o="DIRS"></div>
+<p class="q">Relieve</p>
+<div data-t="one" data-n="rel" data-o="Suave|Irregular|Abrupto"></div>
+<p class="q">Pendiente</p>
+<div data-t="one" data-n="pen" data-o="Plano|Suave|Media|Fuerte|Muy fuerte"></div>
+</section>
+
+<section class="full">
+<h2><b>N</b>Comportamiento del fuego por sectores de la grilla</h2>
+<p class="q noprint">Toque una celda de Sí/No para cambiarla. Deslice la tabla hacia los lados.</p>
+<div class="mxw"><table class="mx" id="mx"></table></div>
+</section>
+
+<section>
+<h2><b>N2</b>Perímetro de seguridad</h2>
+<label class="f">Indicaciones<textarea name="per" rows="3"></textarea></label>
+</section>
+
+<section>
+<h2><b>O</b>Necesidad de evacuación</h2>
+<div data-t="one" data-n="evac" data-o="Sí|No"></div>
+<label class="f">Describa brevemente<textarea name="evac_d" rows="2"></textarea></label>
+</section>
+
+<section>
+<h2><b>P</b>Objetivos</h2>
+<label class="f">Objetivo 1<textarea name="ob1" rows="2"></textarea></label>
+<label class="f">Objetivo 2<textarea name="ob2" rows="2"></textarea></label>
+</section>
+
+<section>
+<h2><b>Q</b>Estrategias</h2>
+<label class="f">Estrategia 1<textarea name="es1" rows="2"></textarea></label>
+<label class="f">Estrategia 2<textarea name="es2" rows="2"></textarea></label>
+</section>
+
+<section>
+<h2><b>R</b>Tácticas</h2>
+<label class="f">Táctica 1<textarea name="tc1" rows="2"></textarea></label>
+<label class="f">Táctica 2<textarea name="tc2" rows="2"></textarea></label>
+</section>
+
+<section>
+<h2><b>S</b>Seguridad</h2>
+<label class="f">Seguridad 1<textarea name="sg1" rows="2"></textarea></label>
+<label class="f">Seguridad 2<textarea name="sg2" rows="2"></textarea></label>
+</section>
+
+<section class="full">
+<h2><b>T</b>Ruta de ingreso y egreso</h2>
+<label class="f">Ruta<textarea name="ruta" rows="2"></textarea></label>
+</section>
+
+<section class="full">
+<details><summary><h2><b>U</b>Canales de radio</h2></summary><div class="rows" id="uc"></div></details>
+</section>
+
+<section class="full">
+<details><summary><h2><b>V</b>Necesidad de más recursos terrestres</h2></summary><div class="rows" id="vr"></div></details>
+</section>
+
+<section class="full">
+<details><summary><h2><b>W</b>Otros recursos presentes en la escena</h2></summary><div class="rows" id="wr"></div></details>
+</section>
+
+<section id="outs" hidden>
+<h2>Texto para radio</h2>
+<pre id="out"></pre>
+<button type="button" class="btn alt wide noprint" id="cp">Copiar texto</button>
+</section>
+
+<section class="firma onlyprint full">
+<h2>Firma del CI</h2>
+<div class="linea"></div>
+<p>Comandante de Incidente: ______________________</p>
+<p>Fecha y hora de la firma: ______________________</p>
+</section>
+
+<p class="noprint"><button type="button" class="btn alt wide" id="nuevo">Empezar un reporte nuevo</button></p>
+<p class="foot noprint">Herramienta de apoyo. No sustituye los procedimientos oficiales del SCI.</p>
+</form>
+</main>
+
+<div class="bar noprint">
+<button type="button" class="btn" id="rad">Texto para radio</button>
+<button type="button" class="btn alt" id="pdf">Guardar PDF</button>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),F=$('#f');
+const DIRS='N|NE|E|SE|S|SO|O|NO',p2=n=>String(n).padStart(2,'0');
+const ROWS=[['Longitud de llama (m)','n','llama'],['Coronamiento (Sí/No)','Sí|No','coronamiento'],['Fuego de copa (Sí/No)','Sí|No','fuego de copa'],['Pavesa (Sí/No)','Sí|No','pavesa'],['Alineación (1, 2 o 3/3)','1|2|3/3','alineación'],['Columna de convección','t','columna de convección']];
+
+document.querySelectorAll('[data-n]').forEach(d=>{
+  const one=d.dataset.t==='one',o=d.dataset.o==='DIRS'?DIRS:d.dataset.o;
+  d.className='chips';
+  d.innerHTML=o.split('|').map(x=>'<label><input type="checkbox" name="'+d.dataset.n+'" value="'+x+'"'+(one?' data-one':'')+'><span>'+x+'</span></label>').join('');
+});
+
+let h='<thead><tr><th>Parámetro</th>';
+for(let c=1;c<=6;c++)h+='<th>S'+c+'</th>';
+h+='<th>Observaciones</th></tr></thead><tbody>';
+ROWS.forEach((r,i)=>{
+  h+='<tr><td>'+r[0]+'</td>';
+  for(let c=1;c<=6;c++){
+    const n='m'+i+'s'+c,a=' aria-label="'+r[2]+' sector S'+c+'"';
+    h+='<td>'+(r[1]==='n'?'<input type="number" inputmode="decimal" step="any" min="0" name="'+n+'"'+a+'>':r[1]==='t'?'<input type="text" name="'+n+'"'+a+'>':'<input type="text" readonly inputmode="none" class="cy" data-c="'+r[1]+'" name="'+n+'"'+a+'>')+'</td>';
+  }
+  h+='<td class="ob"><input type="text" name="m'+i+'o" aria-label="Observaciones de '+r[2]+'"></td></tr>';
+});
+$('#mx').innerHTML=h+'</tbody>';
+
+const fs=(t,pre,i,cols)=>'<fieldset><legend>'+t+'</legend><div class="row">'+cols.map(c=>'<label class="f">'+c[1]+'<input type="'+(c[2]||'text')+'" name="'+pre+i+c[0]+'"'+(c[2]==='number'?' inputmode="numeric" min="0"':'')+'></label>').join('')+'</div></fieldset>';
+const build=(id,pre,n,t,cols)=>{let s='';for(let i=1;i<=n;i++)s+=fs(t+' '+i,pre,i,cols);$(id).innerHTML=s};
+build('#uc','c',6,'Canal',[['rx','Rx'],['tx','Tx'],['as','Asignación']]);
+build('#vr','v',5,'Fila',[['c','Cantidad','number'],['k','Clase'],['t','Tipo'],['o','Observación']]);
+build('#wr','w',5,'Fila',[['g','Organización'],['c','Cantidad','number'],['k','Clase'],['t','Tipo'],['o','Observación']]);
+
+document.querySelectorAll('textarea').forEach(t=>{const d=document.createElement('div');d.className='pt';t.after(d)});
+const sync=()=>document.querySelectorAll('textarea').forEach(t=>t.nextElementSibling.textContent=t.value);
+
+const snap=()=>{const o={};F.querySelectorAll('[name]').forEach(e=>{if(e.type==='checkbox')o[e.name+'|'+e.value]=e.checked;else o[e.name]=e.value});return o};
+const load=o=>{F.querySelectorAll('[name]').forEach(e=>{if(e.type==='checkbox')e.checked=!!o[e.name+'|'+e.value];else if(o[e.name]!=null)e.value=o[e.name]});sync()};
+const msg=t=>$('#msg').textContent=t;
+function save(){
+  try{localStorage.setItem('segundo-reporte',JSON.stringify(snap()));msg('Borrador guardado a las '+p2(new Date().getHours())+':'+p2(new Date().getMinutes()))}
+  catch(e){msg('Este navegador no permite guardar el borrador. Genere el PDF antes de cerrar.')}
+}
+function setNow(){const d=new Date();if(!F.elements.hora.value)F.elements.hora.value=p2(d.getHours())+':'+p2(d.getMinutes())}
+F.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')sync();save()});
+F.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.one!==undefined&&t.checked)F.querySelectorAll('[name="'+t.name+'"]').forEach(x=>{if(x!==t)x.checked=false});
+  save();
+});
+F.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.classList&&t.classList.contains('cy')){
+    const o=[''].concat(t.dataset.c.split('|'));
+    t.value=o[(o.indexOf(t.value)+1)%o.length];
+    t.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+});
+try{const s=localStorage.getItem('segundo-reporte');if(s){load(JSON.parse(s));msg('Se recuperó el borrador guardado')}}catch(e){}
+setNow();
+
+$('#gps').onclick=()=>{
+  const b=$('#gps');
+  if(!navigator.geolocation){alert('Este navegador no tiene GPS. Escriba las coordenadas a mano.');return}
+  b.textContent='Buscando señal GPS…';
+  navigator.geolocation.getCurrentPosition(p=>{
+    F.elements.lat.value=p.coords.latitude.toFixed(6);
+    F.elements.lng.value=p.coords.longitude.toFixed(6);
+    b.textContent='Ubicación tomada (±'+Math.round(p.coords.accuracy)+' m). Tomar de nuevo';
+    save();
+  },()=>{
+    b.textContent='Usar mi ubicación del GPS';
+    alert('No se pudo obtener la ubicación. Active el GPS y permita el acceso al navegador, o escriba las coordenadas a mano.');
+  },{enableHighAccuracy:true,timeout:30000,maximumAge:0});
+};
+
+function texto(){
+  const v=snap(),g=n=>(v[n]||'').trim();
+  const L=n=>Object.keys(v).filter(k=>k.startsWith(n+'|')&&v[k]).map(k=>k.slice(n.length+1));
+  const one=n=>L(n)[0]||'',j=a=>a.filter(Boolean).join(', ');
+  const lines=[],add=(k,t)=>{if(t)lines.push(k+'. '+t)};
+  const dos=(e,a,b)=>[g(a)&&e+' 1: '+g(a),g(b)&&e+' 2: '+g(b)].filter(Boolean).join('. ');
+  const filas=(pre,n,f)=>{const r=[];for(let i=1;i<=n;i++){const x=f(k=>g(pre+i+k),i);if(x)r.push(x)}return r.join('; ')};
+  add('Emisión',j([g('hora')&&'Hora '+g('hora'),g('if')&&'IF '+g('if')]));
+  add('L',j([one('aprox')&&'Ubicación aproximada '+one('aprox'),g('dist')&&'a '+g('dist')+' kilómetros del observador',g('az')&&'azimut '+g('az')+' grados',g('lat')&&'latitud '+g('lat'),g('lng')&&'longitud '+g('lng'),one('lad')&&'en '+one('lad').toLowerCase()]));
+  add('M',j([one('exp')&&'Exposición '+one('exp'),one('rel')&&'relieve '+one('rel').toLowerCase(),one('pen')&&'pendiente '+one('pen').toLowerCase()]));
+  const sec=[];
+  for(let c=1;c<=6;c++){
+    const x=j(ROWS.map((r,i)=>g('m'+i+'s'+c)&&r[2]+' '+g('m'+i+'s'+c)+(i===0?' metros':'')));
+    if(x)sec.push('S'+c+': '+x);
+  }
+  const obs=ROWS.map((r,i)=>g('m'+i+'o')&&r[2]+': '+g('m'+i+'o')).filter(Boolean);
+  add('N',(sec.length||obs.length)&&'Comportamiento por sectores. '+sec.concat(obs.length?['Observaciones, '+obs.join('; ')]:[]).join('. '));
+  add('N2',g('per')&&'Perímetro de seguridad: '+g('per'));
+  add('O',(one('evac')||g('evac_d'))&&'Evacuación: '+j([one('evac'),g('evac_d')]));
+  add('P',dos('Objetivo','ob1','ob2'));
+  add('Q',dos('Estrategia','es1','es2'));
+  add('R',dos('Táctica','tc1','tc2'));
+  add('S',dos('Seguridad','sg1','sg2'));
+  add('T',g('ruta')&&'Ruta de ingreso y egreso: '+g('ruta'));
+  const u=filas('c',6,(f,i)=>(f('rx')||f('tx')||f('as'))&&'canal '+i+': Rx '+f('rx')+', Tx '+f('tx')+(f('as')?', '+f('as'):''));
+  add('U',u&&'Canales: '+u);
+  const vv=filas('v',5,f=>j([f('c'),f('k')&&'clase '+f('k'),f('t')&&'tipo '+f('t'),f('o')]));
+  add('V',vv&&'Necesito más recursos terrestres: '+vv);
+  const ww=filas('w',5,f=>j([f('g'),f('c'),f('k')&&'clase '+f('k'),f('t')&&'tipo '+f('t'),f('o')]));
+  add('W',ww&&'Otros recursos en la escena: '+ww);
+  return lines.length?'SEGUNDO REPORTE\n'+lines.join('\n'):'Aún no hay datos para leer por radio.';
+}
+function mostrar(){
+  $('#out').textContent=texto();
+  $('#outs').hidden=false;
+  $('#outs').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#rad').onclick=mostrar;
+$('#cp').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('#out').textContent);$('#cp').textContent='Texto copiado'}
+  catch(e){alert('No se pudo copiar solo. Mantenga presionado el texto para seleccionarlo y copiarlo.')}
+  setTimeout(()=>$('#cp').textContent='Copiar texto',2000);
+};
+$('#pdf').onclick=()=>{
+  sync();
+  document.querySelectorAll('details').forEach(d=>d.open=true);
+  document.querySelectorAll('.rows fieldset').forEach(fs=>fs.classList.toggle('vacio',![...fs.querySelectorAll('input')].some(i=>i.value.trim())));
+  const t=document.title;
+  document.title='Segundo reporte '+(F.elements.if.value.trim()||'incendio')+' '+F.elements.hora.value;
+  window.print();
+  setTimeout(()=>document.title=t,1500);
+};
+$('#nuevo').onclick=()=>{
+  if(!confirm('¿Borrar este reporte y empezar uno nuevo? Guarde el PDF antes si lo necesita.'))return;
+  F.reset();
+  try{localStorage.removeItem('segundo-reporte')}catch(e){}
+  sync();
+  $('#outs').hidden=true;
+  $('#gps').textContent='Usar mi ubicación del GPS';
+  setNow();
+  msg('Reporte nuevo');
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+</script>
+</body>
+</html>
