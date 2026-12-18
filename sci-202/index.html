@@ -200,9 +200,10 @@ const SY={
   HE:['Helicóptero','rd','#5f3dc4','HE','heli'],
   MQ:['Maquinaria','rd','#8d6e3f','MQ','dozer'],
   AM:['Ambulancia','rd','#0b7285','AM','amb'],
+  PI:['Punto con nombre','rd','#d6336c','','pin'],
   T:['Rótulo de texto','tx','#ffffff','Aa']
 };
-const CAT=[['Puntos del SCI',['PC','E','ACV','B','HB','HP','ZS','PA','CP']],['Recursos',['CF','CB','VIR','UTV','HE','MQ','AM']],['Rótulos',['T']]];
+const CAT=[['Mis puntos',['PI']],['Puntos del SCI',['PC','E','ACV','B','HB','HP','ZS','PA','CP']],['Recursos',['CF','CB','VIR','UTV','HE','MQ','AM']],['Rótulos',['T']]];
 /* pictogramas en cuadrícula de 24 x 24, trazo blanco */
 const ICON={
   h:'<path d="M8 6v12M16 6v12M8 12h8"/>',
@@ -212,6 +213,7 @@ const ICON={
   utv:'<path d="M5 16v-6l2.5-3h9L19 10v6M5 12h14M9.5 7v5M14.5 7v5"/><circle cx="6.5" cy="18" r="2.3"/><circle cx="17.5" cy="18" r="2.3"/>',
   heli:'<path d="M3 6h18M12 6v3"/><path d="M6.5 13a5.5 4 0 1 0 11 0 5.5 4 0 1 0-11 0zM17.5 13H22M7 19h10"/>',
   dozer:'<path d="M4 15h11V9h-4L9.5 6H6v9M15 12h3M3 18h13M19 7v11"/>',
+  pin:'<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   amb:'<path d="M2 7h12v10H2zM14 10h4l4 3.5V17h-8"/><path d="M8 9.5v5M5.5 12h5"/><circle cx="7" cy="18" r="1.8"/><circle cx="18" cy="18" r="1.8"/>'
 };
 const icoH=(k,z)=>'<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[SY[k][4]]+'</svg>';
@@ -316,13 +318,13 @@ function orgHTML(zmax){
   const hojas=T.filter(n=>!isS(n)&&!hl(n.id).length).length,zm=Math.min(1,zmax/Math.max(1,hojas)).toFixed(2);
   return '<div class="tree" style="zoom:'+zm+'"><ul>'+li(T[0])+'</ul></div>';
 }
-const MD=()=>{const s=gl('mapa-incendio');if(Array.isArray(s))return migrar({areas:s,lines:[],marks:[],grid:null,capa:'mapa'});return migrar(Object.assign({areas:[],lines:[],marks:[],grid:null,capa:'mapa'},s))};
+const MD=()=>{const s=gl('mapa-incendio');if(Array.isArray(s))return migrar({areas:s,lines:[],marks:[],grid:null,capa:'mapa'});return migrar(Object.assign({areas:[],lines:[],marks:[],tracks:[],grid:null,capa:'mapa'},s))};
 const WX=(lng,z)=>(lng+180)/360*256*2**z;
 const WY=(lat,z)=>{const s=Math.sin(lat*Math.PI/180);return(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*2**z};
 const tw=(t,fs)=>String(t).length*fs*.58+10;
 function croquis(){
   const m=MD(),P=[];
-  m.areas.forEach(a=>P.push(...a.pts));m.lines.forEach(l=>P.push(...l.pts));m.marks.forEach(k=>P.push([k.lat,k.lng]));
+  m.areas.forEach(a=>P.push(...a.pts));m.lines.forEach(l=>P.push(...l.pts));m.marks.forEach(k=>P.push([k.lat,k.lng]));(m.tracks||[]).forEach(t=>t.pts.forEach(q=>P.push([q[0],q[1]])));
   if(m.grid)gridCells(m.grid).forEach(c=>P.push(...c.ring));
   if(!P.length)return null;
   const W=700,H=560,la=P.map(p=>p[0]),lo=P.map(p=>p[1]),a0=Math.min(...la),a1=Math.max(...la),o0=Math.min(...lo),o1=Math.max(...lo);
@@ -342,6 +344,7 @@ function croquis(){
     const t=LT[l.t];if(!t)return;const q=l.pts.map(pt).join(' ');
     s+='<polyline points="'+q+'" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="'+(t[3]+3)+'" stroke-linejoin="round"/><polyline points="'+q+'" fill="none" stroke="'+t[1]+'" stroke-width="'+t[3]+'"'+(t[2]?' stroke-dasharray="'+t[2]+'"':'')+' stroke-linejoin="round"/>';
   });
+  (m.tracks||[]).forEach(t=>{if(t.pts.length<2)return;const q=t.pts.map(a=>pt([a[0],a[1]])).join(' ');s+='<polyline points="'+q+'" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="7" stroke-linejoin="round"/><polyline points="'+q+'" fill="none" stroke="#1d6fd8" stroke-width="3.5" stroke-linejoin="round"/>'});
   if(m.grid){
     const g=m.grid,P=gridP(g);
     s+='<polygon points="'+[P(-g.w/2,g.h/2),P(g.w/2,g.h/2),P(g.w/2,-g.h/2),P(-g.w/2,-g.h/2)].map(pt).join(' ')+'" fill="#f5c400" fill-opacity=".05"/>';
@@ -366,7 +369,7 @@ function croquis(){
   s+='<text x="'+(W-6)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">'+(m.capa==='sat'?'Imágenes © Esri':'© OpenStreetMap')+'</text></svg>';
   const ls=[...new Set(m.lines.map(l=>l.t))].filter(k=>LT[k]).map(k=>'<span class="lg"><i style="background:'+LT[k][1]+'"></i>'+LT[k][0]+'</span>');
   const ms=[...new Set(m.marks.map(k=>k.k))].filter(k=>SY[k]&&SY[k][1]!=='tx').map(k=>'<span class="lg"><b>'+(SY[k][3]||'—')+'</b> '+(SY[k][3]?'= ':'')+SY[k][0]+'</span>');
-  const ex=[m.areas.length?'<span class="lg"><i style="background:#d9480f"></i>Área del incendio</span>':'',m.grid?'<span class="lg"><b>1–6</b> = Sectores de la grilla</span>':''].filter(Boolean);
+  const ex=[(m.tracks||[]).length?'<span class="lg"><i style="background:#1d6fd8"></i>Track recorrido</span>':'',m.areas.length?'<span class="lg"><i style="background:#d9480f"></i>Área del incendio</span>':'',m.grid?'<span class="lg"><b>1–6</b> = Sectores de la grilla</span>':''].filter(Boolean);
   return{svg:s,leg:ex.concat(ls,ms).join('')};
 }
 
