@@ -22,3 +22,7 @@ Todo funciona en el navegador y los datos se guardan solo en el dispositivo de c
 
 ## Instalar como app (PWA)
 Abra la dirección de la app en el celular y use **Instalar** (Android/Chrome) o, en iPhone, **Compartir → Agregar a pantalla de inicio**. Una vez abierta con internet, las herramientas funcionan sin señal. En el Mapa, el panel **Más → Mapa sin internet** guarda el fondo de la zona visible. Instale siempre desde la misma dirección, porque cada dirección guarda sus datos por separado.
+
+## Capas de referencia en el mapa
+
+En el mapa, el botón de carpeta (+) abre archivos **KML, KMZ, GeoPDF, GPX y GeoJSON** como capas de consulta: se pueden mostrar/ocultar, ajustar transparencia (GeoPDF e imágenes), centrar y quitar. Se guardan solo en el dispositivo y no se mezclan con lo dibujado ni salen en las descargas. GeoPDF: formato estándar (ISO/Adobe, `GPTS/LPTS`); el formato antiguo TerraGo no es compatible. El lector de PDF (pdf.js) se descarga la primera vez que se abre un GeoPDF.
