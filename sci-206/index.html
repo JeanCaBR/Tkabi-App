@@ -151,7 +151,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 
 @page{size:letter landscape;margin:10mm}
 </style>
-<style>@media print{.sw{display:none!important}}</style></head>
+<style>@media print{.sw{display:none!important}}</style><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
 <body><div class="sw" style="background:#1f4d3a;padding:6px 12px"><a href="../" style="display:inline-block;font:600 15px system-ui,sans-serif;line-height:40px;border-radius:8px;padding:0 14px;background:#fff;color:#1f4d3a;text-decoration:none">← Inicio</a></div>
 <header>
 <div class="brand">
@@ -409,5 +409,5 @@ if(F.prep&&!S.f[F.prep]){S.f[F.prep]=now();save()}
 pintar();
 
 </script>
-</body>
+<script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){})})}</script></body>
 </html>

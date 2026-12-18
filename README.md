@@ -19,3 +19,6 @@ Cada herramienta vive en su propia carpeta, con un `index.html` independiente. L
 | `informe-situacion/` | Informe de situación (SINAC–MINAE, Formulario N.º 5) |
 
 Todo funciona en el navegador y los datos se guardan solo en el dispositivo de cada persona. Las páginas comparten ese almacenamiento, por eso el SCI-201 puede tomar datos de los reportes, del mapa y del SCI-211.
+
+## Instalar como app (PWA)
+Abra la dirección de la app en el celular y use **Instalar** (Android/Chrome) o, en iPhone, **Compartir → Agregar a pantalla de inicio**. Una vez abierta con internet, las herramientas funcionan sin señal. En el Mapa, el panel **Más → Mapa sin internet** guarda el fondo de la zona visible. Instale siempre desde la misma dirección, porque cada dirección guarda sus datos por separado.

@@ -25,7 +25,7 @@ h1{font-size:26px;margin:0 0 6px}
 .card span{display:block;color:var(--mut);font-size:15px;margin-top:6px}
 .foot{color:var(--mut);font-size:14px;margin-top:22px}
 </style>
-</head>
+<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
 <body>
 <main>
 <div class="brand">
@@ -44,7 +44,16 @@ h1{font-size:26px;margin:0 0 6px}
 <a class="card" href="sci-206/"><b><i>206</i>Plan médico (SCI-206)</b><span>Instalaciones médicas, ambulancias y hospitales de derivación.</span></a>
 <a class="card" href="sci-207/"><b><i>207</i>Registro de víctimas (SCI-207)</b><span>Registro de pacientes con clasificación Rojo, Amarillo, Verde y Negro. Datos solo en este dispositivo.</span></a>
 <a class="card" href="informe-situacion/"><b><i>IS</i>Informe de situación (SINAC–MINAE)</b><span>Formulario N.º 5 regional: situación actual, proyecciones, recursos, necesidades, organigrama y croquis.</span></a>
+<div id="inst" hidden style="margin:0 0 16px;padding:12px 14px;border:2px solid var(--pri);border-radius:14px;background:var(--card)"><b style="display:block;margin-bottom:4px">Instale la app en este dispositivo</b><span id="instt" style="font-size:15px;color:var(--mut)"></span><button type="button" id="instb" hidden style="display:block;width:100%;min-height:52px;margin-top:10px;font:700 17px system-ui;border-radius:12px;border:0;background:var(--pri);color:var(--onpri);cursor:pointer">Instalar</button></div>
+<script>
+(function(){var st=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(st)return;var box=document.getElementById('inst'),t=document.getElementById('instt'),b=document.getElementById('instb'),ev=null;
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+if(ios){t.textContent='En Safari toque Compartir y luego "Agregar a pantalla de inicio".';box.hidden=false}
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;t.textContent='Quedará con su icono, abre en pantalla completa y funciona sin internet.';b.hidden=false;box.hidden=false});
+b.onclick=function(){if(ev){ev.prompt();ev=null;box.hidden=true}};
+addEventListener('appinstalled',function(){box.hidden=true});})();
+</script>
 <p class="foot">Herramienta de apoyo. No sustituye los procedimientos oficiales del SCI.</p>
 </main>
-</body>
+<script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script></body>
 </html>

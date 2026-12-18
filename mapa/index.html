@@ -717,6 +717,9 @@ button{font-family:inherit}
 .m{color:var(--mut)}
 .lg{display:inline-flex;align-items:center;gap:5px;margin:0 12px 4px 0;font-size:13px}
 .lg i{width:18px;height:5px;border-radius:3px;border:1px solid #0006}
+.of label{display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0;font-size:15px}.of select{font:inherit;min-height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin-left:6px}.of input[type=checkbox]{width:20px;height:20px}
+.of button{min-height:44px;font:700 14px system-ui;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer;padding:0 10px}
+.of .bar2{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}.of .bar2 i{display:block;height:100%;width:0;background:var(--pri)}
 .fmr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .fmr button{min-height:44px;font:700 14px system-ui;border-radius:10px;border:2px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
@@ -735,7 +738,7 @@ button{font-family:inherit}
 .hd{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;display:grid;place-items:center;background:#f5c400;color:#000;font:700 18px/1 system-ui;border:2.5px solid #000;border-radius:50%;cursor:grab}
 .hd.s{border-radius:5px}
 </style>
-</head>
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
 <body>
 <div class="top">
 <a href="../" aria-label="Volver al inicio" style="color:var(--pri);font:700 22px/1 system-ui;text-decoration:none;padding:6px 4px">←</a>
@@ -1036,9 +1039,40 @@ function abrirSheet(){
   M.areas.forEach((a,i)=>{const c=centro(a.pts);h+='<p><b>Área '+(i+1)+'</b> ('+esc(a.hora)+'): '+f(ha(a.pts),2)+' ha · perímetro '+f(km(a.pts),2)+' km<br><span class="m">Centro aprox.: '+c[0].toFixed(6)+', '+c[1].toFixed(6)+'</span></p>'});
   const lg=leyenda();
   h+='<h3>Leyenda</h3>'+(lg?'<p>'+lg+'</p>':'<p class="m">Aparece al dibujar líneas y colocar símbolos.</p>');
+  h+=offHTML();
   h+='<h3>Descargar</h3><div class="fmr"><button type="button" data-f="kml">KML</button><button type="button" data-f="kmz">KMZ</button><button type="button" data-f="shp">Shapefile</button><button type="button" data-f="json">GeoJSON</button></div>';
   h+='<div class="row2"><button type="button" id="sc" class="dng">Borrar todo</button><button type="button" id="sx">Cerrar</button></div>';
-  $('#pn').innerHTML=h;$('#sheet').hidden=false;
+  $('#pn').innerHTML=h;$('#sheet').hidden=false;offInit();
+}
+/* ---------- mapa sin internet ---------- */
+const TILEC='tkabi-tiles',OCAP=2500,OKB=25;
+const tx=(lng,z)=>Math.floor((lng+180)/360*2**z);
+const ty=(lat,z)=>{const q=Math.sin(lat*Math.PI/180);return Math.floor((0.5-Math.log((1+q)/(1-q))/(4*Math.PI))*2**z)};
+function offRange(){const mz=+$('#oz').value,z0=Math.min(mz,Math.max(8,Math.floor(map.getZoom())-2));return[z0,mz]}
+function offBox(z){const b=map.getBounds(),n=2**z;return{x0:Math.max(0,tx(b.getWest(),z)),x1:Math.min(n-1,tx(b.getEast(),z)),y0:Math.max(0,ty(b.getNorth(),z)),y1:Math.min(n-1,ty(b.getSouth(),z))}}
+function offCapas(){return[$('#oc1').checked&&'mapa',$('#oc2').checked&&'sat'].filter(Boolean)}
+function offCount(){const[z0,z1]=offRange();let n=0;for(let z=z0;z<=z1;z++){const q=offBox(z);n+=Math.max(0,q.x1-q.x0+1)*Math.max(0,q.y1-q.y0+1)}return n*offCapas().length}
+function offUrls(){const[z0,z1]=offRange(),o=[];for(let z=z0;z<=z1;z++){const q=offBox(z);for(let x=q.x0;x<=q.x1;x++)for(let y=q.y0;y<=q.y1;y++)offCapas().forEach(c=>o.push(MCAP[c].replace('{z}',z).replace('{x}',x).replace('{y}',y)))}return o}
+function offHTML(){
+  if(!('caches' in window))return '<h3>Mapa sin internet</h3><p class="m">Esta función está disponible cuando la app se abre desde su dirección en internet (https) o instalada en el dispositivo.</p>';
+  return '<div class="of"><h3>Mapa sin internet</h3><p class="m">Guarde en el dispositivo el fondo de la zona que ve ahora en pantalla. Hágalo con buena señal, antes de salir al campo.</p><label><input type="checkbox" id="oc1" checked>Mapa</label><label><input type="checkbox" id="oc2">Satélite</label><br><label>Detalle máximo<select id="oz"><option value="15">Regional</option><option value="16" selected>Bueno</option><option value="17">Alto</option><option value="18">Máximo</option></select></label><p id="oest" class="m"></p><div class="bar2" id="obar" hidden><i></i></div><p id="oprog" class="m"></p><div class="row2"><button type="button" id="ofd">Descargar esta zona</button><button type="button" id="ofb">Borrar guardados</button></div><p class="m" id="osav"></p></div>';
+}
+async function offSaved(){try{const c=await caches.open(TILEC),k=await c.keys();$('#osav').textContent=k.length?'Guardados en este dispositivo: '+k.length+' teselas (≈ '+Math.round(k.length*OKB/1024)+' MB).':'Todavía no hay mapas guardados.'}catch(e){}}
+function offEst(){const n=offCount(),e=$('#oest');if(!e)return;const ok=n>0&&n<=OCAP;e.textContent=!offCapas().length?'Marque Mapa o Satélite.':n>OCAP?'Zona demasiado grande ('+n+' teselas, máximo '+OCAP+'). Acerque el mapa o baje el detalle.':'Se guardarán '+n+' teselas (≈ '+Math.max(1,Math.round(n*OKB/1024))+' MB).';$('#ofd').disabled=!ok}
+function offInit(){
+  if(!$('#ofd'))return;
+  ['oc1','oc2','oz'].forEach(i=>$('#'+i).onchange=offEst);offEst();offSaved();
+  $('#ofb').onclick=async()=>{if(confirm('¿Borrar los mapas guardados en este dispositivo?')){await caches.delete(TILEC);offSaved();$('#oprog').textContent='Mapas guardados borrados.'}};
+  $('#ofd').onclick=async()=>{
+    const urls=offUrls();if(!urls.length||urls.length>OCAP)return;
+    const b=$('#ofd');b.disabled=true;$('#obar').hidden=false;
+    const c=await caches.open(TILEC);let i=0,ok=0,fail=0;
+    const upd=()=>{$('#obar').firstChild.style.width=Math.round((ok+fail)/urls.length*100)+'%';$('#oprog').textContent='Guardando '+(ok+fail)+' de '+urls.length+(fail?' · '+fail+' fallaron':'')+'…'};
+    const w=async()=>{while(i<urls.length){const u=urls[i++];try{if(!(await c.match(u))){const r=await fetch(u,{mode:'no-cors'});await c.put(u,r)}ok++}catch(e){fail++}upd()}};
+    await Promise.all([w(),w(),w(),w(),w(),w()]);
+    $('#oprog').textContent=fail?'Terminó con '+fail+' teselas que no se pudieron guardar. Revise la señal y repita.':'Listo: la zona quedó guardada para usar sin internet.';
+    b.disabled=false;offSaved();
+  };
 }
 $('#bmas').onclick=abrirSheet;
 $('#chip').onclick=abrirSheet;
@@ -1137,5 +1171,5 @@ if(M.areas.length||M.lines.length||M.marks.length||M.grid)$('#bv').click();
 window.addEventListener('resize',()=>map.invalidateSize());
 setTimeout(()=>map.invalidateSize(),150);
 </script>
-</body>
+<script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){})})}</script></body>
 </html>
