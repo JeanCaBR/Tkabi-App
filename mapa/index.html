@@ -726,6 +726,8 @@ button{font-family:inherit}
 .row2 button{min-height:46px;font:700 15px system-ui;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer}
 .row2 .dng{border-color:#c92a2a;color:#c92a2a}
 .v{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #d9480f}
+.mk.mv .sy{transform:scale(1.3);box-shadow:0 0 0 4px #ffd43b,0 0 0 6px #000a}
+.mk{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .mk{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
 .sy{min-width:30px;height:30px;padding:0 5px;display:grid;place-items:center;color:#fff;font:700 12px/1 system-ui;border:2px solid #fff;box-shadow:0 0 0 1.5px #000a}
 .sy svg{display:block}
@@ -907,6 +909,34 @@ const icono=m=>{
   return L.divIcon({className:'',html:'<div class="mk">'+h+'</div>',iconSize:[0,0]});
 };
 
+/* ---------- mover símbolos: en pantalla táctil, mantener presionado ---------- */
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+function mantener(mk,m){
+  const el=mk.getElement();if(!el)return;
+  let tm=null,on=false,x0=0,y0=0;
+  const fin=ev=>{
+    clearTimeout(tm);tm=null;
+    if(on){on=false;el.firstChild&&el.firstChild.classList.remove('mv');const p=mk.getLatLng();m.lat=p.lat;m.lng=p.lng;guardar();map.dragging.enable();if(ev&&ev.cancelable)ev.preventDefault();$('#hint').hidden=true}
+  };
+  el.addEventListener('touchstart',ev=>{
+    if(ev.touches.length!==1)return;
+    x0=ev.touches[0].clientX;y0=ev.touches[0].clientY;clearTimeout(tm);
+    tm=setTimeout(()=>{
+      on=true;map.closePopup();map.dragging.disable();el.firstChild&&el.firstChild.classList.add('mv');
+      try{navigator.vibrate&&navigator.vibrate(45)}catch(e){}
+      toast('Arrastre para mover el punto',0);
+    },550);
+  },{passive:true});
+  el.addEventListener('touchmove',ev=>{
+    const t=ev.touches[0];
+    if(!on){if(Math.abs(t.clientX-x0)>12||Math.abs(t.clientY-y0)>12){clearTimeout(tm);tm=null}return}
+    if(ev.cancelable)ev.preventDefault();
+    mk.setLatLng(map.mouseEventToLatLng(t));
+  },{passive:false});
+  el.addEventListener('touchend',fin,{passive:false});
+  el.addEventListener('touchcancel',fin,{passive:false});
+  el.addEventListener('contextmenu',ev=>ev.preventDefault());
+}
 /* ---------- fotos (IndexedDB) ---------- */
 const DB=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('tkabi-mapa',1);r.onupgradeneeded=()=>r.result.createObjectStore('fotos');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
 const fput=(id,b)=>DB().then(d=>new Promise((ok,no)=>{const t=d.transaction('fotos','readwrite');t.objectStore('fotos').put(b,id);t.oncomplete=ok;t.onerror=()=>no(t.error)}));
@@ -1112,8 +1142,9 @@ function pintar(){
   M.tracks.forEach(t=>{if(!t.rec)pintarTrack(t,false)});
   M.marks.forEach((m,i)=>{
     if(!SY[m.k])return;
-    const mk=L.marker([m.lat,m.lng],{icon:icono(m),draggable:true}).bindPopup(()=>mpop(m,i));
+    const mk=L.marker([m.lat,m.lng],{icon:icono(m),draggable:!TOUCH}).bindPopup(()=>mpop(m,i));
     mk.on('dragend',()=>{const p=mk.getLatLng();m.lat=p.lat;m.lng=p.lng;guardar()});mk.addTo(G);
+    if(TOUCH)mantener(mk,m);
   });
   if(pts.length){
     L.polyline(pts,{color:mode==='linea'?LT[ltype][1]:'#d9480f',weight:3,dashArray:'6 6',interactive:false}).addTo(G);
