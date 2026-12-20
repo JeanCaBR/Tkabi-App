@@ -931,7 +931,7 @@ var MSG={
   'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'Correo o contraseña incorrectos.',
   'auth/invalid-email':'El correo no es válido.','auth/email-already-in-use':'Ese correo ya tiene cuenta. Use «Entrar».','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.',
   'auth/missing-password':'Escriba la contraseña.','auth/too-many-requests':'Demasiados intentos. Espere unos minutos.','auth/network-request-failed':'Sin conexión a internet.',
-  'auth/popup-closed-by-user':'Se cerró la ventana de Google antes de terminar.','auth/cancelled-popup-request':'Se canceló el ingreso con Google.',
+  'auth/popup-closed-by-user':'Se cerró la ventana de ingreso antes de terminar.','auth/cancelled-popup-request':'Se canceló el ingreso.','auth/account-exists-with-different-credential':'Ese correo ya tiene cuenta con otro método (Google, contraseña, Microsoft o Apple). Entre con el método que usó al crearla.','auth/web-storage-unsupported':'Este navegador bloquea el almacenamiento necesario para iniciar sesión.',
   'auth/unauthorized-domain':'Este sitio no está autorizado en Firebase (Authentication → Configuración → Dominios autorizados).',
   'auth/operation-not-allowed':'Ese método de ingreso no está activado en Firebase.',
   'permission-denied':'Sin permiso en la nube. ¿Están publicadas las reglas de Firestore?','unavailable':'No se pudo conectar con la nube. Revise su internet.',
@@ -1036,6 +1036,8 @@ var API={
   crearCuenta:envolver(function(e,p){return B().crearCuenta(e,p)}),
   olvide:envolver(function(e){return B().olvide(e)}),
   google:envolver(function(){return B().google()}),
+  microsoft:envolver(function(){return B().social('microsoft.com')}),
+  apple:envolver(function(){return B().social('apple.com')}),
   salir:envolver(function(){return B().salir()}),
   /* estado de un proyecto frente a la nube: {estado, rol} */
   estado:envolver(function(id){
