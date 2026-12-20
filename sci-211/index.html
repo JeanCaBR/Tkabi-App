@@ -145,8 +145,8 @@ function pastilla(){
     document.head.appendChild(st);
     var a=document.createElement('a');a.className='tkp';a.href='../?proyectos';a.textContent='📁 '+nom;a.title='Proyecto abierto: '+nom+' (toque para cambiar)';sw.appendChild(a);
   }
-  var sp=document.querySelector('.tt span');
-  if(sp&&!sp.dataset.tkp){sp.dataset.tkp=1;sp.textContent=sp.textContent+' · '+nom;var tt=sp.parentNode;tt.style.cursor='pointer';tt.title='Proyecto abierto: '+nom+' (toque para cambiar)';tt.onclick=function(){location.href='../?proyectos'}}
+  var tt=document.querySelector('.tt');
+  if(tt&&!document.getElementById('tn')&&!tt.dataset.tkp){tt.dataset.tkp=1;var tb=tt.querySelector('b'),sp=tt.querySelector('span');if(tb)tb.textContent=nom;if(sp)sp.remove();tt.style.cursor='pointer';tt.title='Proyecto abierto: '+nom+' (toque para cambiar)';tt.onclick=function(){location.href='../?proyectos'}}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pastilla);else pastilla();
 })();
