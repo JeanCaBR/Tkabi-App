@@ -275,6 +275,7 @@ header,main,.bar{display:none!important}
 <section>
 <h2>16. Mapa situacional o croquis</h2>
 <div id="cq"></div>
+<label class="f" id="cqgl" hidden style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="cqg" style="width:22px;height:22px"><span id="cqgt"></span></label>
 <p class="m" id="cqm"></p>
 <button type="button" class="btn alt wide" id="cqb">Actualizar croquis</button>
 </section>
@@ -570,32 +571,62 @@ const TKG=(()=>{
     const b=map.getBounds(),a=[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()],[b.getNorth(),b.getWest()],[b.getSouth(),b.getEast()]].map(p=>TKC.fwd(p[0],p[1]));
     const E1=Math.min(...a.map(p=>p[0])),E2=Math.max(...a.map(p=>p[0])),N1=Math.min(...a.map(p=>p[1])),N2=Math.max(...a.map(p=>p[1]));
     const e0=Math.floor(E1/paso)*paso,n0=Math.floor(N1/paso)*paso;
-    const c=Object.assign({op:.7,c:COLS[0],v:true},prev||{});
+    const c=Object.assign({op:.1,c:COLS[0],v:true,lt:'s',nl:'o'},prev||{});
     return Object.assign(c,{paso,e0,n0,nc:Math.min(60,Math.max(2,Math.ceil((E2-e0)/paso))),nf:Math.min(60,Math.max(2,Math.ceil((N2-n0)/paso)))});
   }
   const sugerir=map=>{const b=map.getBounds(),w=map.distance([b.getCenter().lat,b.getWest()],[b.getCenter().lat,b.getEast()])/6;return PASOS.find(p=>p>=w)||PASOS[PASOS.length-1]};
   const celda=(C,lat,lon)=>{if(!C)return null;const p=TKC.fwd(lat,lon),i=Math.floor((p[0]-C.e0)/C.paso),j=Math.floor((p[1]-C.n0)/C.paso);return(i<0||j<0||i>=C.nc||j>=C.nf)?null:col(i)+(j+1)};
+  /* posiciones de las etiquetas: v={top,bot,izq,der} en metros CRTM del borde visible; k=cada cuántas líneas */
+  function etPos(C,v,k){
+    const P=C.paso,E1=C.e0+C.nc*P,N1=C.n0+C.nf*P,o=[],lt=C.lt==='n'?'n':'s',nl=C.nl==='e'?'e':'o';
+    for(let i=0;i<=C.nc;i+=k){
+      let N,ay;
+      if(lt==='s'){if(v.bot<C.n0){N=C.n0;ay='d'}else{N=Math.min(v.bot,N1);ay='u'}}
+      else{if(v.top>N1){N=N1;ay='u'}else{N=Math.max(v.top,C.n0);ay='d'}}
+      o.push({t:col(i),E:C.e0+i*P,N,ax:'c',ay});
+    }
+    for(let j=0;j<=C.nf;j+=k){
+      let E,ax;
+      if(nl==='o'){if(v.izq<C.e0){E=C.e0;ax='l'}else{E=Math.min(v.izq,E1);ax='r'}}
+      else{if(v.der>E1){E=E1;ax='r'}else{E=Math.max(v.der,C.e0);ax='l'}}
+      o.push({t:String(j+1),E,N:C.n0+j*P,ax,ay:'m'});
+    }
+    return o;
+  }
+  /* dibujo en SVG (croquis del SCI-201): o={xy:(lat,lon)=>[x,y], ll:(x,y)=>[lat,lon], W, H} */
+  function svg(C,o){
+    if(!C||C.v===false)return'';
+    const P=C.paso,E1=C.e0+C.nc*P,N1=C.n0+C.nf*P,op=Math.max(C.op,.55);let s='';
+    const L=a=>a.map(q=>{const p=o.xy(q[0],q[1]);return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' ');
+    const ln=a=>{const q=L(a);s+='<polyline points="'+q+'" fill="none" stroke="#000" stroke-opacity="'+(op*.4).toFixed(2)+'" stroke-width="3.5"/><polyline points="'+q+'" fill="none" stroke="'+C.c+'" stroke-opacity="'+op+'" stroke-width="1.4"/>'};
+    for(let i=0;i<=C.nc;i++)ln(seg(C.e0+i*P,C.n0,C.e0+i*P,N1));
+    for(let j=0;j<=C.nf;j++)ln(seg(C.e0,C.n0+j*P,E1,C.n0+j*P));
+    const g=(x,y)=>{const q=o.ll(x,y);return TKC.fwd(q[0],q[1])};
+    const t=g(o.W/2,16),b=g(o.W/2,o.H-16),iz=g(16,o.H/2),de=g(o.W-16,o.H/2);
+    const a0=o.xy(...ll(C.e0,C.n0)),a1=o.xy(...ll(C.e0+P,C.n0)),px=Math.max(1,Math.hypot(a1[0]-a0[0],a1[1]-a0[1])),k=Math.max(1,Math.ceil(30/px));
+    etPos(C,{top:t[1],bot:b[1],izq:iz[0],der:de[0]},k).forEach(e=>{
+      const p=o.xy(...ll(e.E,e.N));if(p[0]<-2||p[0]>o.W+2||p[1]<-2||p[1]>o.H+2)return;
+      const w=Math.max(20,e.t.length*8+12),h=20;
+      const x=p[0]+(e.ax==='c'?-w/2:e.ax==='l'?-w-3:3),y=p[1]+(e.ay==='u'?-h-3:e.ay==='d'?3:-h/2);
+      s+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w+'" height="'+h+'" rx="5" fill="#121a16" fill-opacity=".85" stroke="'+C.c+'" stroke-width="1.5"/><text x="'+(x+w/2).toFixed(1)+'" y="'+(y+h/2).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#fff">'+e.t+'</text>';
+    });
+    return s;
+  }
   /* controlador de dibujo para un mapa Leaflet */
   function capa(map){
     estilo();
     const lg=L.layerGroup().addTo(map),lb=L.layerGroup().addTo(map);let C=null,sig='',oculta=false;
     function etiquetas(){
       lb.clearLayers();if(!C||!C.v||oculta)return;
-      const b=map.getBounds().pad(.02),ct=b.getCenter(),P=C.paso,E1=C.e0+C.nc*P,N1=C.n0+C.nf*P;
-      const sz=map.getSize(),ptop=map.containerPointToLatLng([sz.x/2,64]),pizq=map.containerPointToLatLng([6,sz.y/2]);
-      const top=TKC.fwd(ptop.lat,ptop.lng)[1],izq=TKC.fwd(pizq.lat,pizq.lng)[0];
+      const b=map.getBounds().pad(.02),sz=map.getSize(),ct=map.containerPointToLatLng([sz.x/2,sz.y/2]),P=C.paso;
+      const g=(x,y)=>{const q=map.containerPointToLatLng([x,y]);return TKC.fwd(q.lat,q.lng)};
+      const t=g(sz.x/2,64),bo=g(sz.x/2,sz.y-76),iz=g(6,sz.y/2),de=g(sz.x-62,sz.y/2);
       const p0=map.latLngToContainerPoint(ll(C.e0,C.n0)),p1=map.latLngToContainerPoint(ll(C.e0+P,C.n0)),px=Math.max(1,p0.distanceTo(p1)),k=Math.max(1,Math.ceil(30/px));
-      const chip=(t,tr)=>L.divIcon({className:'',iconSize:[0,0],html:'<span class="tkg-l" style="transform:'+tr+';border-color:'+C.c+'">'+t+'</span>'});
-      for(let i=0;i<=C.nc;i+=k){
-        const E=C.e0+i*P,fuera=top>N1,N=Math.min(Math.max(top,C.n0),N1),pt=ll(E,N);
-        if(!b.contains(pt))continue;
-        L.marker(pt,{icon:chip(col(i),fuera?'translate(-50%,calc(-100% - 3px))':'translate(-50%,3px)'),interactive:false,keyboard:false}).addTo(lb);
-      }
-      for(let j=0;j<=C.nf;j+=k){
-        const N=C.n0+j*P,fuera=izq<C.e0,E=Math.min(Math.max(izq,C.e0),E1),pt=ll(E,N);
-        if(!b.contains(pt))continue;
-        L.marker(pt,{icon:chip(String(j+1),fuera?'translate(calc(-100% - 3px),-50%)':'translate(3px,-50%)'),interactive:false,keyboard:false}).addTo(lb);
-      }
+      const X={c:'-50%',l:'calc(-100% - 3px)',r:'3px'},Y={u:'calc(-100% - 3px)',d:'3px',m:'-50%'};
+      etPos(C,{top:t[1],bot:bo[1],izq:iz[0],der:de[0]},k).forEach(e=>{
+        const pt=ll(e.E,e.N);if(!b.contains(pt))return;
+        L.marker(pt,{icon:L.divIcon({className:'',iconSize:[0,0],html:'<span class="tkg-l" style="transform:translate('+X[e.ax]+','+Y[e.ay]+');border-color:'+C.c+'">'+e.t+'</span>'}),interactive:false,keyboard:false}).addTo(lb);
+      });
     }
     function lineas(){
       lg.clearLayers();if(!C||!C.v||oculta)return;
@@ -623,9 +654,11 @@ const TKG=(()=>{
 <p class="ktp" style="margin:0 2px 10px">Cada línea vertical lleva una letra y cada línea horizontal un número, para ubicarse por radio («el fuego viene por C4»). Una casilla se nombra con la letra y el número de su esquina suroeste.</p>
 <label>Separación entre líneas</label><div class="qch" id="qps"></div>
 <div class="qrow"><label for="qo" style="flex:1">Otra separación (m)</label><input id="qo" type="number" inputmode="numeric" min="10" max="20000" step="10" placeholder="Ej. 300"></div>
-<div id="qdet"><label style="margin-top:12px">Transparencia de las líneas: <b id="qtv"></b></label><input id="qt" type="range" min="0" max="90" step="5">
+<div id="qdet"><label style="margin-top:12px">Transparencia de las líneas: <b id="qtv"></b></label><input id="qt" type="range" min="0" max="95" step="5">
 <label style="margin-top:12px">Color</label><div class="qcl" id="qcl"></div>
-<div class="keq" style="margin-top:12px"><div><small>Cobertura</small><b id="qinf"></b></div></div></div>
+<label style="margin-top:8px">Letras (líneas verticales)</label><div class="qch" id="qlt"><button type="button" data-v="n">Arriba · norte</button><button type="button" data-v="s">Abajo · sur</button></div>
+<label>Números (líneas horizontales)</label><div class="qch" id="qnl"><button type="button" data-v="o">Izquierda · oeste</button><button type="button" data-v="e">Derecha · este</button></div>
+<div class="keq" style="margin-top:4px"><div><small>Cobertura</small><b id="qinf"></b></div></div></div>
 <p class="ker" id="qer" role="alert"></p>
 <div class="kac"><button type="button" class="main" id="qcr">Crear cuadrícula en esta vista</button><button type="button" id="qaj">Ajustar a lo que veo</button><button type="button" id="qv">Ocultar</button><button type="button" id="qq" style="grid-column:1/-1;border-color:#c92a2a;color:#c92a2a">Quitar cuadrícula</button></div></div>`;
     document.body.appendChild(sh);
@@ -649,6 +682,8 @@ const TKG=(()=>{
       if(C){
         $('#qt').value=Math.round((1-C.op)*100);$('#qtv').textContent=Math.round((1-C.op)*100)+' %';
         sh.querySelectorAll('#qcl button').forEach(b=>b.classList.toggle('on',b.dataset.c===C.c));
+        sh.querySelectorAll('#qlt button').forEach(b=>b.classList.toggle('on',b.dataset.v===(C.lt==='n'?'n':'s')));
+        sh.querySelectorAll('#qnl button').forEach(b=>b.classList.toggle('on',b.dataset.v===(C.nl==='e'?'e':'o')));
         $('#qv').textContent=C.v?'Ocultar':'Mostrar';
         $('#qinf').textContent=col(0)+'–'+col(C.nc)+' (columnas) · 1–'+(C.nf+1)+' (filas) · '+fm(C.nc*C.paso)+' × '+fm(C.nf*C.paso);
       }
@@ -670,6 +705,8 @@ const TKG=(()=>{
     $('#qaj').onclick=()=>{const C=o.get();aplicar(desdeVista(map,C.paso,C));sh.hidden=true};
     $('#qt').oninput=()=>{const C=o.get();if(!C)return;aplicar(Object.assign({},C,{op:1-(+$('#qt').value)/100}))};
     $('#qcl').onclick=e=>{const b=e.target.closest('button');const C=o.get();if(b&&C)aplicar(Object.assign({},C,{c:b.dataset.c}))};
+    $('#qlt').onclick=e=>{const b=e.target.closest('button'),C=o.get();if(b&&C)aplicar(Object.assign({},C,{lt:b.dataset.v}))};
+    $('#qnl').onclick=e=>{const b=e.target.closest('button'),C=o.get();if(b&&C)aplicar(Object.assign({},C,{nl:b.dataset.v}))};
     $('#qv').onclick=()=>{const C=o.get();aplicar(Object.assign({},C,{v:!C.v}))};
     $('#qq').onclick=()=>{if(confirm('¿Quitar la cuadrícula de referencia?')){aplicar(null);sh.hidden=true}};
     $('#qx').onclick=()=>{sh.hidden=true};
@@ -681,7 +718,7 @@ const TKG=(()=>{
     fab.onclick=()=>{const C=o.get();if(!C)pasoSel=sugerir(map);refrescar();sh.hidden=false};
     return{set:c=>cc.set(c),celda:(la,lo)=>celda(o.get(),la,lo)};
   }
-  return{col,capa,ui,celda,fm,seg};
+  return{col,capa,ui,celda,fm,seg,svg};
 })();
 /*FIN-SHARED*/
 
@@ -832,6 +869,10 @@ function croquis(){
       s+='<text x="'+cx.toFixed(1)+'" y="'+cy.toFixed(1)+'" text-anchor="middle" dominant-baseline="central" font-size="24" fill="#f5c400" stroke="#000" stroke-width="3" paint-order="stroke" font-weight="800">'+c.n+'</text>';
     });
   }
+  if(m.cuad&&S.cqg!==false){
+    const sc=256*n;
+    s+=TKG.svg(m.cuad,{W,H,xy:(la,lo)=>[+X(lo),+Y(la)],ll:(x,y)=>{const nn=Math.PI-2*Math.PI*(y+T0)/sc;return[Math.atan(Math.sinh(nn))*180/Math.PI,(x+L0)/sc*360-180]}});
+  }
   m.marks.forEach(k=>{
     const d=SY[k.k];if(!d)return;const x=+X(k.lng),y=+Y(k.lat);
     if(d[1]==='tx'){const w=tw(k.txt,12);s+='<rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" fill="#fff" stroke="#000"/><text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#111">'+esc(k.txt)+'</text>';return}
@@ -847,15 +888,17 @@ function croquis(){
   s+='<text x="'+(W-6)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">'+(m.capa==='sat'?'Imágenes © Esri':'© OpenStreetMap')+'</text></svg>';
   const ls=[...new Set(m.lines.map(l=>l.t))].filter(k=>LT[k]).map(k=>'<span class="lg"><i style="background:'+LT[k][1]+'"></i>'+LT[k][0]+'</span>');
   const ms=[...new Set(m.marks.map(k=>k.k))].filter(k=>SY[k]&&SY[k][1]!=='tx').map(k=>'<span class="lg"><b>'+(SY[k][3]||'—')+'</b> '+(SY[k][3]?'= ':'')+SY[k][0]+'</span>');
-  const ex=[(m.tracks||[]).length?'<span class="lg"><i style="background:#1d6fd8"></i>Track recorrido</span>':'',...[...new Set(m.areas.map(atipo))].map(k=>'<span class="lg"><i style="background:'+AT[k][1]+'"></i>'+AT[k][0]+'</span>'),m.grid?'<span class="lg"><b>1–6</b> = Sectores de la grilla</span>':''].filter(Boolean);
+  const ex=[m.cuad&&S.cqg!==false?'<span class="lg"><i style="background:'+m.cuad.c+';outline:1px solid #000"></i>Cuadrícula de referencia ('+TKG.fm(m.cuad.paso)+')</span>':'',(m.tracks||[]).length?'<span class="lg"><i style="background:#1d6fd8"></i>Track recorrido</span>':'',...[...new Set(m.areas.map(atipo))].map(k=>'<span class="lg"><i style="background:'+AT[k][1]+'"></i>'+AT[k][0]+'</span>'),m.grid?'<span class="lg"><b>1–6</b> = Sectores de la grilla</span>':''].filter(Boolean);
   return{svg:s,leg:ex.concat(ls,ms).join('')};
 }
 function cq(){
-  const c=croquis();
+  const c=croquis(),mc=MD().cuad;
+  $('#cqgl').hidden=!mc;if(mc){$('#cqg').checked=S.cqg!==false;$('#cqgt').textContent='Incluir la cuadrícula de referencia en el croquis ('+TKG.fm(mc.paso)+', líneas A–'+TKG.col(mc.nc)+' y 1–'+(mc.nf+1)+')'}
   $('#cq').innerHTML=c?c.svg+'<div>'+c.leg+'</div>':'';
   $('#cqm').textContent=c?'Se arma con lo dibujado en el Mapa del incendio. El fondo del mapa necesita internet.':'Todavía no hay nada dibujado. Abra el Mapa del incendio, dibuje el área, las líneas y los símbolos, y vuelva aquí.';
 }
 $('#cqb').onclick=cq;
+$('#cqg').onchange=()=>{S.cqg=$('#cqg').checked;save();cq()};
 
 /* ---------- PDF: 4 páginas, como el formulario ---------- */
 function buildDoc(){
