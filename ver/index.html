@@ -1175,7 +1175,7 @@ const fm=(n,d)=>n.toFixed(d).replace('.',',');
 const insig=(k,z)=>{const s=SY[k];return s[4]?icoH(k,z):(s[1]==='cp'?'<i></i>':s[3])};
 const icono=m=>{const s=SY[m.k];let h;if(s[1]==='tx')h='<div class="tl">'+esc(m.txt)+'</div>';else h='<div class="sy '+s[1]+'" style="background:'+(m.color||s[2])+'">'+insig(m.k,20)+'</div>'+(m.txt?'<div class="sl">'+esc(m.txt)+'</div>':'');return L.divIcon({className:'',html:'<div class="mk">'+h+'</div>',iconSize:[0,0]})};
 const lenL=p=>{let d=0;for(let i=1;i<p.length;i++)d+=map.distance(p[i-1],p[i]);return d};
-const tsegs=p=>{const o=[];let c=null;p.forEach(a=>{if(!c||a[4]){c=[];o.push(c)}c.push([a[0],a[1]])});return o};
+const tsegs=(p,fn)=>{const o=[];let c=null;p.forEach(a=>{if(!c||a[4]){c=[];o.push(c)}c.push(fn?fn(a):[a[0],a[1]])});return o};
 let M=null,REV=null,primera=true;let BND=[],ULT=0;
 const HIT=matchMedia('(pointer:coarse)').matches?36:20;
 function pintar(){
@@ -1360,10 +1360,128 @@ function leyenda(){
 }
 $('#bley').onclick=()=>{
   const n=M?(M.areas||[]).filter(a=>atipo(a)==='quemada').reduce((s,a)=>s+(a.pts&&a.pts.length?ha(a.pts):0),0):0;
-  $('#pn').innerHTML='<h3>'+esc($('#tn').textContent)+'</h3><p class="m">'+esc($('#ts').textContent)+'</p>'+(n?'<p>Área quemada: <b>'+fm(n,1)+' ha</b></p>':'')+'<h3>Leyenda</h3><div>'+(leyenda()||'<p class="m">Todavía no hay elementos en el mapa.</p>')+'</div><h3>Lo mío</h3><p class="m">'+((N.length||MIO.areas.length||MIO.tracks.length)?N.length+' nota(s), '+MIO.areas.length+' área(s) y '+MIO.tracks.filter(t=>!t.rec).length+' track(s) en este dispositivo. Solo usted los ve.':'Con Nota, Área y Track puede anotar y dibujar cosas solo para usted.')+'</p><div style="margin-top:12px"><button type="button" class="btn main" id="shc" style="width:100%">Cerrar</button></div>';
+  $('#pn').innerHTML='<h3>'+esc($('#tn').textContent)+'</h3><p class="m">'+esc($('#ts').textContent)+'</p>'+(n?'<p>Área quemada: <b>'+fm(n,1)+' ha</b></p>':'')+'<h3>Leyenda</h3><div>'+(leyenda()||'<p class="m">Todavía no hay elementos en el mapa.</p>')+'</div><h3>Lo mío</h3><p class="m">'+((N.length||MIO.areas.length||MIO.tracks.length)?N.length+' nota(s), '+MIO.areas.length+' área(s) y '+MIO.tracks.filter(t=>!t.rec).length+' track(s) en este dispositivo. Solo usted los ve.':'Con Nota, Área y Track puede anotar y dibujar cosas solo para usted.')+'</p><h3>Descargar y compartir</h3><select id="xq" aria-label="Qué incluir" style="width:100%;min-height:44px;font:15px system-ui;border-radius:10px;padding:0 8px;margin-bottom:8px"><option value="todo">Mapa compartido + lo mío</option><option value="mapa">Solo el mapa compartido</option><option value="mio">Solo lo mío</option></select><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn" data-x="kml">KML (Google Earth)</button><button type="button" class="btn" data-x="gpx">GPX (GPS)</button><button type="button" class="btn" data-x="json">GeoJSON</button><button type="button" class="btn" data-x="shp">Shapefile (áreas)</button></div><button type="button" class="btn main" data-x="comp" style="width:100%;margin-top:8px">Compartir lo que yo tomé</button><div style="margin-top:12px"><button type="button" class="btn" id="shc" style="width:100%">Cerrar</button></div>';
   $('#sheet').hidden=false;
 };
-$('#sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.id==='shc')$('#sheet').hidden=true};
+$('#sheet').onclick=e=>{
+  if(e.target.id==='sheet'||e.target.id==='shc'){$('#sheet').hidden=true;return}
+  const b=e.target.closest('button[data-x]');if(!b)return;
+  if(b.dataset.x==='comp'){compartirMio();return}
+  const a=armar(b.dataset.x,$('#xq').value);if(a.vacio){alert(a.vacio);return}
+  bajarArch(a);toast('Descargado: '+a.nom,3500);
+};
+/* ---------- descargar y compartir ---------- */
+AT.obs=['Área observada (mía)','#7048e8',null,.2,'OBSERVADA'];
+const km=p=>{let d=0;for(let i=0;i<p.length;i++){const j=(i+1)%p.length;d+=map.distance(p[i],p[j])}return d/1000};
+/*EXP*/
+const enc=new TextEncoder();
+const cat=a=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let k=0;a.forEach(x=>{o.set(x,k);k+=x.length});return o};
+const horario=p=>{let a=0;for(let i=0;i<p.length;i++){const j=(i+1)%p.length;a+=p[i][1]*p[j][0]-p[j][1]*p[i][0]}return a<0};
+const ring=(p,cw)=>{const q=p.slice();if(horario(q)!==cw)q.reverse();return q.concat([q[0]])};
+const TC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t.push(c>>>0)}return t})();
+const crc=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=TC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(fs){
+  const parts=[],cen=[];let off=0;
+  fs.forEach(x=>{
+    const n=enc.encode(x.n),c=crc(x.d),L=x.d.length,h=new DataView(new ArrayBuffer(30)),g=new DataView(new ArrayBuffer(46));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,c,true);h.setUint32(18,L,true);h.setUint32(22,L,true);h.setUint16(26,n.length,true);
+    g.setUint32(0,0x02014b50,true);g.setUint16(4,20,true);g.setUint16(6,20,true);g.setUint16(8,0x0800,true);g.setUint16(14,0x21,true);g.setUint32(16,c,true);g.setUint32(20,L,true);g.setUint32(24,L,true);g.setUint16(28,n.length,true);g.setUint32(42,off,true);
+    parts.push(new Uint8Array(h.buffer),n,x.d);cen.push(new Uint8Array(g.buffer),n);off+=30+n.length+L;
+  });
+  const cl=cen.reduce((s,x)=>s+x.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,fs.length,true);e.setUint16(10,fs.length,true);e.setUint32(12,cl,true);e.setUint32(16,off,true);
+  return cat(parts.concat(cen,[new Uint8Array(e.buffer)]));
+}
+const kc=h=>'ff'+h.slice(5,7)+h.slice(3,5)+h.slice(1,3);
+function kml(img){
+  const x=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const co=p=>p.map(q=>q[1]+','+q[0]+',0').join(' ');
+  let s='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Incendio</name>'
+   +'<Style id="f"><LineStyle><color>ff0f48d9</color><width>3</width></LineStyle><PolyStyle><color>550f48d9</color></PolyStyle></Style>'
+   +'<Style id="g"><LineStyle><color>ff00c4f5</color><width>2</width></LineStyle><PolyStyle><color>2200c4f5</color></PolyStyle></Style>'
+   +Object.keys(AT).map(k=>'<Style id="A'+k+'"><LineStyle><color>'+kc(AT[k][1])+'</color><width>3</width></LineStyle><PolyStyle><color>'+Math.round(AT[k][3]*255+30).toString(16).padStart(2,'0')+kc(AT[k][1]).slice(2)+'</color></PolyStyle></Style>').join('')
+   +Object.keys(LT).map(k=>'<Style id="L'+k+'"><LineStyle><color>'+kc(LT[k][1])+'</color><width>'+LT[k][3]+'</width></LineStyle></Style>').join('');
+  const kn={};M.areas.forEach((a,i)=>{const k=atipo(a);kn[k]=(kn[k]||0)+1;s+='<Placemark><name>'+x(AT[k][0]+' '+kn[k])+'</name><description>'+x(a.hora+' · '+ha(a.pts).toFixed(2)+' ha · perímetro '+km(a.pts).toFixed(2)+' km')+'</description><styleUrl>#A'+k+'</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>'+co(ring(a.pts,false))+'</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>'});
+  M.lines.forEach(l=>{if(LT[l.t])s+='<Placemark><name>'+x(LT[l.t][0])+'</name><styleUrl>#L'+l.t+'</styleUrl><LineString><coordinates>'+co(l.pts)+'</coordinates></LineString></Placemark>'});
+  M.tracks.forEach(t=>{if(t.pts.length>1)s+='<Placemark><name>'+x(t.nom||'Track')+'</name><description>'+x(fmtD(tdist(t.pts))+' · '+fmtT(tdur(t)))+'</description><Style><LineStyle><color>ffd86f1d</color><width>4</width></LineStyle></Style><MultiGeometry>'+tsegs(t.pts).map(s=>'<LineString><coordinates>'+co(s)+'</coordinates></LineString>').join('')+'</MultiGeometry></Placemark>'});
+  M.marks.forEach(m=>{if(SY[m.k])s+='<Placemark><name>'+x(SY[m.k][0]+(m.txt?': '+m.txt:''))+'</name>'+(m.des||(img&&m.foto)?'<description><![CDATA['+(m.des?String(m.des).replace(/]]>/g,'')+'<br>':'')+(img&&m.foto?'<img src="images/'+m.foto+'.jpg" width="400">':'')+']]></description>':'')+'<Point><coordinates>'+m.lng+','+m.lat+',0</coordinates></Point></Placemark>'});
+  if(M.grid)gridCells(M.grid).forEach(c=>{s+='<Placemark><name>Sector '+c.n+'</name><styleUrl>#g</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>'+co(ring(c.ring,false))+'</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>'});
+  return s+'</Document></kml>';
+}
+function shp(){
+  const rs=M.areas.map(a=>ring(a.pts,true).map(q=>[q[1],q[0]]));
+  let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;
+  const recs=rs.map(r=>{
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    r.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
+    X0=Math.min(X0,x0);X1=Math.max(X1,x1);Y0=Math.min(Y0,y0);Y1=Math.max(Y1,y1);
+    const d=new DataView(new ArrayBuffer(48+16*r.length));
+    d.setInt32(0,5,true);[x0,y0,x1,y1].forEach((v,i)=>d.setFloat64(4+8*i,v,true));d.setInt32(36,1,true);d.setInt32(40,r.length,true);
+    r.forEach((q,i)=>{d.setFloat64(48+16*i,q[0],true);d.setFloat64(56+16*i,q[1],true)});
+    return new Uint8Array(d.buffer);
+  });
+  const head=w=>{const h=new DataView(new ArrayBuffer(100));h.setInt32(0,9994);h.setInt32(24,w);h.setInt32(28,1000,true);h.setInt32(32,5,true);[X0,Y0,X1,Y1].forEach((v,i)=>h.setFloat64(36+8*i,v,true));return new Uint8Array(h.buffer)};
+  const sp=[head((100+recs.reduce((s,r)=>s+8+r.length,0))/2)],xp=[head((100+8*recs.length)/2)];
+  let off=100;
+  recs.forEach((r,i)=>{
+    const h=new DataView(new ArrayBuffer(8)),x=new DataView(new ArrayBuffer(8));
+    h.setInt32(0,i+1);h.setInt32(4,r.length/2);x.setInt32(0,off/2);x.setInt32(4,r.length/2);
+    sp.push(new Uint8Array(h.buffer),r);xp.push(new Uint8Array(x.buffer));off+=8+r.length;
+  });
+  const FD=[['AREA','N',3,0],['TIPO','C',10,0],['HORA','C',5,0],['HECT','N',12,2],['PERIM_KM','N',12,2]],rl=1+FD.reduce((s,x)=>s+x[2],0),hl=33+32*FD.length;
+  const dd=new Uint8Array(hl+rl*M.areas.length+1),dv=new DataView(dd.buffer),n=new Date();
+  dd[0]=3;dd[1]=n.getFullYear()-1900;dd[2]=n.getMonth()+1;dd[3]=n.getDate();dv.setUint32(4,M.areas.length,true);dv.setUint16(8,hl,true);dv.setUint16(10,rl,true);
+  FD.forEach((x,i)=>{const o=32+32*i;dd.set(enc.encode(x[0]),o);dd[o+11]=x[1].charCodeAt(0);dd[o+16]=x[2];dd[o+17]=x[3]});
+  dd[32+32*FD.length]=13;
+  M.areas.forEach((a,k)=>{let o=hl+rl*k;dd[o++]=32;[String(k+1).padStart(3),AT[atipo(a)][4].padEnd(10),String(a.hora||'').padEnd(5),ha(a.pts).toFixed(2).padStart(12),km(a.pts).toFixed(2).padStart(12)].forEach(v=>{dd.set(enc.encode(v),o);o+=v.length})});
+  dd[dd.length-1]=26;
+  const prj='GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]';
+  return zip([{n:'incendio.shp',d:cat(sp)},{n:'incendio.shx',d:cat(xp)},{n:'incendio.dbf',d:dd},{n:'incendio.prj',d:enc.encode(prj)}]);
+}
+const gj=()=>({type:'FeatureCollection',features:[]
+  .concat(M.areas.map((a,i)=>({type:'Feature',properties:{tipo:'area',clase:AT[atipo(a)][0],area:i+1,hora:a.hora,hectareas:+ha(a.pts).toFixed(2),perimetro_km:+km(a.pts).toFixed(2)},geometry:{type:'Polygon',coordinates:[ring(a.pts,false).map(q=>[q[1],q[0]])]}})))
+  .concat(M.lines.filter(l=>LT[l.t]).map(l=>({type:'Feature',properties:{tipo:'linea',clase:LT[l.t][0]},geometry:{type:'LineString',coordinates:l.pts.map(q=>[q[1],q[0]])}})))
+  .concat(M.marks.filter(m=>SY[m.k]).map(m=>({type:'Feature',properties:{tipo:'simbolo',simbolo:SY[m.k][0],texto:m.txt||'',descripcion:m.des||'',con_foto:!!m.foto,color:m.color||SY[m.k][2]},geometry:{type:'Point',coordinates:[m.lng,m.lat]}})))
+  .concat(M.tracks.filter(t=>t.pts.length>1).map(t=>({type:'Feature',properties:{tipo:'track',nombre:t.nom||'Track',distancia_m:Math.round(tdist(t.pts)),duracion_s:Math.round(tdur(t)/1000),inicio:new Date(t.t0).toISOString()},geometry:(tsegs(t.pts).length>1?{type:'MultiLineString',coordinates:tsegs(t.pts).map(s=>s.map(q=>[q[1],q[0]]))}:{type:'LineString',coordinates:t.pts.map(q=>[q[1],q[0]])})})))
+  .concat(M.grid?gridCells(M.grid).map(c=>({type:'Feature',properties:{tipo:'sector',sector:c.n},geometry:{type:'Polygon',coordinates:[ring(c.ring,false).map(q=>[q[1],q[0]])]}})):[])});
+function gpx(){
+  const x=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  let s='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Tkabi App" xmlns="http://www.topografix.com/GPX/1/1">';
+  M.marks.forEach(m=>{if(SY[m.k])s+='<wpt lat="'+m.lat+'" lon="'+m.lng+'"><name>'+x(m.txt||SY[m.k][0])+'</name>'+(m.des?'<desc>'+x(m.des)+'</desc>':'')+'<type>'+x(SY[m.k][0])+'</type></wpt>'});
+  M.tracks.forEach(t=>{if(t.pts.length>1)s+='<trk><name>'+x(t.nom||'Track')+'</name>'+tsegs(t.pts,p=>p).map(sg=>'<trkseg>'+sg.map(p=>'<trkpt lat="'+p[0]+'" lon="'+p[1]+'"><time>'+new Date(p[2]).toISOString()+'</time></trkpt>').join('')+'</trkseg>').join('')+'</trk>'});
+  return s+'</gpx>';
+}
+
+function modelo(q){
+  const b=M||{areas:[],lines:[],marks:[],tracks:[],grid:null},mio=q!=='mapa',comp=q!=='mio';
+  return{
+    areas:(comp?(b.areas||[]).filter(a=>a.pts&&a.pts.length>2):[]).concat(mio?MIO.areas.filter(a=>a.pts&&a.pts.length>2).map(a=>({pts:a.pts,hora:a.hora||'',t:'obs'})):[]),
+    lines:comp?(b.lines||[]).filter(l=>l.pts&&l.pts.length>1):[],
+    marks:(comp?(b.marks||[]):[]).concat(mio?N.filter(n=>!n.nueva||n.txt).map(n=>({k:'PI',lat:n.lat,lng:n.lng,txt:'Mi nota',des:n.txt||''})):[]),
+    tracks:(comp?(b.tracks||[]).filter(t=>t.pts&&t.pts.length>1):[]).concat(mio?MIO.tracks.filter(t=>!t.rec&&t.pts.length>1).map(t=>({nom:t.nom||'Mi track',pts:t.pts,t0:t.t0,t1:t.t1,pz:t.pz})):[]),
+    grid:comp?(b.grid||null):null
+  };
+}
+function nombreArch(){return(($('#tn').textContent||'incendio').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 _-]/g,'').trim().replace(/ +/g,'-')||'incendio')}
+const FMT={
+  kml:()=>[enc.encode(kml()),'application/vnd.google-earth.kml+xml','kml'],
+  gpx:()=>[enc.encode(gpx()),'application/gpx+xml','gpx'],
+  json:()=>[enc.encode(JSON.stringify(gj(),null,1)),'application/geo+json','geojson'],
+  shp:()=>[shp(),'application/zip','zip']
+};
+function armar(f,q){
+  const o=M,m=modelo(q);
+  if(!m.areas.length&&!m.lines.length&&!m.marks.length&&!m.tracks.length&&!m.grid)return{vacio:'Todavía no hay nada que descargar con esa opción.'};
+  if(f==='shp'&&!m.areas.length)return{vacio:'El Shapefile guarda solo las áreas. Todavía no hay áreas con esa opción.'};
+  M=m;try{const r=FMT[f]();const base=nombreArch()+(q==='mio'?'-mis-datos':'');return{blob:new Blob([r[0]],{type:r[1]}),nom:base+(f==='shp'?'-shapefile':'')+'.'+r[2]}}finally{M=o}
+}
+function bajarArch(a){const u=URL.createObjectURL(a.blob),l=document.createElement('a');l.href=u;l.download=a.nom;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+async function compartirMio(){
+  const a=armar('kml','mio');if(a.vacio){alert('Todavía no ha dibujado, grabado ni anotado nada para compartir.');return}
+  const f=new File([a.blob],a.nom,{type:'application/vnd.google-earth.kml+xml'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Datos de observación · '+$('#tn').textContent,text:'Mis datos tomados en campo (áreas, tracks y notas). Se abre en Google Earth o se carga como capa en Tkabi App.'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  bajarArch(a);toast('Su navegador no puede compartir archivos: se descargó el archivo para que lo envíe.',4500);
+}
 /* ---------- datos del incendio ---------- */
 function lista(){return jl(LSK,[])}
 function recordar(nom){const l=lista().filter(x=>x.p!==PID);l.unshift({p:PID,k:TOK,nom:nom||'Incendio',t:Date.now()});js(LSK,l.slice(0,20))}

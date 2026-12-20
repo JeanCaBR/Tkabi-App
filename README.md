@@ -30,6 +30,9 @@ En el mapa, el botón de carpeta (+) abre archivos **KML, KMZ, GeoPDF, GPX y Geo
 ## Tipos de área en el mapa
 Cada polígono tiene un tipo con su propia simbología: **Área quemada** (por defecto), **Área potencial a quemar**, **Área de amenaza**, **Área a proteger**, **Zona segura** y **Área de trabajo**. Se elige al dibujar y se puede cambiar tocando el polígono. El indicador de la esquina superior derecha suma solo las hectáreas de las áreas quemadas; el resumen muestra el total por tipo. El tipo viaja en KML (estilos), GeoJSON (`clase`), Shapefile (campo `TIPO`), el croquis del SCI-201 y el visor por QR. Los polígonos antiguos sin tipo se consideran quemados.
 
+## Descargar y compartir desde el visor (QR)
+En **Leyenda** del mapa de observación hay una sección «Descargar y compartir»: se baja el mapa compartido, lo que el observador tomó (sus áreas, tracks, notas y puntos GPS) o ambos, en KML, GPX, GeoJSON o Shapefile. «Compartir lo que yo tomé» envía un KML con solo sus datos (menú de compartir del teléfono; si no existe, se descarga). Ese KML se puede cargar como capa en el mapa principal. Lo del observador sigue sin subirse a la nube.
+
 ## Track del mapa
 
 Al tocar **Track** la app primero busca la ubicación y muestra la precisión del GPS; el botón **Iniciar** se habilita cuando es ±20 m o mejor. Se puede **Pausar**, **Reanudar** y **Finalizar**. Los puntos se guardan en el dispositivo mientras se graba y, si la página se cierra o se recarga, el track se retoma solo. Limitación: un sitio web no puede garantizar ubicación con la pantalla bloqueada (depende del teléfono y del navegador); por eso la app mantiene la pantalla encendida mientras graba y ofrece una opción experimental de audio silencioso.
