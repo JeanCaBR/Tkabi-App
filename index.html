@@ -244,8 +244,8 @@ html.fx .foot{position:relative}
 <a class="row" href="sci-207/"><i>207</i><span><b>Registro de víctimas (SCI-207)</b><small>Registro de pacientes con clasificación Rojo, Amarillo, Verde y Negro. Datos solo en este dispositivo.</small></span></a>
 <a class="row" href="informe-situacion/"><i>IS</i><span><b>Informe de situación (SINAC–MINAE)</b><small>Formulario N.º 5 regional: situación actual, proyecciones, recursos, necesidades, organigrama y croquis.</small></span></a>
 </div></details>
-<a class="grp lnk" href="mapa/"><span class="gi">🗺</span><span class="gt"><b>Mapa del incendio</b><small>Contorno, líneas, símbolos, grilla y track. Exporta KML, KMZ, Shapefile y GeoJSON.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-<button type="button" class="grp lnk" id="hshare"><span class="gi">QR</span><span class="gt"><b>Mapas de observación</b><small>Mapas de solo vista abiertos con un código QR o enlace.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+<a class="grp lnk" href="mapa/"><span class="gi">🗺</span><span class="gt"><b>Mapa del incendio</b><small>Contorno, líneas, símbolos, grilla y track. Exporta GeoPackage, KML, KMZ, GeoJSON y GPX.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+<button type="button" class="grp lnk" id="hshare"><span class="gi">QR</span><span class="gt"><b>Mapas compartidos</b><small>Mapas de solo vista abiertos con un código QR o enlace.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
 </section>
 <div id="inst" hidden style="margin:0 0 16px;padding:12px 14px;border:2px solid var(--pri);border-radius:14px;background:var(--card)"><b style="display:block;margin-bottom:4px">Instale la app en este dispositivo</b><span id="instt" style="font-size:15px;color:var(--mut)"></span><button type="button" id="instb" hidden style="display:block;width:100%;min-height:52px;margin-top:10px;font:700 17px system-ui;border-radius:12px;border:0;background:var(--pri);color:var(--onpri);cursor:pointer">Instalar</button></div>
 <script>
@@ -353,7 +353,7 @@ dialog#udlg{width:min(94vw,400px);border:0;border-radius:18px;padding:20px;backg
 <div id="lmsg" role="status"></div>
 <button type="button" class="lk" id="lcl">Cancelar</button>
 </dialog>
-<dialog id="sdlg"><h2>Mapas de observación</h2><p>Escanee el código QR que le compartió el responsable del incendio, o pegue el enlace. Verá el mapa en solo lectura, sin crear cuenta.</p>
+<dialog id="sdlg"><h2>Mapas compartidos</h2><p>Escanee el código QR que le compartió el responsable del incendio, o pegue el enlace. Verá el mapa en solo lectura, sin crear cuenta.</p>
 <div class="fr"><button type="button" class="main" id="svscan">Escanear código QR</button></div>
 <div id="svcam" hidden><video id="svvid" playsinline muted></video><div class="fr" style="margin-top:6px"><button type="button" id="svstop">Cancelar escaneo</button></div></div>
 <h3>O pegue el enlace</h3><input id="svurl" type="url" inputmode="url" placeholder="https://…/ver/?p=…&k=…"><div class="fr"><button type="button" class="main" id="svgo">Abrir mapa</button></div>
@@ -586,7 +586,7 @@ function pintarFx(){var on=document.documentElement.classList.contains('fx');[].
 $('#ufx').onclick=function(e){var b=e.target.closest('[data-f]');if(!b)return;var on=b.dataset.f==='1';document.documentElement.classList.toggle('fx',on);try{localStorage.setItem('tkabi-fx',on?'1':'0')}catch(x){}pintarFx()};
 $('#utema').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;T.tema(b.dataset.t);pintarTema()};
 $('#uout').onclick=function(){
-  if(!confirm('¿Cerrar sesión?\n\nSus proyectos siguen en este dispositivo, pero el menú volverá a mostrar solo el mapa y los mapas de observación.'))return;
+  if(!confirm('¿Cerrar sesión?\n\nSus proyectos siguen en este dispositivo, pero el menú volverá a mostrar solo el mapa y los mapas compartidos.'))return;
   N.salir().then(function(){ud.close();dlg.close()}).catch(function(x){alert(x.message)});
 };
 /* ---------- ventana de ingreso ---------- */
