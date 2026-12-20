@@ -305,8 +305,14 @@ const LT={
   via:['Calle o camino','#ffffff','',3],
   sen:['Sendero','#d9a066','2 7',3],
   rio:['Río o quebrada','#339af0','',3],
-  seg:['Perímetro de seguridad','#be4bdb','9 7',3]
+  seg:['Perímetro de seguridad','#be4bdb','9 7',3],
+  defp:['Línea de defensa planificada','#f08c00','1 9',5],
+  per:['Línea personalizada','#1c7ed6','',4]
 };
+/* formas de la línea personalizada y utilidades: lt(l) da [nombre,color,trazo,grosor] de cualquier línea; lkey(l) la agrupa en la leyenda */
+const LF={s:['Continua',''],d:['Guiones','10 7'],p:['Puntos','1 8'],dp:['Punto y raya','12 6 1 6']};
+const lt=l=>l.t==='per'?[(l.n||'').trim()||'Línea personalizada',l.c||'#1c7ed6',(LF[l.f]||LF.s)[1].split(' ').filter(Boolean).map(n=>+(n*Math.max(1,(l.w||4)/2.5)).toFixed(1)).join(' '),l.w||4]:LT[l.t];
+const lkey=l=>l.t==='per'?'per|'+(l.n||'')+'|'+(l.c||'')+'|'+(l.f||'')+'|'+(l.w||''):l.t;
 /* símbolos: [nombre, forma, color, texto, pictograma]  forma: sq cuadrado, rd círculo, cp cierre de paso, tx rótulo */
 const SY={
   PC:['Puesto de comando','sq','#c92a2a','PC'],
@@ -325,10 +331,19 @@ const SY={
   HE:['Helicóptero','rd','#5f3dc4','HE','heli'],
   MQ:['Maquinaria','rd','#8d6e3f','MQ','dozer'],
   AM:['Ambulancia','rd','#0b7285','AM','amb'],
+  BF:['Brigada forestal','rd','#2b8a3e','BF','shield'],
+  MS:['Cuadrilla de motosierristas','rd','#e8590c','MS','saw'],
+  BE:['Cuadrilla de bomberos estructurales','rd','#c2255c','BE','helm'],
+  PM:['Paramédicos','rd','#d6336c','PM','med'],
+  V4:['Vehículo 4x4','rd','#495057','4x4','suv'],
   PI:['Punto GPS','rd','#e03131','','pin'],
+  FU:['Punto de fuego','rd','#e8590c','FU','flame'],
+  PH:['Punto caliente','rd','#c92a2a','PH','hot'],
+  AP:['Árboles peligrosos','rd','#8d6e3f','AP','tree'],
   T:['Rótulo de texto','tx','#ffffff','Aa']
 };
-const CAT=[['Mis puntos',['PI']],['Puntos del SCI',['PC','E','ACV','B','HB','HP','ZS','PA','CP']],['Recursos',['CF','CB','VIR','UTV','HE','MQ','AM']],['Rótulos',['T']]];
+const PTS=['PI','FU','PH','AP']; /* puntos que se editan con nombre, descripción, foto y color */
+const CAT=[['Mis puntos',PTS],['Puntos del SCI',['PC','E','ACV','B','HB','HP','ZS','PA','CP']],['Recursos',['CF','BF','MS','CB','BE','PM','AM','VIR','V4','UTV','HE','MQ']],['Rótulos',['T']]];
 /* pictogramas en cuadrícula de 24 x 24, trazo blanco */
 const ICON={
   h:'<path d="M8 6v12M16 6v12M8 12h8"/>',
@@ -338,7 +353,16 @@ const ICON={
   utv:'<path d="M5 16v-6l2.5-3h9L19 10v6M5 12h14M9.5 7v5M14.5 7v5"/><circle cx="6.5" cy="18" r="2.3"/><circle cx="17.5" cy="18" r="2.3"/>',
   heli:'<path d="M3 6h18M12 6v3"/><path d="M6.5 13a5.5 4 0 1 0 11 0 5.5 4 0 1 0-11 0zM17.5 13H22M7 19h10"/>',
   dozer:'<path d="M4 15h11V9h-4L9.5 6H6v9M15 12h3M3 18h13M19 7v11"/>',
+  flame:'<path d="M12 3c.5 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 .8-3.3 2-4.5.2 1.6.9 2.3 1.8 2.5C10.2 8.5 10.5 5.5 12 3z"/>',
+  hot:'<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7"/><path d="M17.5 5.5h3M17.5 9h3"/>',
+  tree:'<path d="M3 21h18"/><g transform="rotate(48 12 20)"><path d="M12 2.5 7.5 10h3L6.5 16H17.5l-4-6h3z"/><path d="M12 16v4"/></g>',
+  shield:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12 8l-3 4h2l-2.5 3.5h7L13 12h2z"/>',
+  saw:'<rect x="3" y="9" width="9" height="8" rx="1.5"/><path d="M12 11h9M12 15h9M14 11v-1.5M17 11v-1.5M14 15v1.5M17 15v1.5M20 15v1.5M6 9V6h4"/>',
+  helm:'<path d="M4.5 16a7.5 7.5 0 0 1 15 0z"/><path d="M2.5 16h19M12 8.5V5M9.5 10.5V16M14.5 10.5V16M8 19.5h8"/>',
+  med:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8v8M8 12h8"/>',
+  suv:'<path d="M3 14.5V11l2-4h9l4.5 4H21v3.5M3 11h15M9 7v4"/><circle cx="7.5" cy="17" r="2.6"/><circle cx="16.5" cy="17" r="2.6"/>',
   pin:'<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+
   amb:'<path d="M2 7h12v10H2zM14 10h4l4 3.5V17h-8"/><path d="M8 9.5v5M5.5 12h5"/><circle cx="7" cy="18" r="1.8"/><circle cx="18" cy="18" r="1.8"/>'
 };
 const icoH=(k,z)=>'<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[SY[k][4]]+'</svg>';
@@ -868,7 +892,7 @@ function croquis(){
   }
   m.areas.forEach(a=>{const T=AT[atipo(a)];s+='<polygon points="'+a.pts.map(pt).join(' ')+'" fill="'+T[1]+'" fill-opacity="'+Math.min(.4,T[3]+.03)+'" stroke="'+T[1]+'" stroke-width="3"'+(T[2]?' stroke-dasharray="'+T[2]+'"':'')+'/>'});
   m.lines.forEach(l=>{
-    const t=LT[l.t];if(!t)return;const q=l.pts.map(pt).join(' ');
+    const t=lt(l);if(!t)return;const q=l.pts.map(pt).join(' ');
     s+='<polyline points="'+q+'" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="'+(t[3]+3)+'" stroke-linejoin="round"/><polyline points="'+q+'" fill="none" stroke="'+t[1]+'" stroke-width="'+t[3]+'"'+(t[2]?' stroke-dasharray="'+t[2]+'"':'')+' stroke-linejoin="round"/>';
   });
   (m.tracks||[]).forEach(t=>{if(t.pts.length<2)return;const sg=[];let cu=null;t.pts.forEach(a=>{if(!cu||a[4]){cu=[];sg.push(cu)}cu.push(pt([a[0],a[1]]))});sg.forEach(c=>{if(c.length<2)return;const q=c.join(' ');s+='<polyline points="'+q+'" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="7" stroke-linejoin="round"/><polyline points="'+q+'" fill="none" stroke="#1d6fd8" stroke-width="3.5" stroke-linejoin="round"/>'})});
@@ -898,7 +922,7 @@ function croquis(){
   s+='<g transform="translate(34 14)"><polygon points="0,0 10,32 0,26 -10,32" fill="#111" stroke="#fff" stroke-width="1.5"/><text x="0" y="52" text-anchor="middle" font-size="14" '+halo+'>N</text></g>';
   s+='<g transform="translate(16 '+(H-22)+')"><rect x="-4" y="-14" width="'+(len+16)+'" height="30" fill="#fff" fill-opacity=".8"/><path d="M0 8V0H'+len.toFixed(1)+'V8" fill="none" stroke="#000" stroke-width="2"/><text x="0" y="-3" font-size="11" font-weight="700" fill="#000">'+(nice>=1000?nice/1000+' km':nice+' m')+'</text></g>';
   s+='<text x="'+(W-6)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">'+(m.capa==='sat'?'Imágenes © Esri':'© OpenStreetMap')+'</text></svg>';
-  const ls=[...new Set(m.lines.map(l=>l.t))].filter(k=>LT[k]).map(k=>'<span class="lg"><i style="background:'+LT[k][1]+'"></i>'+LT[k][0]+'</span>');
+  const ls=[...new Map(m.lines.filter(l=>lt(l)).map(l=>[lkey(l),lt(l)])).values()].map(t=>'<span class="lg"><i style="background:'+t[1]+'"></i>'+t[0]+'</span>');
   const ms=[...new Set(m.marks.map(k=>k.k))].filter(k=>SY[k]&&SY[k][1]!=='tx').map(k=>'<span class="lg"><b>'+(SY[k][3]||'—')+'</b> '+(SY[k][3]?'= ':'')+SY[k][0]+'</span>');
   const ex=[m.cuad&&S.cqg!==false?'<span class="lg"><i style="background:'+m.cuad.c+';outline:1px solid #000"></i>Cuadrícula de referencia ('+TKG.fm(m.cuad.paso)+')</span>':'',(m.tracks||[]).length?'<span class="lg"><i style="background:#1d6fd8"></i>Track recorrido</span>':'',...[...new Set(m.areas.map(atipo))].map(k=>'<span class="lg"><i style="background:'+AT[k][1]+'"></i>'+AT[k][0]+'</span>'),m.grid?'<span class="lg"><b>1–6</b> = Sectores de la grilla</span>':''].filter(Boolean);
   return{svg:s,leg:ex.concat(ls,ms).join('')};

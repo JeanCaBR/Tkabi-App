@@ -27,6 +27,14 @@ Abra la dirección de la app en el celular y use **Instalar** (Android/Chrome) o
 
 En el mapa, el botón de carpeta (+) abre archivos **KML, KMZ, GeoPDF, GPX y GeoJSON** como capas de consulta: se pueden mostrar/ocultar, ajustar transparencia (GeoPDF e imágenes), centrar y quitar. Se guardan solo en el dispositivo y no se mezclan con lo dibujado ni salen en las descargas. GeoPDF: formato estándar (ISO/Adobe, `GPTS/LPTS`); el formato antiguo TerraGo no es compatible. Los GeoPDF de QGIS con capas opcionales se dibujan completos (el lector ignora la visibilidad de capas del PDF, por lo que también se ven las capas que venían apagadas). El lector de PDF (pdf.js) se descarga la primera vez que se abre un GeoPDF.
 
+## Herramientas del mapa (botón ＋)
+
+Al lado derecho del mapa quedan el botón de ubicación GPS y el botón **＋**, que abre las demás herramientas: Regla, Buscar coordenadas, Cuadrícula, Ver todo, Satélite / mapa y Abrir archivo.
+
+- **Regla**: toque punto por punto y muestra la distancia acumulada del recorrido. No se guarda; sirve solo para medir.
+- **Líneas nuevas**: *defensa planificada* (punteada) y *personalizada* (nombre, color, forma y grosor a elección; se recuerda la última configuración).
+- **Símbolos nuevos**: Mis puntos (punto de fuego, punto caliente, árboles peligrosos; con nombre, descripción, foto y color) y Recursos (brigada forestal, motosierristas, bomberos estructurales, paramédicos, vehículo 4x4).
+
 ## Tipos de área en el mapa
 Cada polígono tiene un tipo con su propia simbología: **Área quemada** (por defecto), **Área potencial a quemar**, **Área de amenaza**, **Área a proteger**, **Zona segura** y **Área de trabajo**. Se elige al dibujar y se puede cambiar tocando el polígono. El indicador de la esquina superior derecha suma solo las hectáreas de las áreas quemadas; el resumen muestra el total por tipo. El tipo viaja en KML (estilos), GeoJSON (`clase`), GeoPackage (columna `tipo`), el croquis del SCI-201 y el visor por QR. Los polígonos antiguos sin tipo se consideran quemados.
 

@@ -1091,8 +1091,14 @@ const LT={
   via:['Calle o camino','#ffffff','',3],
   sen:['Sendero','#d9a066','2 7',3],
   rio:['Río o quebrada','#339af0','',3],
-  seg:['Perímetro de seguridad','#be4bdb','9 7',3]
+  seg:['Perímetro de seguridad','#be4bdb','9 7',3],
+  defp:['Línea de defensa planificada','#f08c00','1 9',5],
+  per:['Línea personalizada','#1c7ed6','',4]
 };
+/* formas de la línea personalizada y utilidades: lt(l) da [nombre,color,trazo,grosor] de cualquier línea; lkey(l) la agrupa en la leyenda */
+const LF={s:['Continua',''],d:['Guiones','10 7'],p:['Puntos','1 8'],dp:['Punto y raya','12 6 1 6']};
+const lt=l=>l.t==='per'?[(l.n||'').trim()||'Línea personalizada',l.c||'#1c7ed6',(LF[l.f]||LF.s)[1].split(' ').filter(Boolean).map(n=>+(n*Math.max(1,(l.w||4)/2.5)).toFixed(1)).join(' '),l.w||4]:LT[l.t];
+const lkey=l=>l.t==='per'?'per|'+(l.n||'')+'|'+(l.c||'')+'|'+(l.f||'')+'|'+(l.w||''):l.t;
 /* símbolos: [nombre, forma, color, texto, pictograma]  forma: sq cuadrado, rd círculo, cp cierre de paso, tx rótulo */
 const SY={
   PC:['Puesto de comando','sq','#c92a2a','PC'],
@@ -1111,10 +1117,19 @@ const SY={
   HE:['Helicóptero','rd','#5f3dc4','HE','heli'],
   MQ:['Maquinaria','rd','#8d6e3f','MQ','dozer'],
   AM:['Ambulancia','rd','#0b7285','AM','amb'],
+  BF:['Brigada forestal','rd','#2b8a3e','BF','shield'],
+  MS:['Cuadrilla de motosierristas','rd','#e8590c','MS','saw'],
+  BE:['Cuadrilla de bomberos estructurales','rd','#c2255c','BE','helm'],
+  PM:['Paramédicos','rd','#d6336c','PM','med'],
+  V4:['Vehículo 4x4','rd','#495057','4x4','suv'],
   PI:['Punto GPS','rd','#e03131','','pin'],
+  FU:['Punto de fuego','rd','#e8590c','FU','flame'],
+  PH:['Punto caliente','rd','#c92a2a','PH','hot'],
+  AP:['Árboles peligrosos','rd','#8d6e3f','AP','tree'],
   T:['Rótulo de texto','tx','#ffffff','Aa']
 };
-const CAT=[['Mis puntos',['PI']],['Puntos del SCI',['PC','E','ACV','B','HB','HP','ZS','PA','CP']],['Recursos',['CF','CB','VIR','UTV','HE','MQ','AM']],['Rótulos',['T']]];
+const PTS=['PI','FU','PH','AP']; /* puntos que se editan con nombre, descripción, foto y color */
+const CAT=[['Mis puntos',PTS],['Puntos del SCI',['PC','E','ACV','B','HB','HP','ZS','PA','CP']],['Recursos',['CF','BF','MS','CB','BE','PM','AM','VIR','V4','UTV','HE','MQ']],['Rótulos',['T']]];
 /* pictogramas en cuadrícula de 24 x 24, trazo blanco */
 const ICON={
   h:'<path d="M8 6v12M16 6v12M8 12h8"/>',
@@ -1124,7 +1139,16 @@ const ICON={
   utv:'<path d="M5 16v-6l2.5-3h9L19 10v6M5 12h14M9.5 7v5M14.5 7v5"/><circle cx="6.5" cy="18" r="2.3"/><circle cx="17.5" cy="18" r="2.3"/>',
   heli:'<path d="M3 6h18M12 6v3"/><path d="M6.5 13a5.5 4 0 1 0 11 0 5.5 4 0 1 0-11 0zM17.5 13H22M7 19h10"/>',
   dozer:'<path d="M4 15h11V9h-4L9.5 6H6v9M15 12h3M3 18h13M19 7v11"/>',
+  flame:'<path d="M12 3c.5 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 .8-3.3 2-4.5.2 1.6.9 2.3 1.8 2.5C10.2 8.5 10.5 5.5 12 3z"/>',
+  hot:'<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7"/><path d="M17.5 5.5h3M17.5 9h3"/>',
+  tree:'<path d="M3 21h18"/><g transform="rotate(48 12 20)"><path d="M12 2.5 7.5 10h3L6.5 16H17.5l-4-6h3z"/><path d="M12 16v4"/></g>',
+  shield:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12 8l-3 4h2l-2.5 3.5h7L13 12h2z"/>',
+  saw:'<rect x="3" y="9" width="9" height="8" rx="1.5"/><path d="M12 11h9M12 15h9M14 11v-1.5M17 11v-1.5M14 15v1.5M17 15v1.5M20 15v1.5M6 9V6h4"/>',
+  helm:'<path d="M4.5 16a7.5 7.5 0 0 1 15 0z"/><path d="M2.5 16h19M12 8.5V5M9.5 10.5V16M14.5 10.5V16M8 19.5h8"/>',
+  med:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8v8M8 12h8"/>',
+  suv:'<path d="M3 14.5V11l2-4h9l4.5 4H21v3.5M3 11h15M9 7v4"/><circle cx="7.5" cy="17" r="2.6"/><circle cx="16.5" cy="17" r="2.6"/>',
   pin:'<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+
   amb:'<path d="M2 7h12v10H2zM14 10h4l4 3.5V17h-8"/><path d="M8 9.5v5M5.5 12h5"/><circle cx="7" cy="18" r="1.8"/><circle cx="18" cy="18" r="1.8"/>'
 };
 const icoH=(k,z)=>'<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[SY[k][4]]+'</svg>';
@@ -1543,7 +1567,7 @@ const HIT=matchMedia('(pointer:coarse)').matches?36:20;
 function pintar(){
   G.clearLayers();if(!M)return;const todos=[];
   const cn={};(M.areas||[]).forEach(a=>{if(!a.pts||!a.pts.length)return;const k=atipo(a),T=AT[k];cn[k]=(cn[k]||0)+1;a.pts.forEach(q=>todos.push(q));L.polygon(a.pts,{color:T[1],weight:3,dashArray:T[2],fillColor:T[1],fillOpacity:T[3]}).bindPopup('<b>'+esc(T[0])+' '+cn[k]+'</b><br>'+fm(ha(a.pts),1)+' ha').addTo(G)});
-  (M.lines||[]).forEach(l=>{const t=LT[l.t];if(!t||!l.pts)return;l.pts.forEach(q=>todos.push(q));L.polyline(l.pts,{color:'#000',weight:t[3]+3,opacity:.5,interactive:false}).addTo(G);L.polyline(l.pts,{color:t[1],weight:t[3],dashArray:t[2],interactive:false}).addTo(G);L.polyline(l.pts,{color:'#000',weight:Math.max(HIT,t[3]+8),opacity:.001}).bindPopup(()=>'<b>'+esc(t[0])+'</b><br>'+fmtD(lenL(l.pts))).addTo(G)});
+  (M.lines||[]).forEach(l=>{const t=lt(l);if(!t||!l.pts)return;l.pts.forEach(q=>todos.push(q));L.polyline(l.pts,{color:'#000',weight:t[3]+3,opacity:.5,interactive:false}).addTo(G);L.polyline(l.pts,{color:t[1],weight:t[3],dashArray:t[2],interactive:false}).addTo(G);L.polyline(l.pts,{color:'#000',weight:Math.max(HIT,t[3]+8),opacity:.001}).bindPopup(()=>'<b>'+esc(t[0])+'</b><br>'+fmtD(lenL(l.pts))).addTo(G)});
   (M.tracks||[]).forEach(t=>{if(!t.pts||!t.pts.length)return;const q=tsegs(t.pts);L.polyline(q,{color:'#fff',weight:8,opacity:.85,interactive:false}).addTo(G);L.polyline(q,{color:'#1d6fd8',weight:4,interactive:false}).addTo(G);L.polyline(q,{color:'#000',weight:HIT,opacity:.001}).bindPopup('<b>'+esc(t.nom||'Track')+'</b>').addTo(G)});
   (M.marks||[]).forEach(m=>{if(!SY[m.k])return;todos.push([m.lat,m.lng]);
     L.marker([m.lat,m.lng],{icon:icono(m)}).bindPopup('<div class="pp"><b>'+esc(SY[m.k][0]+(m.txt?': '+m.txt:''))+'</b>'+(m.des?'<div>'+esc(m.des)+'</div>':'')+'<div style="font-size:12px;color:#555">'+m.lat.toFixed(6)+', '+m.lng.toFixed(6)+'</div></div>').addTo(G)});
@@ -1716,7 +1740,7 @@ $('#bloc').onclick=()=>{
 $('#bv').onclick=()=>{if(BND.length){try{map.fitBounds(L.latLngBounds(BND),{padding:[40,40],maxZoom:17})}catch(e){}}else toast('Todavía no hay nada dibujado',2500)};
 function leyenda(){
   if(!M)return'';
-  const ls=[...new Set((M.lines||[]).map(l=>l.t))].filter(k=>LT[k]).map(k=>'<span class="lg"><i style="background:'+LT[k][1]+'"></i>'+esc(LT[k][0])+'</span>');
+  const ls=[...new Map((M.lines||[]).filter(l=>lt(l)).map(l=>[lkey(l),lt(l)])).values()].map(t=>'<span class="lg"><i style="background:'+t[1]+'"></i>'+esc(t[0])+'</span>');
   const ms=[...new Set((M.marks||[]).map(m=>m.k))].filter(k=>SY[k]&&SY[k][1]!=='tx').map(k=>'<span class="lg"><b>'+(SY[k][3]||'—')+'</b>'+(SY[k][3]?' =':'')+' '+esc(SY[k][0])+'</span>');
   const as=[...new Set((M.areas||[]).map(atipo))].map(k=>'<span class="lg"><i style="background:'+AT[k][1]+'"></i>'+esc(AT[k][0])+'</span>');
   return as.concat(ls,ms).join('');
@@ -1760,13 +1784,14 @@ const kc=h=>'ff'+h.slice(5,7)+h.slice(3,5)+h.slice(1,3);
 function kml(img){
   const x=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const co=p=>p.map(q=>q[1]+','+q[0]+',0').join(' ');
+  const LKK=[...new Set(M.lines.filter(l=>lt(l)).map(lkey))],LKS=LKK.map(k=>lt(M.lines.find(l=>lkey(l)===k)));
   let s='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Incendio</name>'
    +'<Style id="f"><LineStyle><color>ff0f48d9</color><width>3</width></LineStyle><PolyStyle><color>550f48d9</color></PolyStyle></Style>'
    +'<Style id="g"><LineStyle><color>ff00c4f5</color><width>2</width></LineStyle><PolyStyle><color>2200c4f5</color></PolyStyle></Style>'
    +Object.keys(AT).map(k=>'<Style id="A'+k+'"><LineStyle><color>'+kc(AT[k][1])+'</color><width>3</width></LineStyle><PolyStyle><color>'+Math.round(AT[k][3]*255+30).toString(16).padStart(2,'0')+kc(AT[k][1]).slice(2)+'</color></PolyStyle></Style>').join('')
-   +Object.keys(LT).map(k=>'<Style id="L'+k+'"><LineStyle><color>'+kc(LT[k][1])+'</color><width>'+LT[k][3]+'</width></LineStyle></Style>').join('');
+   +LKS.map((t,i)=>'<Style id="L'+i+'"><LineStyle><color>'+kc(t[1])+'</color><width>'+t[3]+'</width></LineStyle></Style>').join('');
   const kn={};M.areas.forEach((a,i)=>{const k=atipo(a);kn[k]=(kn[k]||0)+1;s+='<Placemark><name>'+x(AT[k][0]+' '+kn[k])+'</name><description>'+x(a.hora+' · '+ha(a.pts).toFixed(2)+' ha · perímetro '+km(a.pts).toFixed(2)+' km')+'</description><styleUrl>#A'+k+'</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>'+co(ring(a.pts,false))+'</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>'});
-  M.lines.forEach(l=>{if(LT[l.t])s+='<Placemark><name>'+x(LT[l.t][0])+'</name><styleUrl>#L'+l.t+'</styleUrl><LineString><coordinates>'+co(l.pts)+'</coordinates></LineString></Placemark>'});
+  M.lines.forEach(l=>{if(lt(l))s+='<Placemark><name>'+x(lt(l)[0])+'</name><styleUrl>#L'+LKK.indexOf(lkey(l))+'</styleUrl><LineString><coordinates>'+co(l.pts)+'</coordinates></LineString></Placemark>'});
   M.tracks.forEach(t=>{if(t.pts.length>1)s+='<Placemark><name>'+x(t.nom||'Track')+'</name><description>'+x(fmtD(tdist(t.pts))+' · '+fmtT(tdur(t)))+'</description><Style><LineStyle><color>ffd86f1d</color><width>4</width></LineStyle></Style><MultiGeometry>'+tsegs(t.pts).map(s=>'<LineString><coordinates>'+co(s)+'</coordinates></LineString>').join('')+'</MultiGeometry></Placemark>'});
   M.marks.forEach(m=>{if(SY[m.k])s+='<Placemark><name>'+x(SY[m.k][0]+(m.txt?': '+m.txt:''))+'</name>'+(m.des||(img&&m.foto)?'<description><![CDATA['+(m.des?String(m.des).replace(/]]>/g,'')+'<br>':'')+(img&&m.foto?'<img src="images/'+m.foto+'.jpg" width="400">':'')+']]></description>':'')+'<Point><coordinates>'+m.lng+','+m.lat+',0</coordinates></Point></Placemark>'});
   if(M.grid)gridCells(M.grid).forEach(c=>{s+='<Placemark><name>Sector '+c.n+'</name><styleUrl>#g</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>'+co(ring(c.ring,false))+'</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>'});
@@ -1774,7 +1799,7 @@ function kml(img){
 }
 const gj=()=>({type:'FeatureCollection',features:[]
   .concat(M.areas.map((a,i)=>({type:'Feature',properties:{tipo:'area',clase:AT[atipo(a)][0],area:i+1,hora:a.hora,hectareas:+ha(a.pts).toFixed(2),perimetro_km:+km(a.pts).toFixed(2)},geometry:{type:'Polygon',coordinates:[ring(a.pts,false).map(q=>[q[1],q[0]])]}})))
-  .concat(M.lines.filter(l=>LT[l.t]).map(l=>({type:'Feature',properties:{tipo:'linea',clase:LT[l.t][0]},geometry:{type:'LineString',coordinates:l.pts.map(q=>[q[1],q[0]])}})))
+  .concat(M.lines.filter(l=>lt(l)).map(l=>({type:'Feature',properties:{tipo:'linea',clase:lt(l)[0]},geometry:{type:'LineString',coordinates:l.pts.map(q=>[q[1],q[0]])}})))
   .concat(M.marks.filter(m=>SY[m.k]).map(m=>({type:'Feature',properties:{tipo:'simbolo',simbolo:SY[m.k][0],texto:m.txt||'',descripcion:m.des||'',con_foto:!!m.foto,color:m.color||SY[m.k][2]},geometry:{type:'Point',coordinates:[m.lng,m.lat]}})))
   .concat(M.tracks.filter(t=>t.pts.length>1).map(t=>({type:'Feature',properties:{tipo:'track',nombre:t.nom||'Track',distancia_m:Math.round(tdist(t.pts)),duracion_s:Math.round(tdur(t)/1000),inicio:new Date(t.t0).toISOString()},geometry:(tsegs(t.pts).length>1?{type:'MultiLineString',coordinates:tsegs(t.pts).map(s=>s.map(q=>[q[1],q[0]]))}:{type:'LineString',coordinates:t.pts.map(q=>[q[1],q[0]])})})))
   .concat(M.grid?gridCells(M.grid).map(c=>({type:'Feature',properties:{tipo:'sector',sector:c.n},geometry:{type:'Polygon',coordinates:[ring(c.ring,false).map(q=>[q[1],q[0]])]}})):[])});
@@ -1843,7 +1868,7 @@ async function gpkg(m){
   capa('areas','Áreas dibujadas','POLYGON',3,[['nombre','TEXT'],['tipo','TEXT'],['hora','TEXT'],['hectareas','REAL'],['perimetro_km','REAL']],
     (m.areas||[]).map(a=>{const k=atipo(a);cn[k]=(cn[k]||0)+1;const rg=ring(a.pts,false).map(ll);return{c:[rg],p:rg,v:[AT[k][0]+' '+cn[k],AT[k][0],a.hora||'',r2(ha(a.pts)),r2(km(a.pts))]}}));
   capa('lineas','Líneas (control, defensa, calles…)','LINESTRING',2,[['nombre','TEXT'],['longitud_m','REAL']],
-    (m.lines||[]).filter(l=>LT[l.t]).map(l=>{const c=l.pts.map(ll);return{c,p:c,v:[LT[l.t][0],r2(tdist(l.pts))]}}));
+    (m.lines||[]).filter(l=>lt(l)).map(l=>{const c=l.pts.map(ll);return{c,p:c,v:[lt(l)[0],r2(tdist(l.pts))]}}));
   capa('puntos','Símbolos, puntos GPS y notas','POINT',1,[['nombre','TEXT'],['simbolo','TEXT'],['descripcion','TEXT'],['con_foto','INTEGER']],
     (m.marks||[]).filter(k=>SY[k.k]).map(k=>({c:[k.lng,k.lat],p:[[k.lng,k.lat]],v:[k.txt||SY[k.k][0],SY[k.k][0],k.des||'',k.foto?1:0]})));
   capa('tracks','Tracks recorridos','MULTILINESTRING',5,[['nombre','TEXT'],['distancia_m','REAL'],['duracion_s','INTEGER'],['inicio','TEXT']],
