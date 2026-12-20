@@ -1053,6 +1053,7 @@ const icono=m=>{
 
 /* ---------- mover símbolos: en pantalla táctil, mantener presionado ---------- */
 const TOUCH=matchMedia('(pointer:coarse)').matches;
+const HIT=TOUCH?46:20; /* ancho (px) de la zona táctil invisible alrededor de líneas y tracks */
 function mantener(mk,m){
   const el=mk.getElement();if(!el)return;
   let tm=null,on=false,x0=0,y0=0;
@@ -1176,7 +1177,8 @@ function pintarTrack(t,live){
   const fl=t.pts.map(p=>[p[0],p[1]]);if(!fl.length)return;const q=tsegs(t.pts);
   const lay=live?TL:G;
   L.polyline(q,{color:'#fff',weight:8,opacity:.85,interactive:false}).addTo(lay);
-  const pl=L.polyline(q,{color:'#1d6fd8',weight:4,interactive:!live&&!mode}).addTo(lay);
+  L.polyline(q,{color:'#1d6fd8',weight:4,interactive:false}).addTo(lay);
+  const pl=L.polyline(q,{color:'#000',weight:HIT,opacity:.001,interactive:!live&&!mode}).addTo(lay);
   if(!live){
     pl.bindPopup(()=>{
       const d=document.createElement('div');d.className='pp';
@@ -1768,7 +1770,11 @@ function pintar(){
   M.lines.forEach((l,i)=>{
     const t=LT[l.t];if(!t)return;
     L.polyline(l.pts,{color:'#000',weight:t[3]+3,opacity:.5,interactive:false}).addTo(G);
-    L.polyline(l.pts,{color:t[1],weight:t[3],dashArray:t[2],interactive:it}).bindPopup(pdel(t[0],()=>{M.lines.splice(i,1);guardar();pintar()})).addTo(G);
+    L.polyline(l.pts,{color:t[1],weight:t[3],dashArray:t[2],interactive:false}).addTo(G);
+  });
+  M.lines.forEach((l,i)=>{
+    const t=LT[l.t];if(!t||!it)return;
+    L.polyline(l.pts,{color:'#000',weight:Math.max(HIT,t[3]+8),opacity:.001,interactive:true}).bindPopup(pdel(t[0],()=>{M.lines.splice(i,1);guardar();pintar()})).addTo(G);
   });
   M.tracks.forEach(t=>{if(!t.rec)pintarTrack(t,false)});
   M.marks.forEach((m,i)=>{

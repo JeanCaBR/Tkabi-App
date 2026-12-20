@@ -805,15 +805,26 @@ svg.leaflet-image-layer.leaflet-interactive path {
 html,body{height:100%;margin:0;overflow:hidden}
 body{position:relative;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button{font-family:inherit}
-.top{position:absolute;top:0;left:0;right:0;height:48px;display:flex;align-items:center;gap:10px;padding:0 10px;background:var(--card);border-bottom:1px solid var(--line);z-index:1000}
-.top a{color:var(--pri);font:700 22px/1 system-ui;text-decoration:none;padding:6px 4px}
-.tt{flex:1;min-width:0}.tt b{display:block;font-size:15px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt span{display:block;color:var(--mut);font-size:12px}
+.top{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--card);border-bottom:1px solid var(--line);color:var(--pri);z-index:1000}
+.top>svg{width:26px;height:26px;flex:none}
+.top a.bk{color:var(--pri);font:700 22px/1 system-ui;text-decoration:none;padding:6px 2px}
+.tt{flex:1;min-width:0}.tt b{display:block;color:var(--ink);font-size:15px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt span{display:block;color:var(--mut);font-size:12px}
+#chip{min-height:30px;padding:0 10px;border-radius:99px;border:2px solid var(--pri);background:transparent;color:var(--pri);font:700 12px system-ui;white-space:nowrap}
 .btn{font:600 14px system-ui;min-height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--pri);background:var(--card);color:var(--pri);cursor:pointer}
 .btn.main{background:var(--pri);color:var(--onpri)}
-#map{position:absolute;top:48px;left:0;right:0;bottom:0}
-.dock{position:absolute;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));z-index:1000;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.dock .btn{box-shadow:0 2px 6px #0004}
-#hint{position:absolute;left:10px;right:10px;top:58px;z-index:1001;background:#111d;color:#fff;border-radius:10px;padding:8px 12px;font-size:14px;text-align:center}
+#map{position:absolute;top:44px;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));background:#dde3da}
+.fabs{position:absolute;right:10px;top:100px;display:flex;flex-direction:column;gap:8px;z-index:900}
+.fabs button{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--pri);display:grid;place-items:center;box-shadow:0 1px 6px #0006;cursor:pointer}
+.fabs svg,.dock svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dock{position:absolute;left:0;right:0;bottom:0;height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);z-index:1000}
+.dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:transparent;color:var(--mut);font:600 11px/1 system-ui,sans-serif;cursor:pointer}
+.dock button.on{color:var(--onpri);background:var(--pri)}
+.dock button:focus-visible,.fabs button:focus-visible,#chip:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+#sheet{position:absolute;inset:0;background:#0007;z-index:2000;display:flex;align-items:flex-end}#sheet[hidden]{display:none}
+.pn{background:var(--card);width:100%;max-height:78%;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.pn h3{margin:12px 0 6px;font-size:16px}.pn h3:first-child{margin-top:0}.pn p{margin:4px 0;font-size:15px}.m{color:var(--mut)}
+.lg{display:inline-flex;align-items:center;gap:5px;margin:0 12px 4px 0;font-size:13px}.lg i{width:18px;height:5px;border-radius:3px;border:1px solid #0006}
+#hint{position:absolute;top:54px;left:50%;transform:translateX(-50%);max-width:78%;background:#000c;color:#fff;border-radius:99px;padding:6px 14px;font-size:13px;text-align:center;z-index:1001;pointer-events:none}
 #hint[hidden]{display:none}
 .ov{position:absolute;inset:48px 0 0 0;z-index:1002;background:var(--bg);padding:18px 14px;overflow:auto}
 .ov[hidden]{display:none}
@@ -835,14 +846,23 @@ dialog{width:min(94vw,420px);border:0;border-radius:14px;padding:14px;background
 dialog textarea{width:100%;min-height:90px;font:16px system-ui;padding:8px;border:2px solid var(--line);border-radius:10px;background:#fff;color:#111}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .modonota .leaflet-interactive,.modonota .leaflet-marker-icon{pointer-events:none!important}
-.lgd{position:absolute;left:8px;bottom:64px;z-index:999;background:#fffe;color:#111;border-radius:8px;padding:4px 8px;font-size:12px;max-width:70vw}
 </style>
 <link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
 <body>
-<div class="top"><a href="../" aria-label="Inicio">←</a><div class="tt"><b id="tn">Visor del incendio</b><span id="ts">Solo lectura</span></div><button type="button" class="btn" id="bact" hidden>Actualizar</button></div>
+<div class="top"><a class="bk" href="../" aria-label="Volver al inicio">←</a><svg viewBox="-4 -4 60 62" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="fgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset=".55" stop-color="#c8261b"/><stop offset="1" stop-color="#7d1410"/></linearGradient><linearGradient id="ygl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset=".5" stop-color="#f7bd0a"/><stop offset="1" stop-color="#e08f00"/></linearGradient><linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8f69"/><stop offset="1" stop-color="#17402f"/></linearGradient></defs><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-45) translate(-3 0) scale(1.12)"><path d="M-22-2h9v4h-9z"/><path d="M-13-4v8"/><path d="M-13-3H14c4 0 6.8 2.2 8 6H-13z"/></g><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-135) translate(-5 0) scale(1.12)"><rect x="-7" y="-2.8" width="29" height="5.6" rx="2.8"/><path d="M-3.5 0H18.5" stroke-dasharray="1 1.6"/><rect x="-18" y="-6" width="11" height="12" rx="2.4" fill="url(#ggl)"/><path d="M-18 3.5L-27 -4.5L-13.5 -6"/><path d="M-21 -1.4l3.6 1.6" stroke-width="1.2"/><path d="M-15 6V9.5Q-15 11.5 -13 11.5H-10.5Q-8.5 11.5 -8.5 9.5V6"/><path d="M-15.2-1.6H-9.8M-15.2 1.4H-9.8" stroke-width="1.3" stroke="#fff"/><circle cx="-12.5" cy="3.6" r=".9" fill="currentColor" stroke="none"/></g><path d="M24 11L38 36H10z" style="fill:var(--card,#fff)" stroke="url(#ygl)" stroke-width="2.6"/><path d="M24.6 13.6 12.4 35" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z" fill="url(#fgl)" stroke="#7d1410" stroke-width="1.2"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 16c.9 3.4 4.8 5.2 4.8 9.4a4.8 4.8 0 0 1-9.6 0c0-1.8.9-3 1.9-4 .2 1.7 1 2.5 1.9 2.8C22.6 21.8 22.8 19 24 16z" fill="#ffb27a" fill-opacity=".75" stroke="none"/><path d="M21.4 21.8q.6-2.4 1.8-3.8" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/></svg><div class="tt"><b id="tn">Visor del incendio</b><span id="ts">Solo lectura</span></div></div>
 <div id="map"></div>
-<div class="dock" id="dock" hidden><button type="button" class="btn" id="bcap">Satélite</button><button type="button" class="btn" id="bloc">Ubicarme</button><button type="button" class="btn main" id="bnota">+ Mi nota</button></div>
 <div id="hint" hidden></div>
+<div class="fabs" id="fabs" hidden>
+<button type="button" id="bloc" aria-label="Mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+<button type="button" id="bcap" aria-label="Cambiar entre mapa y satélite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
+<button type="button" id="bv" aria-label="Ver todo el mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<nav class="dock" id="dock" hidden>
+<button type="button" id="bnota"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7.5v5M9.5 10h5"/></svg><span>Mi nota</span></button>
+<button type="button" id="bley"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg><span>Leyenda</span></button>
+<button type="button" id="bact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span>Actualizar</span></button>
+</nav>
+<div id="sheet" hidden><div class="pn" id="pn"></div></div>
 <div class="ov" id="ov" hidden></div>
 <dialog id="nd"><b id="ndt">Mi nota</b><p style="margin:4px 0 8px;font-size:13px;color:var(--mut)">Solo usted ve esta nota, en este dispositivo.</p><textarea id="ndx" maxlength="500" placeholder="Escriba su nota"></textarea><div class="row"><button type="button" class="btn" id="ndc">Cancelar</button><button type="button" class="btn main" id="ndg">Guardar</button></div></dialog>
 <script>/* @preserve
@@ -1110,17 +1130,18 @@ const fm=(n,d)=>n.toFixed(d).replace('.',',');
 const insig=(k,z)=>{const s=SY[k];return s[4]?icoH(k,z):(s[1]==='cp'?'<i></i>':s[3])};
 const icono=m=>{const s=SY[m.k];let h;if(s[1]==='tx')h='<div class="tl">'+esc(m.txt)+'</div>';else h='<div class="sy '+s[1]+'" style="background:'+(m.color||s[2])+'">'+insig(m.k,20)+'</div>'+(m.txt?'<div class="sl">'+esc(m.txt)+'</div>':'');return L.divIcon({className:'',html:'<div class="mk">'+h+'</div>',iconSize:[0,0]})};
 const tsegs=p=>{const o=[];let c=null;p.forEach(a=>{if(!c||a[4]){c=[];o.push(c)}c.push([a[0],a[1]])});return o};
-let M=null,REV=null,primera=true;
+let M=null,REV=null,primera=true;let BND=[],ULT=0;
+const HIT=matchMedia('(pointer:coarse)').matches?36:20;
 function pintar(){
   G.clearLayers();if(!M)return;const todos=[];
   (M.areas||[]).forEach((a,i)=>{if(!a.pts||!a.pts.length)return;a.pts.forEach(q=>todos.push(q));L.polygon(a.pts,{color:'#d9480f',weight:3,fillColor:'#d9480f',fillOpacity:.25}).bindPopup('<b>Área '+(i+1)+'</b><br>'+fm(ha(a.pts),1)+' ha').addTo(G)});
-  (M.lines||[]).forEach(l=>{const t=LT[l.t];if(!t||!l.pts)return;l.pts.forEach(q=>todos.push(q));L.polyline(l.pts,{color:'#000',weight:t[3]+3,opacity:.5,interactive:false}).addTo(G);L.polyline(l.pts,{color:t[1],weight:t[3],dashArray:t[2]}).bindPopup('<b>'+esc(t[0])+'</b>').addTo(G)});
-  (M.tracks||[]).forEach(t=>{if(!t.pts||!t.pts.length)return;const q=tsegs(t.pts);L.polyline(q,{color:'#fff',weight:8,opacity:.85,interactive:false}).addTo(G);L.polyline(q,{color:'#1d6fd8',weight:4}).bindPopup('<b>'+esc(t.nom||'Track')+'</b>').addTo(G)});
+  (M.lines||[]).forEach(l=>{const t=LT[l.t];if(!t||!l.pts)return;l.pts.forEach(q=>todos.push(q));L.polyline(l.pts,{color:'#000',weight:t[3]+3,opacity:.5,interactive:false}).addTo(G);L.polyline(l.pts,{color:t[1],weight:t[3],dashArray:t[2],interactive:false}).addTo(G);L.polyline(l.pts,{color:'#000',weight:Math.max(HIT,t[3]+8),opacity:.001}).bindPopup('<b>'+esc(t[0])+'</b>').addTo(G)});
+  (M.tracks||[]).forEach(t=>{if(!t.pts||!t.pts.length)return;const q=tsegs(t.pts);L.polyline(q,{color:'#fff',weight:8,opacity:.85,interactive:false}).addTo(G);L.polyline(q,{color:'#1d6fd8',weight:4,interactive:false}).addTo(G);L.polyline(q,{color:'#000',weight:HIT,opacity:.001}).bindPopup('<b>'+esc(t.nom||'Track')+'</b>').addTo(G)});
   (M.marks||[]).forEach(m=>{if(!SY[m.k])return;todos.push([m.lat,m.lng]);
     L.marker([m.lat,m.lng],{icon:icono(m)}).bindPopup('<div class="pp"><b>'+esc(SY[m.k][0]+(m.txt?': '+m.txt:''))+'</b>'+(m.des?'<div>'+esc(m.des)+'</div>':'')+'<div style="font-size:12px;color:#555">'+m.lat.toFixed(6)+', '+m.lng.toFixed(6)+'</div></div>').addTo(G)});
   if(M.grid){const g=M.grid;gridLines(g).forEach(l=>{L.polyline(l,{color:'#000',weight:5,opacity:.45,interactive:false}).addTo(G);L.polyline(l,{color:'#f5c400',weight:2.5,interactive:false}).addTo(G)});
     gridCells(g).forEach(c=>L.marker(centro(c.ring),{icon:L.divIcon({className:'',html:'<div class="gn">'+c.n+'</div>',iconSize:[0,0]}),interactive:false}).addTo(G))}
-  if(primera&&todos.length){primera=false;try{map.fitBounds(L.latLngBounds(todos),{padding:[40,40],maxZoom:17})}catch(e){}}
+  BND=todos;if(primera&&todos.length){primera=false;try{map.fitBounds(L.latLngBounds(todos),{padding:[40,40],maxZoom:17})}catch(e){}}
 }
 /* ---------- mis notas (solo en este dispositivo) ---------- */
 let N=jl(NK,[]),ENOTA=null,modoNota=false;
@@ -1137,10 +1158,10 @@ function abrirNota(n){ENOTA=n;$('#ndx').value=n.txt||'';$('#ndt').textContent=n.
 $('#ndc').onclick=()=>{if(ENOTA&&ENOTA.nueva)N=N.filter(y=>y!==ENOTA);$('#nd').close();ENOTA=null;pintarNotas()};
 $('#nd').addEventListener('cancel',e=>{e.preventDefault();$('#ndc').click()});
 $('#ndg').onclick=()=>{const t=$('#ndx').value.trim();if(!t){toast('Escriba algo en la nota',2500);return}ENOTA.txt=t;delete ENOTA.nueva;js(NK,N);$('#nd').close();ENOTA=null;pintarNotas()};
-$('#bnota').onclick=()=>{modoNota=!modoNota;document.body.classList.toggle('modonota',modoNota);$('#bnota').classList.toggle('main',!modoNota);toast(modoNota?'Toque el mapa donde quiere la nota':'',modoNota?0:1);if(!modoNota)$('#hint').hidden=true};
-map.on('click',e=>{if(!modoNota)return;modoNota=false;document.body.classList.remove('modonota');$('#bnota').classList.add('main');$('#hint').hidden=true;const n={id:Date.now().toString(36),lat:e.latlng.lat,lng:e.latlng.lng,txt:'',t:Date.now(),nueva:true};N.push(n);pintarNotas();abrirNota(n)});
+$('#bnota').onclick=()=>{modoNota=!modoNota;document.body.classList.toggle('modonota',modoNota);$('#bnota').classList.toggle('on',modoNota);toast(modoNota?'Toque el mapa donde quiere la nota':'',modoNota?0:1);if(!modoNota)$('#hint').hidden=true};
+map.on('click',e=>{if(!modoNota)return;modoNota=false;document.body.classList.remove('modonota');$('#bnota').classList.remove('on');$('#hint').hidden=true;const n={id:Date.now().toString(36),lat:e.latlng.lat,lng:e.latlng.lng,txt:'',t:Date.now(),nueva:true};N.push(n);pintarNotas();abrirNota(n)});
 /* ---------- botones ---------- */
-$('#bcap').onclick=()=>{map.removeLayer(base[capa]);capa=capa==='mapa'?'sat':'mapa';base[capa].addTo(map);$('#bcap').textContent=capa==='mapa'?'Satélite':'Mapa'};
+$('#bcap').onclick=()=>{map.removeLayer(base[capa]);capa=capa==='mapa'?'sat':'mapa';base[capa].addTo(map);};
 let yoC=null;
 $('#bloc').onclick=()=>{
   if(!navigator.geolocation){toast('Este navegador no tiene GPS',3000);return}
@@ -1149,6 +1170,19 @@ $('#bloc').onclick=()=>{
     L.circle(ll,{radius:p.coords.accuracy,color:'#1d6fd8',weight:1,fillOpacity:.1,interactive:false}).addTo(YO);L.circleMarker(ll,{radius:7,color:'#fff',weight:2,fillColor:'#1d6fd8',fillOpacity:1,interactive:false}).addTo(YO);
     map.setView(ll,Math.max(map.getZoom(),16))},()=>toast('No se pudo obtener su ubicación',3500),{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
 };
+$('#bv').onclick=()=>{if(BND.length){try{map.fitBounds(L.latLngBounds(BND),{padding:[40,40],maxZoom:17})}catch(e){}}else toast('Todavía no hay nada dibujado',2500)};
+function leyenda(){
+  if(!M)return'';
+  const ls=[...new Set((M.lines||[]).map(l=>l.t))].filter(k=>LT[k]).map(k=>'<span class="lg"><i style="background:'+LT[k][1]+'"></i>'+esc(LT[k][0])+'</span>');
+  const ms=[...new Set((M.marks||[]).map(m=>m.k))].filter(k=>SY[k]&&SY[k][1]!=='tx').map(k=>'<span class="lg"><b>'+(SY[k][3]||'—')+'</b>'+(SY[k][3]?' =':'')+' '+esc(SY[k][0])+'</span>');
+  return ls.concat(ms).join('');
+}
+$('#bley').onclick=()=>{
+  const n=M?(M.areas||[]).reduce((s,a)=>s+(a.pts&&a.pts.length?ha(a.pts):0),0):0;
+  $('#pn').innerHTML='<h3>'+esc($('#tn').textContent)+'</h3><p class="m">'+esc($('#ts').textContent)+'</p>'+(n?'<p>Superficie dibujada: <b>'+fm(n,1)+' ha</b></p>':'')+'<h3>Leyenda</h3><div>'+(leyenda()||'<p class="m">Todavía no hay elementos en el mapa.</p>')+'</div><h3>Mis notas</h3><p class="m">'+(N.length?N.length+' nota(s) en este dispositivo. Solo usted las ve.':'Toque «Mi nota» y luego el mapa para anotar algo solo para usted.')+'</p><div style="margin-top:12px"><button type="button" class="btn main" id="shc" style="width:100%">Cerrar</button></div>';
+  $('#sheet').hidden=false;
+};
+$('#sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.id==='shc')$('#sheet').hidden=true};
 /* ---------- datos del incendio ---------- */
 function lista(){return jl(LSK,[])}
 function recordar(nom){const l=lista().filter(x=>x.p!==PID);l.unshift({p:PID,k:TOK,nom:nom||'Incendio',t:Date.now()});js(LSK,l.slice(0,20))}
@@ -1171,7 +1205,7 @@ function inicio(){
 }
 function arrancar(){
   if(!PID||!TOK){inicio();return}
-  $('#dock').hidden=false;$('#bact').hidden=false;$('#bact').onclick=()=>actualizar(true);
+  $('#dock').hidden=false;$('#fabs').hidden=false;$('#bact').onclick=()=>actualizar(true);
   const c=jl(CK,null);if(c){aplicar({rev:c.rev,nom:c.nom,M:c.M},true);estado('Mostrando lo último guardado · '+hora(c.t))}
   estado(c?'Conectando…':'Abriendo…');N=jl(NK,[]);pintarNotas();
   TKN.visorEntrar(PID,TOK).then(()=>TKN.visorLeer(PID,null)).then(r=>{aplicar(r);recordar(r.nom);estado('Solo lectura · actualizado '+hora(Date.now()));
