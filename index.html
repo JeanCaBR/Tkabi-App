@@ -547,7 +547,7 @@ $('#svgo').onclick=function(){irA($('#svurl').value)};
 $('#svurl').onkeydown=function(e){if(e.key==='Enter')irA(this.value)};
 $('#svlist').onclick=function(e){
   var b=e.target.closest('button[data-a=svq]');if(!b)return;var p=b.closest('.pi').dataset.p;
-  try{localStorage.setItem('tkabi-visor',JSON.stringify(visores().filter(function(x){return x.p!==p})));localStorage.removeItem('tkabi-visor-cache:'+p);localStorage.removeItem('tkabi-visor-notas:'+p)}catch(x){}
+  try{localStorage.setItem('tkabi-visor',JSON.stringify(visores().filter(function(x){return x.p!==p})));localStorage.removeItem('tkabi-visor-cache:'+p);localStorage.removeItem('tkabi-visor-notas:'+p);localStorage.removeItem('tkabi-visor-mio:'+p)}catch(x){}
   pintarVis();
 };
 var SCAN=null;

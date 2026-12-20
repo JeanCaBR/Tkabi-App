@@ -47,7 +47,7 @@ Opcional. Con una cuenta (Google, o correo y contraseña) cada proyecto se puede
 
 ### Compartir un incendio por QR (visor de solo lectura)
 
-El dueño de un proyecto en la nube toca **Compartir (QR)** y obtiene un código (válido 7 días para nuevas personas). Quien lo escanea abre `ver/`: entra como invitado anónimo, sin cuenta, y ve **solo el mapa** del incendio, en solo lectura. Puede añadir **notas propias**, que se guardan únicamente en su dispositivo. No ve los formularios ni el registro de víctimas.
+El dueño de un proyecto en la nube toca **Compartir (QR)** y obtiene un código (válido 7 días para nuevas personas). Quien lo escanea abre `ver/`: entra como invitado anónimo, sin cuenta, y ve **solo el mapa** del incendio, en solo lectura. Puede añadir lo suyo: **notas**, un **punto en su ubicación** (botón rojo), **áreas** y un **track** con GPS (iniciar, pausar, finalizar). Todo eso se guarda únicamente en su dispositivo y nadie más lo ve. No ve los formularios ni el registro de víctimas.
 
 - **Revocar código y accesos** desactiva el QR y quita el acceso a todos los visores.
 - El visor guarda la última versión vista y la muestra sin internet.
