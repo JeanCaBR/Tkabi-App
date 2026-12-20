@@ -34,3 +34,13 @@ Al tocar **Track** la app primero busca la ubicación y muestra la precisión de
 ## Proyectos
 
 Cada incendio es un **proyecto** con su propio mapa, formularios y fotos. En el menú, **Mis proyectos** permite crear, abrir, renombrar, duplicar, eliminar, **exportar** (archivo `.tkabi`) e **importar** proyectos. Lo que ya estaba guardado queda como «Proyecto 1». Todo se guarda solo en el dispositivo. Al exportar se puede omitir el registro de víctimas (SCI-207). Las capas de referencia del mapa (KML, GeoPDF) no van en el archivo exportado.
+
+## Nube (cuentas y proyectos sincronizados)
+
+Opcional. Con una cuenta (Google, o correo y contraseña) cada proyecto se puede **subir a la nube** y **sincronizar** desde otro dispositivo. La app sigue funcionando sin internet y sin cuenta.
+
+- Se sincronizan el mapa y los formularios. **No** se suben las fotos, las capas de referencia (KML, GeoPDF) ni el registro de víctimas (SCI-207).
+- Sincronizar compara versiones: si solo cambió un lado, copia ese; si cambiaron ambos, pregunta cuál conservar.
+- Servicio: Firebase (plan gratuito). Autenticación y Firestore. El SDK va incluido en `nube-sdk.js` (se carga solo al usar la nube).
+- Reglas de seguridad: `firebase/firestore.rules` (se pegan en la consola de Firebase → Firestore → Reglas).
+- Nota: en el plan gratuito de Firebase el ingreso por «enlace al correo» está limitado a 5 correos por día, por eso se usa contraseña o Google.

@@ -61,7 +61,23 @@ window.TKP={
     nom=(nom||'').trim()||('Proyecto '+(R.list.length+1));var p=crear(nombreLibre(nom));R.act=p.id;act=p;guardarReg();return p.id;
   },
   abrir:function(id){var p=get(id);if(p){R.act=id;act=p;guardarReg()}},
-  renombrar:function(id,nom){var p=get(id);nom=(nom||'').trim();if(p&&nom){p.nom=nom;guardarReg()}},
+  renombrar:function(id,nom){var p=get(id);nom=(nom||'').trim();if(p&&nom){p.nom=nom;p.mod=Date.now();guardarReg()}},
+  /* ---- enlace con la nube (el registro de víctimas SCI-207 nunca sale del dispositivo) ---- */
+  nube:function(id){var p=get(id);return p&&p.nube?{id:p.nube.id,rev:p.nube.rev,lm:p.nube.lm}:null},
+  nubeFijar:function(id,info){var p=get(id);if(p){if(info)p.nube=info;else delete p.nube;guardarReg()}},
+  info:function(id){var p=get(id);return p?{id:p.id,nom:p.nom,mod:p.mod}:null},
+  leerDatos:function(id){var p=get(id),o={};if(!p)return o;claves(p).forEach(function(c){if(c[0]==='sci207'||!LAB[c[0]]&&c[0]!=='sci-cab')return;var v=raw(c[1]);if(v!=null)o[c[0]]=v});return o},
+  aplicarDatos:function(id,datos,nom){
+    var p=get(id);if(!p)return;
+    claves(p).forEach(function(c){if(c[0]!=='sci207'&&!(c[0] in datos))rawDel(c[1])});
+    Object.keys(datos).forEach(function(k){if(SC.test(k)&&k!=='sci207'&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
+    if(nom)p.nom=nom;p.mod=Date.now();guardarReg();return p.mod;
+  },
+  crearDesdeNube:function(nom,datos,nube){
+    var p=crear(nombreLibre(String(nom||'Proyecto de la nube').slice(0,80)));
+    Object.keys(datos).forEach(function(k){if(SC.test(k)&&k!=='sci207'&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
+    p.nube={id:nube.id,rev:nube.rev,lm:p.mod};guardarReg();return p.id;
+  },
   duplicar:function(id){
     var p=get(id);if(!p)return Promise.reject(new Error('No existe'));
     var np=crear(nombreLibre(p.nom+' (copia)'));
@@ -186,25 +202,258 @@ dialog#pdlg::backdrop{background:#0009}
 .pi .pb{display:flex;gap:6px;flex-wrap:wrap}.pi .pb button{min-height:40px;font-size:14px;padding:0 11px}
 .pi .pb .dn{border-color:#c92a2a;color:#c92a2a}
 #pmsg{min-height:22px;color:var(--acc);font-size:15px;margin:6px 0 0}
+#pcta{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px}
+#pcta .nt{color:var(--mut);font-size:13px;margin:6px 0 0}
+#pcta input{width:100%;box-sizing:border-box;font:16px system-ui,sans-serif;min-height:44px;padding:0 12px;margin:0 0 8px;border:2px solid var(--line);border-radius:10px;background:#fff;color:#111}
+#pcta .fr{display:flex;gap:8px;flex-wrap:wrap}
+#pcta .lk{border:0;background:none;text-decoration:underline;min-height:36px;padding:0;font-size:14px}
+.pi .nb{font-size:14px;margin:0 0 8px}
+.pi .nb.w{color:#a15c00}
+#pdis h3{margin:14px 0 8px;font-size:17px}
 </style>
 <dialog id="pdlg"><h2>Mis proyectos</h2><p>Cada incendio es un proyecto con su propio mapa y formularios. Todo se guarda solo en este dispositivo.</p>
 <div class="top"><button type="button" class="main" id="pnew">+ Nuevo proyecto</button><button type="button" id="pimp">Importar archivo</button><button type="button" id="pcls" style="margin-left:auto">Cerrar</button></div>
+<div id="pcta"></div>
 <input type="file" id="pfile" accept=".tkabi,.json,application/json" hidden>
-<div id="plist"></div><div id="pmsg" role="status"></div></dialog>
+<div id="plist"></div><div id="pdis"></div><div id="pmsg" role="status"></div></dialog>
+<script>/* TKabi · nube (cuentas + proyectos en Firestore). Se carga solo cuando se necesita. */
+(function(){
+if(window.TKN)return;
+var TAM=400000,RUTA='nube-sdk.js',cargando=null;
+function B(){return window.TKFB}
+function cargar(){
+  if(B())return Promise.resolve();
+  if(cargando)return cargando;
+  cargando=new Promise(function(ok,no){
+    var s=document.createElement('script');s.src=RUTA+'?v='+(window.TKN_V||1);
+    s.onload=function(){B()&&B().listo?B().listo.then(ok,ok):no(new Error('sdk'))};
+    s.onerror=function(){cargando=null;no(Object.assign(new Error('sin-internet'),{code:'tkabi/sin-internet'}))};
+    document.head.appendChild(s);
+  });
+  return cargando;
+}
+var MSG={
+  'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'Correo o contraseña incorrectos.',
+  'auth/invalid-email':'El correo no es válido.','auth/email-already-in-use':'Ese correo ya tiene cuenta. Use «Entrar».','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.',
+  'auth/missing-password':'Escriba la contraseña.','auth/too-many-requests':'Demasiados intentos. Espere unos minutos.','auth/network-request-failed':'Sin conexión a internet.',
+  'auth/popup-closed-by-user':'Se cerró la ventana de Google antes de terminar.','auth/cancelled-popup-request':'Se canceló el ingreso con Google.',
+  'auth/unauthorized-domain':'Este sitio no está autorizado en Firebase (Authentication → Configuración → Dominios autorizados).',
+  'auth/operation-not-allowed':'Ese método de ingreso no está activado en Firebase.',
+  'permission-denied':'Sin permiso en la nube. ¿Están publicadas las reglas de Firestore?','unavailable':'No se pudo conectar con la nube. Revise su internet.',
+  'tkabi/sin-internet':'Se necesita internet para usar la nube.','tkabi/conflicto':'Otra persona cambió el proyecto en la nube mientras tanto. Sincronice de nuevo.',
+  'tkabi/no-existe':'La copia en la nube ya no existe.'
+};
+function err(e){if(e&&MSG[e.code])return new Error(MSG[e.code]);if(e&&e.code)return new Error('No se pudo completar la operación ('+e.code+').');return new Error(e&&e.message||'No se pudo completar la operación.')}
+function envolver(f){return function(){var a=arguments;return cargar().then(function(){return f.apply(null,a)}).catch(function(e){throw err(e)})}}
+function usuario(){return B()?B().usuario():null}
+function pedir(){var u=usuario();if(!u)throw new Error('Inicie sesión primero.');return u}
+function idNuevo(){var a=new Uint8Array(15);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return(x%36).toString(36)}).join('')}
+/* datos <-> documentos (cada valor se parte en trozos para no pasar el límite de 1 MiB por documento) */
+function trozos(datos){
+  var docs=[],claves={};
+  Object.keys(datos).forEach(function(k){
+    var v=datos[k],n=Math.max(1,Math.ceil(v.length/TAM));claves[k]=n;
+    for(var i=0;i<n;i++)docs.push([i?k+'~'+i:k,{k:k,n:i,c:n,v:v.slice(i*TAM,(i+1)*TAM)}]);
+  });
+  return{docs:docs,claves:claves};
+}
+function idsDe(claves){var o=[];Object.keys(claves||{}).forEach(function(k){for(var i=0;i<claves[k];i++)o.push(i?k+'~'+i:k)});return o}
+function leerTodo(c){
+  var out={},ks=Object.keys(c.claves||{});
+  return Promise.all(ks.map(function(k){
+    return Promise.all(Array.apply(null,Array(c.claves[k])).map(function(_,i){return B().leerDato(c.id,i?k+'~'+i:k)})).then(function(ps){
+      if(ps.some(function(x){return!x}))throw new Error('Faltan datos en la nube. Pida al dueño que vuelva a sincronizar.');
+      out[k]=ps.map(function(x){return x.v}).join('');
+    });
+  })).then(function(){return out});
+}
+function traerCompleto(cid,intento){
+  return B().leer(cid).then(function(c){
+    if(!c)throw Object.assign(new Error('x'),{code:'tkabi/no-existe'});
+    return leerTodo(c).then(function(d){
+      return B().leer(cid).then(function(c2){
+        if(c2&&c2.rev!==c.rev&&!intento)return traerCompleto(cid,1);
+        return{c:c2||c,datos:d};
+      });
+    });
+  });
+}
+function rolDe(c,u){return c&&c.miembros&&c.miembros[u.uid]||null}
+function empujar(id){
+  var u=pedir(),n=TKP.nube(id),inf=TKP.info(id);if(!n||!inf)return Promise.reject(new Error('El proyecto no está en la nube.'));
+  return B().leer(n.id).then(function(c){
+    if(!c)throw Object.assign(new Error('x'),{code:'tkabi/no-existe'});
+    var r=rolDe(c,u);if(r!=='owner'&&r!=='editor')throw new Error('Tiene acceso de solo lectura a este proyecto.');
+    if((c.rev||0)!==n.rev)throw Object.assign(new Error('x'),{code:'tkabi/conflicto'});
+    var t=trozos(TKP.leerDatos(id)),nuevos={};t.docs.forEach(function(d){nuevos[d[0]]=1});
+    var borrar=idsDe(c.claves).filter(function(x){return!nuevos[x]});
+    return B().subir(n.id,n.rev,{nom:inf.nom,docs:t.docs,borrar:borrar,claves:t.claves}).then(function(rev){
+      TKP.nubeFijar(id,{id:n.id,rev:rev,lm:inf.mod});return rev;
+    });
+  });
+}
+function traer(id){
+  pedir();var n=TKP.nube(id);if(!n)return Promise.reject(new Error('El proyecto no está en la nube.'));
+  return traerCompleto(n.id).then(function(r){
+    var mod=TKP.aplicarDatos(id,r.datos,r.c.nom);
+    TKP.nubeFijar(id,{id:n.id,rev:r.c.rev||0,lm:mod});return r.c.rev||0;
+  });
+}
+function subirNuevo(id){
+  var u=pedir(),inf=TKP.info(id);if(!inf)return Promise.reject(new Error('No existe el proyecto.'));
+  var cid=idNuevo(),t=Date.now(),m={};m[u.uid]='owner';
+  return B().crear(cid,{nom:inf.nom,owner:u.uid,uids:[u.uid],miembros:m,rev:0,mod:t,creado:t,claves:{}}).then(function(){
+    TKP.nubeFijar(id,{id:cid,rev:0,lm:0});return empujar(id);
+  });
+}
+var API={
+  cargar:cargar,usuario:usuario,
+  onUsuario:function(cb){return cargar().then(function(){return B().onUsuario(cb)})},
+  entrar:envolver(function(e,p){return B().entrar(e,p)}),
+  crearCuenta:envolver(function(e,p){return B().crearCuenta(e,p)}),
+  olvide:envolver(function(e){return B().olvide(e)}),
+  google:envolver(function(){return B().google()}),
+  salir:envolver(function(){return B().salir()}),
+  /* estado de un proyecto frente a la nube: {estado, rol} */
+  estado:envolver(function(id){
+    var u=pedir(),n=TKP.nube(id);if(!n)return{estado:'local'};
+    return B().leer(n.id).then(function(c){
+      if(!c)return{estado:'perdido'};
+      var rol=rolDe(c,u);if(!rol)return{estado:'sinacceso'};
+      var l=TKP.info(id).mod>n.lm,r=(c.rev||0)>n.rev;
+      return{estado:l&&r?'conflicto':l?'local':r?'nube':'aldia',rol:rol};
+    });
+  }),
+  subir:envolver(subirNuevo),empujar:envolver(empujar),traer:envolver(traer),
+  /* conflicto: conservar lo de este dispositivo y reemplazar la nube */
+  forzarSubir:envolver(function(id){
+    pedir();var n=TKP.nube(id);if(!n)throw new Error('El proyecto no está en la nube.');
+    return B().leer(n.id).then(function(c){
+      if(!c)throw Object.assign(new Error('x'),{code:'tkabi/no-existe'});
+      TKP.nubeFijar(id,{id:n.id,rev:c.rev||0,lm:n.lm});return empujar(id);
+    });
+  }),
+  desvincular:function(id){TKP.nubeFijar(id,null)},
+  quitarDeNube:envolver(function(id){
+    var u=pedir(),n=TKP.nube(id);if(!n)return;
+    return B().leer(n.id).then(function(c){
+      if(c&&c.owner!==u.uid)throw new Error('Solo el dueño puede borrar la copia en la nube.');
+      return c?B().borrar(n.id,idsDe(c.claves)):0;
+    }).then(function(){TKP.nubeFijar(id,null)});
+  }),
+  /* proyectos de la cuenta que aún no están en este dispositivo */
+  disponibles:envolver(function(){
+    var u=pedir(),ya={};TKP.lista().forEach(function(p){var n=TKP.nube(p.id);if(n)ya[n.id]=1});
+    return B().listar(u.uid).then(function(l){return l.filter(function(c){return!ya[c.id]}).map(function(c){return{id:c.id,nom:c.nom,mod:c.mod,rol:rolDe(c,u)}})});
+  }),
+  descargar:envolver(function(cid){
+    pedir();return traerCompleto(cid).then(function(r){return TKP.crearDesdeNube(r.c.nom,r.datos,{id:cid,rev:r.c.rev||0})});
+  })
+};
+window.TKN=API;
+})();
+</script>
 <script>
 (function(){
-var T=window.TKP,$=function(s){return document.querySelector(s)},dlg=$('#pdlg');
+var T=window.TKP,N=window.TKN,U=null,EST={},DIS=null,FLAG='tkabi-nube',$=function(s){return document.querySelector(s)},dlg=$('#pdlg');
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function fecha(t){try{return new Date(t).toLocaleString('es-CR',{dateStyle:'medium',timeStyle:'short'})}catch(e){return''}}
 function msg(t){$('#pmsg').textContent=t||''}
+function nubeTxt(p){
+  var n=T.nube(p.id);if(!n)return'';
+  if(!U)return'<div class="nb">☁ En la nube · inicie sesión para sincronizar</div>';
+  var e=EST[p.id];if(!e)return'<div class="nb">☁ En la nube · comprobando…</div>';
+  var m={aldia:'☁ En la nube · al día',local:'☁ En la nube · hay cambios sin subir',nube:'☁ En la nube · hay cambios nuevos en la nube',conflicto:'☁ Cambios en este dispositivo y en la nube a la vez',perdido:'☁ La copia en la nube ya no existe',sinacceso:'☁ Ya no tiene acceso a la copia en la nube',error:'☁ No se pudo comprobar la nube'};
+  var rol=e.rol==='viewer'?' (solo lectura)':e.rol==='editor'?' (editor)':'';
+  return'<div class="nb'+(/aldia/.test(e.estado)?'':' w')+'">'+(m[e.estado]||'')+rol+'</div>';
+}
 function pintar(){
   var a=T.act();$('#pnom').textContent=a.nom;
   $('#plist').innerHTML=T.lista().map(function(p){
-    var on=p.id===a.id,r=T.resumen(p.id).map(function(k){return T.etiquetas[k]}).join(', ');
-    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on?'<span class="bd">Abierto</span>':'')+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div><div class="pb">'+(on?'':'<button type="button" class="main" data-a="open">Abrir</button>')+'<button type="button" data-a="ren">Renombrar</button><button type="button" data-a="dup">Duplicar</button><button type="button" data-a="exp">Exportar</button><button type="button" class="dn" data-a="del">Eliminar</button></div></div>';
+    var on=p.id===a.id,r=T.resumen(p.id).map(function(k){return T.etiquetas[k]}).join(', '),n=T.nube(p.id);
+    var nb=U?(n?'<button type="button" data-a="sync">Sincronizar</button><button type="button" class="dn" data-a="unc">Quitar de la nube</button>':'<button type="button" data-a="up">☁ Subir a la nube</button>'):'';
+    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on?'<span class="bd">Abierto</span>':'')+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+'<div class="pb">'+(on?'':'<button type="button" class="main" data-a="open">Abrir</button>')+nb+'<button type="button" data-a="ren">Renombrar</button><button type="button" data-a="dup">Duplicar</button><button type="button" data-a="exp">Exportar</button><button type="button" class="dn" data-a="del">Eliminar</button></div></div>';
   }).join('');
+  pintarCuenta();pintarDis();
 }
-function abrir(){msg('');pintar();if(!dlg.open)dlg.showModal()}
+/* ---------- cuenta ---------- */
+var FORM=false;
+function pintarCuenta(){
+  var c=$('#pcta'),nota='<p class="nt">La nube guarda el mapa y los formularios de cada proyecto. No sube las fotos, las capas de referencia ni el registro de víctimas (SCI-207): esos datos se quedan en este dispositivo.</p>';
+  if(U){c.innerHTML='<div class="fr" style="align-items:center;justify-content:space-between"><span>☁ Sesión: <b>'+esc(U.email||U.nombre)+'</b></span><button type="button" id="pout">Cerrar sesión</button></div>'+nota;return}
+  if(!FORM){c.innerHTML='<div class="fr" style="align-items:center;justify-content:space-between"><span>☁ Nube: guarde sus proyectos en su cuenta.</span><button type="button" class="main" id="pin">Iniciar sesión</button></div>'+nota;return}
+  c.innerHTML='<input id="pem" type="email" placeholder="Correo electrónico" autocomplete="email" inputmode="email"><input id="ppw" type="password" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password"><div class="fr"><button type="button" class="main" id="pen">Entrar</button><button type="button" id="pcr">Crear cuenta</button><button type="button" id="pgo">Continuar con Google</button></div><div class="fr" style="margin-top:6px"><button type="button" class="lk" id="pol">Olvidé mi contraseña</button><button type="button" class="lk" id="pca">Cancelar</button></div>'+nota;
+}
+function conCarga(f){msg('Conectando…');return N.cargar().then(f).catch(function(e){msg(e.message||'Error.')})}
+$('#pcta').onclick=function(e){
+  var id=e.target.id;if(!id)return;
+  var em=($('#pem')||{}).value,pw=($('#ppw')||{}).value;
+  if(id==='pin'){FORM=true;pintarCuenta();msg('');N.cargar().then(conectar).catch(function(x){msg(x.message)});return}
+  if(id==='pca'){FORM=false;pintarCuenta();return}
+  if(id==='pout'){N.salir().then(function(){msg('Sesión cerrada.')}).catch(function(x){msg(x.message)});return}
+  if(id==='pen'||id==='pcr'){
+    if(!em||!pw){msg('Escriba su correo y su contraseña.');return}
+    msg(id==='pen'?'Entrando…':'Creando cuenta…');
+    (id==='pen'?N.entrar(em.trim(),pw):N.crearCuenta(em.trim(),pw)).then(function(){msg('Sesión iniciada.')}).catch(function(x){msg(x.message)});return;
+  }
+  if(id==='pgo'){msg('Abriendo Google…');N.google().then(function(){msg('')}).catch(function(x){msg(x.message)});return}
+  if(id==='pol'){
+    if(!em){msg('Escriba su correo y vuelva a tocar «Olvidé mi contraseña».');return}
+    N.olvide(em.trim()).then(function(){msg('Le enviamos un correo para crear una nueva contraseña (revise también el spam).')}).catch(function(x){msg(x.message)});
+  }
+};
+function aSesion(u){
+  U=u;EST={};DIS=null;if(u)FORM=false;
+  try{if(u)localStorage.setItem(FLAG,'1');else localStorage.removeItem(FLAG)}catch(e){}
+  pintar();if(u&&dlg.open)refrescar();
+}
+var suscrito=false;
+function conectar(){
+  if(suscrito)return;suscrito=true;
+  N.onUsuario(aSesion).catch(function(){suscrito=false});
+}
+function refrescar(){
+  if(!U)return;
+  T.lista().forEach(function(p){
+    if(!T.nube(p.id))return;
+    N.estado(p.id).then(function(e){EST[p.id]=e}).catch(function(){EST[p.id]={estado:'error'}}).then(function(){if(dlg.open)pintar()});
+  });
+  N.disponibles().then(function(l){DIS=l;pintarDis()}).catch(function(){DIS=null});
+}
+function pintarDis(){
+  var d=$('#pdis');
+  if(!U||!DIS||!DIS.length){d.innerHTML='';return}
+  d.innerHTML='<h3>En su cuenta, no en este dispositivo</h3>'+DIS.map(function(c){return'<div class="pi" data-cid="'+esc(c.id)+'"><div class="ph"><b>'+esc(c.nom)+'</b></div><div class="pm">'+(c.rol==='owner'?'Suyo':c.rol==='editor'?'Compartido (editor)':'Compartido (solo lectura)')+(c.mod?' · '+fecha(c.mod):'')+'</div><div class="pb"><button type="button" class="main" data-a="get">Descargar a este dispositivo</button></div></div>'}).join('');
+}
+$('#pdis').onclick=function(e){
+  var b=e.target.closest('button[data-a=get]');if(!b)return;var cid=b.closest('.pi').dataset.cid;
+  b.disabled=true;msg('Descargando…');
+  N.descargar(cid).then(function(){DIS=null;msg('Proyecto descargado.');pintar();refrescar()}).catch(function(x){b.disabled=false;msg(x.message)});
+};
+function sincronizar(id,b){
+  b.disabled=true;msg('Sincronizando…');
+  var fin=function(t){b.disabled=false;msg(t);delete EST[id];pintar();refrescar()};
+  var falla=function(x){b.disabled=false;msg(x.message)};
+  N.estado(id).then(function(e){
+    var s=e.estado;
+    if(s==='aldia')return fin('Ya está al día.');
+    if(s==='local')return N.empujar(id).then(function(){fin('Cambios subidos a la nube.')});
+    if(s==='nube')return N.traer(id).then(function(){fin('Cambios de la nube aplicados en este dispositivo.')});
+    if(s==='conflicto'){
+      if(confirm('Hubo cambios en este dispositivo y en la nube.\n\nAceptar = conservar lo de ESTE dispositivo (reemplaza la nube).\nCancelar = ver otra opción.\n\nConsejo: exporte el proyecto antes si no está seguro.'))return N.forzarSubir(id).then(function(){fin('Se conservó lo de este dispositivo y se subió a la nube.')});
+      if(confirm('¿Prefiere usar lo que está en la NUBE?\n\nAceptar = reemplaza lo de este dispositivo por la copia de la nube.\nCancelar = no hacer nada.'))return N.traer(id).then(function(){fin('Se aplicó la copia de la nube en este dispositivo.')});
+      return fin('No se cambió nada.');
+    }
+    if(s==='perdido'){
+      if(confirm('La copia en la nube ya no existe. ¿Subir este proyecto de nuevo como proyecto nuevo en la nube?')){N.desvincular(id);return N.subir(id).then(function(){fin('Proyecto subido a la nube.')})}
+      return fin('No se cambió nada.');
+    }
+    if(s==='sinacceso'){N.desvincular(id);return fin('Ya no tiene acceso a esa copia; el proyecto quedó solo en este dispositivo.')}
+    fin('');
+  }).catch(falla);
+}
+function fin2(t){msg(t);pintar();refrescar()}
+function abrir(){msg('');pintar();if(!dlg.open)dlg.showModal();var conSesion=false;try{conSesion=localStorage.getItem(FLAG)==='1'}catch(e){}if(conSesion||U){conectar();if(U)refrescar()}}
 $('#pbtn').onclick=abrir;$('#pcls').onclick=function(){dlg.close()};
 $('#pnew').onclick=function(){
   var n=prompt('Nombre del proyecto (por ejemplo: Incendio La Gloria)','');if(n===null)return;
@@ -220,6 +469,12 @@ $('#plist').onclick=function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;
   var id=b.closest('.pi').dataset.id,a=b.dataset.a,p=T.lista().filter(function(x){return x.id===id})[0];if(!p)return;
   if(a==='open'){T.abrir(id);dlg.close();pintar();return}
+  if(a==='up'){b.disabled=true;msg('Subiendo…');N.subir(id).then(function(){delete EST[id];fin2('Proyecto subido a la nube.')}).catch(function(x){b.disabled=false;msg(x.message)});return}
+  if(a==='sync'){sincronizar(id,b);return}
+  if(a==='unc'){
+    if(!confirm('¿Quitar «'+p.nom+'» de la nube?\n\nSi usted es el dueño se BORRA la copia en la nube (y para quienes la compartan). El proyecto sigue en este dispositivo.'))return;
+    b.disabled=true;msg('Quitando de la nube…');N.quitarDeNube(id).then(function(){delete EST[id];fin2('Proyecto quitado de la nube.')}).catch(function(x){b.disabled=false;msg(x.message)});return;
+  }
   if(a==='ren'){var n=prompt('Nuevo nombre',p.nom);if(n&&n.trim()){T.renombrar(id,n);pintar()}return}
   if(a==='dup'){b.disabled=true;msg('Duplicando…');T.duplicar(id).then(function(){pintar();msg('Proyecto duplicado.')}).catch(function(){b.disabled=false;msg('No se pudo duplicar.')});return}
   if(a==='del'){
