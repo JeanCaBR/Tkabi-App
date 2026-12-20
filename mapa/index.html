@@ -870,7 +870,7 @@ button{font-family:inherit}
 .of label{display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0;font-size:15px}.of select{font:inherit;min-height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin-left:6px}.of input[type=checkbox]{width:20px;height:20px}
 .of button{min-height:44px;font:700 14px system-ui;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer;padding:0 10px}
 .of .bar2{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}.of .bar2 i{display:block;height:100%;width:0;background:var(--pri)}
-.fmr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fmr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .fmr button{min-height:44px;font:700 14px system-ui;border-radius:10px;border:2px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .row2 button{min-height:46px;font:700 15px system-ui;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer}
@@ -1957,7 +1957,7 @@ function abrirSheet(){
   h+='<h3>Leyenda</h3>'+(lg?'<p>'+lg+'</p>':'<p class="m">Aparece al dibujar líneas y colocar símbolos.</p>');
   h+=capasHTML();
   h+=offHTML();
-  h+='<h3>Descargar</h3><div class="fmr"><button type="button" data-f="kml">KML</button><button type="button" data-f="kmz">KMZ</button><button type="button" data-f="shp">Shapefile</button><button type="button" data-f="json">GeoJSON</button><button type="button" data-f="gpx">GPX</button></div>';
+  h+='<h3>Descargar</h3><div class="fmr"><button type="button" data-f="kml">KML</button><button type="button" data-f="kmz">KMZ</button><button type="button" data-f="gpkg">GeoPackage</button><button type="button" data-f="shp">Shapefile (áreas)</button><button type="button" data-f="json">GeoJSON</button><button type="button" data-f="gpx">GPX</button></div>';
   h+='<div class="row2"><button type="button" id="sc" class="dng">Borrar todo</button><button type="button" id="sx">Cerrar</button></div>';
   $('#pn').innerHTML=h;$('#sheet').hidden=false;offInit();
 }
@@ -2005,7 +2005,7 @@ $('#sheet').onclick=e=>{
   if(b.dataset.cd){const c=CAPAS.find(x=>x.id===b.dataset.cd);if(c&&confirm('¿Quitar la capa "'+c.nom+'" de este dispositivo?')){quitarCapa(c.id);CAPAS.splice(CAPAS.indexOf(c),1);cdel(c.id).catch(()=>0);abrirSheet()}return}
   const k=b.dataset.f;if(!k)return;
   if(!M.areas.length&&!M.lines.length&&!M.marks.length&&!M.tracks.length&&!M.grid){alert('Todavía no hay nada dibujado para descargar.');return}
-  if(k==='shp'&&!M.areas.length){alert('El Shapefile guarda solo las áreas del incendio. Dibuje al menos un área.');return}
+  if(k==='shp'&&!M.areas.length){alert('El Shapefile guarda solo las áreas (use GeoPackage para guardar también puntos y tracks). Dibuje al menos un área.');return}
   EXP[k]();$('#sheet').hidden=true;
 };
 
@@ -2087,6 +2087,73 @@ function gpx(){
   M.tracks.forEach(t=>{if(t.pts.length>1)s+='<trk><name>'+x(t.nom||'Track')+'</name>'+tsegs(t.pts,p=>p).map(sg=>'<trkseg>'+sg.map(p=>'<trkpt lat="'+p[0]+'" lon="'+p[1]+'"><time>'+new Date(p[2]).toISOString()+'</time></trkpt>').join('')+'</trkseg>').join('')+'</trk>'});
   return s+'</gpx>';
 }
+
+/* ---- GeoPackage (OGC): puntos, líneas, tracks, áreas y sectores en una sola capa-archivo ---- */
+let SQLP=null;
+function cargarSQL(){
+  if(SQLP)return SQLP;
+  SQLP=new Promise((ok,no)=>{
+    const fallo=()=>{SQLP=null;no(new Error('No se pudo cargar el módulo GeoPackage. Abra la app con internet una vez para guardarlo.'))};
+    if(window.initSqlJs){window.initSqlJs({locateFile:f=>'../'+f}).then(ok,fallo);return}
+    const s=document.createElement('script');s.src='../sql-wasm.js';
+    s.onload=()=>window.initSqlJs({locateFile:f=>'../'+f}).then(ok,fallo);s.onerror=fallo;document.head.appendChild(s);
+  });
+  return SQLP;
+}
+function wkb(t,c){
+  const b=[];const u8=(v)=>b.push(v);
+  const dv=new DataView(new ArrayBuffer(8));
+  const u32=v=>{dv.setUint32(0,v,true);for(let i=0;i<4;i++)b.push(dv.getUint8(i))};
+  const f64=v=>{dv.setFloat64(0,v,true);for(let i=0;i<8;i++)b.push(dv.getUint8(i))};
+  const pt=q=>{f64(q[0]);f64(q[1])};
+  const ls=l=>{u32(l.length);l.forEach(pt)};
+  u8(1);u32(t);
+  if(t===1)pt(c);else if(t===2)ls(c);else if(t===3){u32(c.length);c.forEach(ls)}
+  else if(t===5){u32(c.length);c.forEach(l=>{u8(1);u32(2);ls(l)})}
+  return b;
+}
+function gblob(t,c,pts){
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
+  const h=new DataView(new ArrayBuffer(8+32));h.setUint8(0,0x47);h.setUint8(1,0x50);h.setUint8(2,0);h.setUint8(3,3);h.setInt32(4,4326,true);
+  [x0,x1,y0,y1].forEach((v,i)=>h.setFloat64(8+8*i,v,true));
+  const w=wkb(t,c),o=new Uint8Array(40+w.length);o.set(new Uint8Array(h.buffer),0);o.set(w,40);
+  return{blob:o,env:[x0,y0,x1,y1]};
+}
+async function gpkg(m){
+  m=m||M;const SQL=await cargarSQL(),db=new SQL.Database();
+  db.run("PRAGMA application_id=1196444487;PRAGMA user_version=10300;");
+  db.run("CREATE TABLE gpkg_spatial_ref_sys(srs_name TEXT NOT NULL,srs_id INTEGER PRIMARY KEY,organization TEXT NOT NULL,organization_coordsys_id INTEGER NOT NULL,definition TEXT NOT NULL,description TEXT)");
+  db.run("CREATE TABLE gpkg_contents(table_name TEXT NOT NULL PRIMARY KEY,data_type TEXT NOT NULL,identifier TEXT UNIQUE,description TEXT DEFAULT '',last_change DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),min_x DOUBLE,min_y DOUBLE,max_x DOUBLE,max_y DOUBLE,srs_id INTEGER,CONSTRAINT fk_gc_r_srs_id FOREIGN KEY(srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id))");
+  db.run("CREATE TABLE gpkg_geometry_columns(table_name TEXT NOT NULL,column_name TEXT NOT NULL,geometry_type_name TEXT NOT NULL,srs_id INTEGER NOT NULL,z TINYINT NOT NULL,m TINYINT NOT NULL,CONSTRAINT pk_geom_cols PRIMARY KEY(table_name,column_name),CONSTRAINT uk_gc_table_name UNIQUE(table_name),CONSTRAINT fk_gc_tn FOREIGN KEY(table_name) REFERENCES gpkg_contents(table_name),CONSTRAINT fk_gc_srs FOREIGN KEY(srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id))");
+  const ins=db.prepare("INSERT INTO gpkg_spatial_ref_sys VALUES(?,?,?,?,?,?)");
+  ins.run(['Undefined Cartesian SRS',-1,'NONE',-1,'undefined','undefined Cartesian coordinate reference system']);
+  ins.run(['Undefined geographic SRS',0,'NONE',0,'undefined','undefined geographic coordinate reference system']);
+  ins.run(['WGS 84 geodetic',4326,'EPSG',4326,'GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4326"]]','longitude/latitude coordinates in decimal degrees on the WGS 84 spheroid']);
+  ins.free();
+  const capa=(tabla,ident,tipoG,tn,cols,filas)=>{
+    if(!filas.length)return;
+    db.run('CREATE TABLE "'+tabla+'"(fid INTEGER PRIMARY KEY AUTOINCREMENT,geom '+tipoG+','+cols.map(c=>c[0]+' '+c[1]).join(',')+')');
+    const st=db.prepare('INSERT INTO "'+tabla+'"(geom,'+cols.map(c=>c[0]).join(',')+') VALUES(?'+',?'.repeat(cols.length)+')');
+    let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;
+    filas.forEach(r=>{const g=gblob(tn,r.c,r.p);X0=Math.min(X0,g.env[0]);Y0=Math.min(Y0,g.env[1]);X1=Math.max(X1,g.env[2]);Y1=Math.max(Y1,g.env[3]);st.run([g.blob].concat(r.v))});
+    st.free();
+    db.run("INSERT INTO gpkg_contents(table_name,data_type,identifier,description,min_x,min_y,max_x,max_y,srs_id) VALUES(?,?,?,?,?,?,?,?,4326)",[tabla,'features',tabla,ident,X0,Y0,X1,Y1]);
+    db.run("INSERT INTO gpkg_geometry_columns VALUES(?,?,?,4326,0,0)",[tabla,'geom',tipoG]);
+  };
+  const ll=q=>[q[1],q[0]],r2=v=>Math.round(v*100)/100;
+  const cn={};
+  capa('areas','Áreas dibujadas','POLYGON',3,[['nombre','TEXT'],['tipo','TEXT'],['hora','TEXT'],['hectareas','REAL'],['perimetro_km','REAL']],
+    (m.areas||[]).map(a=>{const k=atipo(a);cn[k]=(cn[k]||0)+1;const rg=ring(a.pts,false).map(ll);return{c:[rg],p:rg,v:[AT[k][0]+' '+cn[k],AT[k][0],a.hora||'',r2(ha(a.pts)),r2(km(a.pts))]}}));
+  capa('lineas','Líneas (control, defensa, calles…)','LINESTRING',2,[['nombre','TEXT'],['longitud_m','REAL']],
+    (m.lines||[]).filter(l=>LT[l.t]).map(l=>{const c=l.pts.map(ll);return{c,p:c,v:[LT[l.t][0],r2(tdist(l.pts))]}}));
+  capa('puntos','Símbolos, puntos GPS y notas','POINT',1,[['nombre','TEXT'],['simbolo','TEXT'],['descripcion','TEXT'],['con_foto','INTEGER']],
+    (m.marks||[]).filter(k=>SY[k.k]).map(k=>({c:[k.lng,k.lat],p:[[k.lng,k.lat]],v:[k.txt||SY[k.k][0],SY[k.k][0],k.des||'',k.foto?1:0]})));
+  capa('tracks','Tracks recorridos','MULTILINESTRING',5,[['nombre','TEXT'],['distancia_m','REAL'],['duracion_s','INTEGER'],['inicio','TEXT']],
+    (m.tracks||[]).filter(t=>t.pts&&t.pts.length>1).map(t=>{const sg=tsegs(t.pts).filter(s=>s.length>1).map(s=>s.map(ll));return{c:sg,p:[].concat(...sg),v:[t.nom||'Track',r2(tdist(t.pts)),Math.round(tdur(t)/1000),t.t0?new Date(t.t0).toISOString():'']}}).filter(r=>r.c.length));
+  capa('sectores','Sectores de la grilla','POLYGON',3,[['sector','INTEGER']],
+    m.grid?gridCells(m.grid).map(c=>{const rg=ring(c.ring,false).map(ll);return{c:[rg],p:rg,v:[c.n]}}):[]);
+  const out=db.export();db.close();return out;
+}
 /*FIN*/
 function bajar(n,d,tp){
   const u=URL.createObjectURL(new Blob([d],{type:tp})),a=document.createElement('a');
@@ -2101,6 +2168,7 @@ const EXP={
   },
   gpx:()=>bajar('incendio.gpx',enc.encode(gpx()),'application/gpx+xml'),
   shp:()=>bajar('incendio-shapefile.zip',shp(),'application/zip'),
+  gpkg:async()=>{try{bajar('incendio.gpkg',await gpkg(M),'application/geopackage+sqlite3')}catch(e){alert(e.message)}},
   json:()=>bajar('incendio.geojson',enc.encode(JSON.stringify(gj(),null,1)),'application/geo+json')
 };
 pintar();

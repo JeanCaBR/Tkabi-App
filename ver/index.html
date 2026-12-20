@@ -842,6 +842,10 @@ button{font-family:inherit}
 #sheet{position:absolute;inset:0;background:#0007;z-index:2000;display:flex;align-items:flex-end}#sheet[hidden]{display:none}
 .pn{background:var(--card);width:100%;max-height:78%;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 .pn h3{margin:12px 0 6px;font-size:16px}.pn h3:first-child{margin-top:0}.pn p{margin:4px 0;font-size:15px}.m{color:var(--mut)}
+.of label{display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0;font-size:15px}.of select{font:inherit;min-height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin-left:6px}.of input[type=checkbox]{width:20px;height:20px}
+.of button{min-height:44px;font:700 14px system-ui;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer;padding:0 10px}.of button:disabled{opacity:.5}
+.of .bar2{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}.of .bar2 i{display:block;height:100%;width:0;background:var(--pri)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .lg{display:inline-flex;align-items:center;gap:5px;margin:0 12px 4px 0;font-size:13px}.lg i{width:18px;height:5px;border-radius:3px;border:1px solid #0006}
 #hint{position:absolute;top:54px;left:50%;transform:translateX(-50%);max-width:78%;background:#000c;color:#fff;border-radius:99px;padding:6px 14px;font-size:13px;text-align:center;z-index:1001;pointer-events:none}
 #hint[hidden]{display:none}
@@ -1360,14 +1364,16 @@ function leyenda(){
 }
 $('#bley').onclick=()=>{
   const n=M?(M.areas||[]).filter(a=>atipo(a)==='quemada').reduce((s,a)=>s+(a.pts&&a.pts.length?ha(a.pts):0),0):0;
-  $('#pn').innerHTML='<h3>'+esc($('#tn').textContent)+'</h3><p class="m">'+esc($('#ts').textContent)+'</p>'+(n?'<p>Área quemada: <b>'+fm(n,1)+' ha</b></p>':'')+'<h3>Leyenda</h3><div>'+(leyenda()||'<p class="m">Todavía no hay elementos en el mapa.</p>')+'</div><h3>Lo mío</h3><p class="m">'+((N.length||MIO.areas.length||MIO.tracks.length)?N.length+' nota(s), '+MIO.areas.length+' área(s) y '+MIO.tracks.filter(t=>!t.rec).length+' track(s) en este dispositivo. Solo usted los ve.':'Con Nota, Área y Track puede anotar y dibujar cosas solo para usted.')+'</p><h3>Descargar y compartir</h3><select id="xq" aria-label="Qué incluir" style="width:100%;min-height:44px;font:15px system-ui;border-radius:10px;padding:0 8px;margin-bottom:8px"><option value="todo">Mapa compartido + lo mío</option><option value="mapa">Solo el mapa compartido</option><option value="mio">Solo lo mío</option></select><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn" data-x="kml">KML (Google Earth)</button><button type="button" class="btn" data-x="gpx">GPX (GPS)</button><button type="button" class="btn" data-x="json">GeoJSON</button><button type="button" class="btn" data-x="shp">Shapefile (áreas)</button></div><button type="button" class="btn main" data-x="comp" style="width:100%;margin-top:8px">Compartir lo que yo tomé</button><div style="margin-top:12px"><button type="button" class="btn" id="shc" style="width:100%">Cerrar</button></div>';
-  $('#sheet').hidden=false;
+  $('#pn').innerHTML='<h3>'+esc($('#tn').textContent)+'</h3><p class="m">'+esc($('#ts').textContent)+'</p>'+(n?'<p>Área quemada: <b>'+fm(n,1)+' ha</b></p>':'')+'<h3>Leyenda</h3><div>'+(leyenda()||'<p class="m">Todavía no hay elementos en el mapa.</p>')+'</div><h3>Lo mío</h3><p class="m">'+((N.length||MIO.areas.length||MIO.tracks.length)?N.length+' nota(s), '+MIO.areas.length+' área(s) y '+MIO.tracks.filter(t=>!t.rec).length+' track(s) en este dispositivo. Solo usted los ve.':'Con Nota, Área y Track puede anotar y dibujar cosas solo para usted.')+'</p><h3>Descargar y compartir</h3><select id="xq" aria-label="Qué incluir" style="width:100%;min-height:44px;font:15px system-ui;border-radius:10px;padding:0 8px;margin-bottom:8px"><option value="todo">Mapa compartido + lo mío</option><option value="mapa">Solo el mapa compartido</option><option value="mio">Solo lo mío</option></select><button type="button" class="btn main" data-x="gpkg" style="width:100%;margin-bottom:8px">GeoPackage (todo: áreas, puntos, tracks)</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn" data-x="kml">KML (Google Earth)</button><button type="button" class="btn" data-x="gpx">GPX (GPS)</button><button type="button" class="btn" data-x="json">GeoJSON</button><button type="button" class="btn" data-x="shp">Shapefile (áreas)</button></div><h3>Compartir lo que yo tomé</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn" data-x="comp">Compartir KML</button><button type="button" class="btn" data-x="compg">Compartir GeoPackage</button></div><div style="margin-top:6px">'+offHTML()+'</div><div style="margin-top:12px"><button type="button" class="btn" id="shc" style="width:100%">Cerrar</button></div>';
+  $('#sheet').hidden=false;offInit();
 };
-$('#sheet').onclick=e=>{
+$('#sheet').onclick=async e=>{
   if(e.target.id==='sheet'||e.target.id==='shc'){$('#sheet').hidden=true;return}
   const b=e.target.closest('button[data-x]');if(!b)return;
-  if(b.dataset.x==='comp'){compartirMio();return}
-  const a=armar(b.dataset.x,$('#xq').value);if(a.vacio){alert(a.vacio);return}
+  if(b.dataset.x==='comp'){compartirMio('kml');return}
+  if(b.dataset.x==='compg'){compartirMio('gpkg');return}
+  let a;try{a=await armar(b.dataset.x,$('#xq').value)}catch(er){alert(er.message);return}
+  if(a.vacio){alert(a.vacio);return}
   bajarArch(a);toast('Descargado: '+a.nom,3500);
 };
 /* ---------- descargar y compartir ---------- */
@@ -1452,6 +1458,103 @@ function gpx(){
   return s+'</gpx>';
 }
 
+/* ---- GeoPackage (OGC): puntos, líneas, tracks, áreas y sectores en una sola capa-archivo ---- */
+let SQLP=null;
+function cargarSQL(){
+  if(SQLP)return SQLP;
+  SQLP=new Promise((ok,no)=>{
+    const fallo=()=>{SQLP=null;no(new Error('No se pudo cargar el módulo GeoPackage. Abra la app con internet una vez para guardarlo.'))};
+    if(window.initSqlJs){window.initSqlJs({locateFile:f=>'../'+f}).then(ok,fallo);return}
+    const s=document.createElement('script');s.src='../sql-wasm.js';
+    s.onload=()=>window.initSqlJs({locateFile:f=>'../'+f}).then(ok,fallo);s.onerror=fallo;document.head.appendChild(s);
+  });
+  return SQLP;
+}
+function wkb(t,c){
+  const b=[];const u8=(v)=>b.push(v);
+  const dv=new DataView(new ArrayBuffer(8));
+  const u32=v=>{dv.setUint32(0,v,true);for(let i=0;i<4;i++)b.push(dv.getUint8(i))};
+  const f64=v=>{dv.setFloat64(0,v,true);for(let i=0;i<8;i++)b.push(dv.getUint8(i))};
+  const pt=q=>{f64(q[0]);f64(q[1])};
+  const ls=l=>{u32(l.length);l.forEach(pt)};
+  u8(1);u32(t);
+  if(t===1)pt(c);else if(t===2)ls(c);else if(t===3){u32(c.length);c.forEach(ls)}
+  else if(t===5){u32(c.length);c.forEach(l=>{u8(1);u32(2);ls(l)})}
+  return b;
+}
+function gblob(t,c,pts){
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
+  const h=new DataView(new ArrayBuffer(8+32));h.setUint8(0,0x47);h.setUint8(1,0x50);h.setUint8(2,0);h.setUint8(3,3);h.setInt32(4,4326,true);
+  [x0,x1,y0,y1].forEach((v,i)=>h.setFloat64(8+8*i,v,true));
+  const w=wkb(t,c),o=new Uint8Array(40+w.length);o.set(new Uint8Array(h.buffer),0);o.set(w,40);
+  return{blob:o,env:[x0,y0,x1,y1]};
+}
+async function gpkg(m){
+  m=m||M;const SQL=await cargarSQL(),db=new SQL.Database();
+  db.run("PRAGMA application_id=1196444487;PRAGMA user_version=10300;");
+  db.run("CREATE TABLE gpkg_spatial_ref_sys(srs_name TEXT NOT NULL,srs_id INTEGER PRIMARY KEY,organization TEXT NOT NULL,organization_coordsys_id INTEGER NOT NULL,definition TEXT NOT NULL,description TEXT)");
+  db.run("CREATE TABLE gpkg_contents(table_name TEXT NOT NULL PRIMARY KEY,data_type TEXT NOT NULL,identifier TEXT UNIQUE,description TEXT DEFAULT '',last_change DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),min_x DOUBLE,min_y DOUBLE,max_x DOUBLE,max_y DOUBLE,srs_id INTEGER,CONSTRAINT fk_gc_r_srs_id FOREIGN KEY(srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id))");
+  db.run("CREATE TABLE gpkg_geometry_columns(table_name TEXT NOT NULL,column_name TEXT NOT NULL,geometry_type_name TEXT NOT NULL,srs_id INTEGER NOT NULL,z TINYINT NOT NULL,m TINYINT NOT NULL,CONSTRAINT pk_geom_cols PRIMARY KEY(table_name,column_name),CONSTRAINT uk_gc_table_name UNIQUE(table_name),CONSTRAINT fk_gc_tn FOREIGN KEY(table_name) REFERENCES gpkg_contents(table_name),CONSTRAINT fk_gc_srs FOREIGN KEY(srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id))");
+  const ins=db.prepare("INSERT INTO gpkg_spatial_ref_sys VALUES(?,?,?,?,?,?)");
+  ins.run(['Undefined Cartesian SRS',-1,'NONE',-1,'undefined','undefined Cartesian coordinate reference system']);
+  ins.run(['Undefined geographic SRS',0,'NONE',0,'undefined','undefined geographic coordinate reference system']);
+  ins.run(['WGS 84 geodetic',4326,'EPSG',4326,'GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4326"]]','longitude/latitude coordinates in decimal degrees on the WGS 84 spheroid']);
+  ins.free();
+  const capa=(tabla,ident,tipoG,tn,cols,filas)=>{
+    if(!filas.length)return;
+    db.run('CREATE TABLE "'+tabla+'"(fid INTEGER PRIMARY KEY AUTOINCREMENT,geom '+tipoG+','+cols.map(c=>c[0]+' '+c[1]).join(',')+')');
+    const st=db.prepare('INSERT INTO "'+tabla+'"(geom,'+cols.map(c=>c[0]).join(',')+') VALUES(?'+',?'.repeat(cols.length)+')');
+    let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;
+    filas.forEach(r=>{const g=gblob(tn,r.c,r.p);X0=Math.min(X0,g.env[0]);Y0=Math.min(Y0,g.env[1]);X1=Math.max(X1,g.env[2]);Y1=Math.max(Y1,g.env[3]);st.run([g.blob].concat(r.v))});
+    st.free();
+    db.run("INSERT INTO gpkg_contents(table_name,data_type,identifier,description,min_x,min_y,max_x,max_y,srs_id) VALUES(?,?,?,?,?,?,?,?,4326)",[tabla,'features',tabla,ident,X0,Y0,X1,Y1]);
+    db.run("INSERT INTO gpkg_geometry_columns VALUES(?,?,?,4326,0,0)",[tabla,'geom',tipoG]);
+  };
+  const ll=q=>[q[1],q[0]],r2=v=>Math.round(v*100)/100;
+  const cn={};
+  capa('areas','Áreas dibujadas','POLYGON',3,[['nombre','TEXT'],['tipo','TEXT'],['hora','TEXT'],['hectareas','REAL'],['perimetro_km','REAL']],
+    (m.areas||[]).map(a=>{const k=atipo(a);cn[k]=(cn[k]||0)+1;const rg=ring(a.pts,false).map(ll);return{c:[rg],p:rg,v:[AT[k][0]+' '+cn[k],AT[k][0],a.hora||'',r2(ha(a.pts)),r2(km(a.pts))]}}));
+  capa('lineas','Líneas (control, defensa, calles…)','LINESTRING',2,[['nombre','TEXT'],['longitud_m','REAL']],
+    (m.lines||[]).filter(l=>LT[l.t]).map(l=>{const c=l.pts.map(ll);return{c,p:c,v:[LT[l.t][0],r2(tdist(l.pts))]}}));
+  capa('puntos','Símbolos, puntos GPS y notas','POINT',1,[['nombre','TEXT'],['simbolo','TEXT'],['descripcion','TEXT'],['con_foto','INTEGER']],
+    (m.marks||[]).filter(k=>SY[k.k]).map(k=>({c:[k.lng,k.lat],p:[[k.lng,k.lat]],v:[k.txt||SY[k.k][0],SY[k.k][0],k.des||'',k.foto?1:0]})));
+  capa('tracks','Tracks recorridos','MULTILINESTRING',5,[['nombre','TEXT'],['distancia_m','REAL'],['duracion_s','INTEGER'],['inicio','TEXT']],
+    (m.tracks||[]).filter(t=>t.pts&&t.pts.length>1).map(t=>{const sg=tsegs(t.pts).filter(s=>s.length>1).map(s=>s.map(ll));return{c:sg,p:[].concat(...sg),v:[t.nom||'Track',r2(tdist(t.pts)),Math.round(tdur(t)/1000),t.t0?new Date(t.t0).toISOString():'']}}).filter(r=>r.c.length));
+  capa('sectores','Sectores de la grilla','POLYGON',3,[['sector','INTEGER']],
+    m.grid?gridCells(m.grid).map(c=>{const rg=ring(c.ring,false).map(ll);return{c:[rg],p:rg,v:[c.n]}}):[]);
+  const out=db.export();db.close();return out;
+}
+
+const TILEC='tkabi-tiles',OCAP=2500,OKB=25;
+const tx=(lng,z)=>Math.floor((lng+180)/360*2**z);
+const ty=(lat,z)=>{const q=Math.sin(lat*Math.PI/180);return Math.floor((0.5-Math.log((1+q)/(1-q))/(4*Math.PI))*2**z)};
+function offRange(){const mz=+$('#oz').value,z0=Math.min(mz,Math.max(8,Math.floor(map.getZoom())-2));return[z0,mz]}
+function offBox(z){const b=map.getBounds(),n=2**z;return{x0:Math.max(0,tx(b.getWest(),z)),x1:Math.min(n-1,tx(b.getEast(),z)),y0:Math.max(0,ty(b.getNorth(),z)),y1:Math.min(n-1,ty(b.getSouth(),z))}}
+function offCapas(){return[$('#oc1').checked&&'mapa',$('#oc2').checked&&'sat'].filter(Boolean)}
+function offCount(){const[z0,z1]=offRange();let n=0;for(let z=z0;z<=z1;z++){const q=offBox(z);n+=Math.max(0,q.x1-q.x0+1)*Math.max(0,q.y1-q.y0+1)}return n*offCapas().length}
+function offUrls(){const[z0,z1]=offRange(),o=[];for(let z=z0;z<=z1;z++){const q=offBox(z);for(let x=q.x0;x<=q.x1;x++)for(let y=q.y0;y<=q.y1;y++)offCapas().forEach(c=>o.push(MCAP[c].replace('{z}',z).replace('{x}',x).replace('{y}',y)))}return o}
+function offHTML(){
+  if(!('caches' in window))return '<h3>Mapa sin internet</h3><p class="m">Esta función está disponible cuando la app se abre desde su dirección en internet (https) o instalada en el dispositivo.</p>';
+  return '<div class="of"><h3>Mapa sin internet</h3><p class="m">Guarde en el dispositivo el fondo de la zona que ve ahora en pantalla. Hágalo con buena señal, antes de salir al campo.</p><label><input type="checkbox" id="oc1" checked>Mapa</label><label><input type="checkbox" id="oc2">Satélite</label><br><label>Detalle máximo<select id="oz"><option value="15">Regional</option><option value="16" selected>Bueno</option><option value="17">Alto</option><option value="18">Máximo</option></select></label><p id="oest" class="m"></p><div class="bar2" id="obar" hidden><i></i></div><p id="oprog" class="m"></p><div class="row2"><button type="button" id="ofd">Descargar esta zona</button><button type="button" id="ofb">Borrar guardados</button></div><p class="m" id="osav"></p></div>';
+}
+async function offSaved(){try{const c=await caches.open(TILEC),k=await c.keys();$('#osav').textContent=k.length?'Guardados en este dispositivo: '+k.length+' teselas (≈ '+Math.round(k.length*OKB/1024)+' MB).':'Todavía no hay mapas guardados.'}catch(e){}}
+function offEst(){const n=offCount(),e=$('#oest');if(!e)return;const ok=n>0&&n<=OCAP;e.textContent=!offCapas().length?'Marque Mapa o Satélite.':n>OCAP?'Zona demasiado grande ('+n+' teselas, máximo '+OCAP+'). Acerque el mapa o baje el detalle.':'Se guardarán '+n+' teselas (≈ '+Math.max(1,Math.round(n*OKB/1024))+' MB).';$('#ofd').disabled=!ok}
+function offInit(){
+  if(!$('#ofd'))return;
+  ['oc1','oc2','oz'].forEach(i=>$('#'+i).onchange=offEst);offEst();offSaved();
+  $('#ofb').onclick=async()=>{if(confirm('¿Borrar los mapas guardados en este dispositivo?')){await caches.delete(TILEC);offSaved();$('#oprog').textContent='Mapas guardados borrados.'}};
+  $('#ofd').onclick=async()=>{
+    const urls=offUrls();if(!urls.length||urls.length>OCAP)return;
+    const b=$('#ofd');b.disabled=true;$('#obar').hidden=false;
+    const c=await caches.open(TILEC);let i=0,ok=0,fail=0;
+    const upd=()=>{$('#obar').firstChild.style.width=Math.round((ok+fail)/urls.length*100)+'%';$('#oprog').textContent='Guardando '+(ok+fail)+' de '+urls.length+(fail?' · '+fail+' fallaron':'')+'…'};
+    const w=async()=>{while(i<urls.length){const u=urls[i++];try{if(!(await c.match(u))){const r=await fetch(u,{mode:'no-cors'});await c.put(u,r)}ok++}catch(e){fail++}upd()}};
+    await Promise.all([w(),w(),w(),w(),w(),w()]);
+    $('#oprog').textContent=fail?'Terminó con '+fail+' teselas que no se pudieron guardar. Revise la señal y repita.':'Listo: la zona quedó guardada para usar sin internet.';
+    b.disabled=false;offSaved();
+  };
+}
+
 function modelo(q){
   const b=M||{areas:[],lines:[],marks:[],tracks:[],grid:null},mio=q!=='mapa',comp=q!=='mio';
   return{
@@ -1469,17 +1572,21 @@ const FMT={
   json:()=>[enc.encode(JSON.stringify(gj(),null,1)),'application/geo+json','geojson'],
   shp:()=>[shp(),'application/zip','zip']
 };
-function armar(f,q){
+const GPK='application/geopackage+sqlite3';
+async function armar(f,q){
   const o=M,m=modelo(q);
   if(!m.areas.length&&!m.lines.length&&!m.marks.length&&!m.tracks.length&&!m.grid)return{vacio:'Todavía no hay nada que descargar con esa opción.'};
-  if(f==='shp'&&!m.areas.length)return{vacio:'El Shapefile guarda solo las áreas. Todavía no hay áreas con esa opción.'};
-  M=m;try{const r=FMT[f]();const base=nombreArch()+(q==='mio'?'-mis-datos':'');return{blob:new Blob([r[0]],{type:r[1]}),nom:base+(f==='shp'?'-shapefile':'')+'.'+r[2]}}finally{M=o}
+  if(f==='shp'&&!m.areas.length)return{vacio:'El Shapefile guarda solo las áreas (use GeoPackage para incluir también puntos, notas y tracks). Todavía no hay áreas con esa opción.'};
+  const base=nombreArch()+(q==='mio'?'-mis-datos':'');
+  if(f==='gpkg')return{blob:new Blob([await gpkg(m)],{type:GPK}),nom:base+'.gpkg'};
+  M=m;try{const r=FMT[f]();return{blob:new Blob([r[0]],{type:r[1]}),nom:base+(f==='shp'?'-shapefile':'')+'.'+r[2]}}finally{M=o}
 }
 function bajarArch(a){const u=URL.createObjectURL(a.blob),l=document.createElement('a');l.href=u;l.download=a.nom;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
-async function compartirMio(){
-  const a=armar('kml','mio');if(a.vacio){alert('Todavía no ha dibujado, grabado ni anotado nada para compartir.');return}
-  const f=new File([a.blob],a.nom,{type:'application/vnd.google-earth.kml+xml'});
-  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Datos de observación · '+$('#tn').textContent,text:'Mis datos tomados en campo (áreas, tracks y notas). Se abre en Google Earth o se carga como capa en Tkabi App.'});return}}catch(e){if(e&&e.name==='AbortError')return}
+async function compartirMio(f0){
+  let a;try{a=await armar(f0,'mio')}catch(e){alert(e.message);return}
+  if(a.vacio){alert('Todavía no ha dibujado, grabado ni anotado nada para compartir.');return}
+  const f=new File([a.blob],a.nom,{type:f0==='gpkg'?GPK:'application/vnd.google-earth.kml+xml'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Datos de observación · '+$('#tn').textContent,text:'Mis datos tomados en campo (áreas, tracks y notas). Se abre en Google Earth, QGIS o se carga como capa en Tkabi App.'});return}}catch(e){if(e&&e.name==='AbortError')return}
   bajarArch(a);toast('Su navegador no puede compartir archivos: se descargó el archivo para que lo envíe.',4500);
 }
 /* ---------- datos del incendio ---------- */
