@@ -599,7 +599,7 @@ const TKG=(()=>{
     const b=map.getBounds(),a=[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()],[b.getNorth(),b.getWest()],[b.getSouth(),b.getEast()]].map(p=>TKC.fwd(p[0],p[1]));
     const E1=Math.min(...a.map(p=>p[0])),E2=Math.max(...a.map(p=>p[0])),N1=Math.min(...a.map(p=>p[1])),N2=Math.max(...a.map(p=>p[1]));
     const e0=Math.floor(E1/paso)*paso,n0=Math.floor(N1/paso)*paso;
-    const c=Object.assign({op:.1,c:COLS[0],v:true,lt:'s',nl:'o'},prev||{});
+    const c=Object.assign({op:.1,lo:.65,c:COLS[0],v:true,lt:'s',nl:'o'},prev||{});
     return Object.assign(c,{paso,e0,n0,nc:Math.min(60,Math.max(2,Math.ceil((E2-e0)/paso))),nf:Math.min(60,Math.max(2,Math.ceil((N2-n0)/paso)))});
   }
   const sugerir=map=>{const b=map.getBounds(),w=map.distance([b.getCenter().lat,b.getWest()],[b.getCenter().lat,b.getEast()])/6;return PASOS.find(p=>p>=w)||PASOS[PASOS.length-1]};
@@ -630,14 +630,16 @@ const TKG=(()=>{
     for(let i=0;i<=C.nc;i++)ln(seg(C.e0+i*P,C.n0,C.e0+i*P,N1));
     for(let j=0;j<=C.nf;j++)ln(seg(C.e0,C.n0+j*P,E1,C.n0+j*P));
     const g=(x,y)=>{const q=o.ll(x,y);return TKC.fwd(q[0],q[1])};
-    const t=g(o.W/2,16),b=g(o.W/2,o.H-16),iz=g(16,o.H/2),de=g(o.W-16,o.H/2);
-    const a0=o.xy(...ll(C.e0,C.n0)),a1=o.xy(...ll(C.e0+P,C.n0)),px=Math.max(1,Math.hypot(a1[0]-a0[0],a1[1]-a0[1])),k=Math.max(1,Math.ceil(30/px));
+    const t=g(o.W/2,4),b=g(o.W/2,o.H-4),iz=g(4,o.H/2),de=g(o.W-4,o.H/2);
+    const a0=o.xy(...ll(C.e0,C.n0)),a1=o.xy(...ll(C.e0+P,C.n0)),px=Math.max(1,Math.hypot(a1[0]-a0[0],a1[1]-a0[1])),k=Math.max(1,Math.ceil(36/px));
+    s+='<g opacity="'+Math.max(.5,C.lo==null?1:C.lo)+'">';
     etPos(C,{top:t[1],bot:b[1],izq:iz[0],der:de[0]},k).forEach(e=>{
       const p=o.xy(...ll(e.E,e.N));if(p[0]<-2||p[0]>o.W+2||p[1]<-2||p[1]>o.H+2)return;
       const w=Math.max(20,e.t.length*8+12),h=20;
       const x=p[0]+(e.ax==='c'?-w/2:e.ax==='l'?-w-3:3),y=p[1]+(e.ay==='u'?-h-3:e.ay==='d'?3:-h/2);
       s+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w+'" height="'+h+'" rx="5" fill="#121a16" fill-opacity=".85" stroke="'+C.c+'" stroke-width="1.5"/><text x="'+(x+w/2).toFixed(1)+'" y="'+(y+h/2).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#fff">'+e.t+'</text>';
     });
+    s+='</g>';
     return s;
   }
   /* controlador de dibujo para un mapa Leaflet */
@@ -648,12 +650,12 @@ const TKG=(()=>{
       lb.clearLayers();if(!C||!C.v||oculta)return;
       const b=map.getBounds().pad(.02),sz=map.getSize(),ct=map.containerPointToLatLng([sz.x/2,sz.y/2]),P=C.paso;
       const g=(x,y)=>{const q=map.containerPointToLatLng([x,y]);return TKC.fwd(q.lat,q.lng)};
-      const t=g(sz.x/2,64),bo=g(sz.x/2,sz.y-76),iz=g(6,sz.y/2),de=g(sz.x-62,sz.y/2);
-      const p0=map.latLngToContainerPoint(ll(C.e0,C.n0)),p1=map.latLngToContainerPoint(ll(C.e0+P,C.n0)),px=Math.max(1,p0.distanceTo(p1)),k=Math.max(1,Math.ceil(30/px));
+      const t=g(sz.x/2,4),bo=g(sz.x/2,sz.y-4),iz=g(4,sz.y/2),de=g(sz.x-60,sz.y/2);
+      const p0=map.latLngToContainerPoint(ll(C.e0,C.n0)),p1=map.latLngToContainerPoint(ll(C.e0+P,C.n0)),px=Math.max(1,p0.distanceTo(p1)),k=Math.max(1,Math.ceil(36/px));
       const X={c:'-50%',l:'calc(-100% - 3px)',r:'3px'},Y={u:'calc(-100% - 3px)',d:'3px',m:'-50%'};
       etPos(C,{top:t[1],bot:bo[1],izq:iz[0],der:de[0]},k).forEach(e=>{
         const pt=ll(e.E,e.N);if(!b.contains(pt))return;
-        L.marker(pt,{icon:L.divIcon({className:'',iconSize:[0,0],html:'<span class="tkg-l" style="transform:translate('+X[e.ax]+','+Y[e.ay]+');border-color:'+C.c+'">'+e.t+'</span>'}),interactive:false,keyboard:false}).addTo(lb);
+        L.marker(pt,{icon:L.divIcon({className:'',iconSize:[0,0],html:'<span class="tkg-l" style="transform:translate('+X[e.ax]+','+Y[e.ay]+');border-color:'+C.c+';opacity:'+(C.lo==null?1:C.lo)+'">'+e.t+'</span>'}),interactive:false,keyboard:false}).addTo(lb);
       });
     }
     function lineas(){
@@ -671,7 +673,7 @@ const TKG=(()=>{
       get:()=>C
     };
   }
-  const css=`.tkg-l{position:absolute;white-space:nowrap;font:700 12px/1 system-ui,sans-serif;padding:3px 6px;border-radius:7px;background:rgba(18,26,22,.82);color:#fff;border:1.5px solid #fff;pointer-events:none}`;
+  const css=`.tkg-l{position:absolute;white-space:nowrap;font:700 11px/1 system-ui,sans-serif;padding:2px 5px;border-radius:6px;background:rgba(18,26,22,.82);color:#fff;border:1.5px solid #fff;pointer-events:none}`;
   let cssOk=false;const estilo=()=>{if(cssOk)return;cssOk=true;const s=document.createElement('style');s.textContent=css;document.head.appendChild(s)};
   /* interfaz de edición (solo en el Mapa) */
   function ui(o){
@@ -683,6 +685,7 @@ const TKG=(()=>{
 <label>Separación entre líneas</label><div class="qch" id="qps"></div>
 <div class="qrow"><label for="qo" style="flex:1">Otra separación (m)</label><input id="qo" type="number" inputmode="numeric" min="10" max="20000" step="10" placeholder="Ej. 300"></div>
 <div id="qdet"><label style="margin-top:12px">Transparencia de las líneas: <b id="qtv"></b></label><input id="qt" type="range" min="0" max="95" step="5">
+<label style="margin-top:12px">Transparencia de las etiquetas: <b id="qlv"></b></label><input id="ql" type="range" min="0" max="80" step="5">
 <label style="margin-top:12px">Color</label><div class="qcl" id="qcl"></div>
 <label style="margin-top:8px">Las líneas verticales se nombran con</label><div class="qch" id="qsw"><button type="button" data-v="0">Letras (A, B, C…)</button><button type="button" data-v="1">Números (1, 2, 3…)</button></div>
 <p class="ktp" style="margin:-4px 2px 8px">Las horizontales usan lo contrario.</p>
@@ -710,6 +713,7 @@ const TKG=(()=>{
       sh.querySelectorAll('#qps button').forEach(b=>b.classList.toggle('on',+b.dataset.p===(C?C.paso:pasoSel)));
       $('#qdet').hidden=!C;$('#qcr').hidden=!!C;$('#qaj').hidden=!C;$('#qv').hidden=!C;$('#qq').hidden=!C;
       if(C){
+        {const lo=Math.round((1-(C.lo==null?1:C.lo))*100);$('#ql').value=lo;$('#qlv').textContent=lo+' %'}
         $('#qt').value=Math.round((1-C.op)*100);$('#qtv').textContent=Math.round((1-C.op)*100)+' %';
         sh.querySelectorAll('#qcl button').forEach(b=>b.classList.toggle('on',b.dataset.c===C.c));
         sh.querySelectorAll('#qsw button').forEach(b=>b.classList.toggle('on',b.dataset.v===(C.sw?'1':'0')));
@@ -735,6 +739,7 @@ const TKG=(()=>{
     $('#qcr').onclick=()=>{const p=pasoSel,c=desdeVista(map,p,null);aplicar(c)};
     $('#qaj').onclick=()=>{const C=o.get();aplicar(desdeVista(map,C.paso,C));sh.hidden=true};
     $('#qt').oninput=()=>{const C=o.get();if(!C)return;aplicar(Object.assign({},C,{op:1-(+$('#qt').value)/100}))};
+    $('#ql').oninput=()=>{const C=o.get();if(!C)return;aplicar(Object.assign({},C,{lo:1-(+$('#ql').value)/100}))};
     $('#qcl').onclick=e=>{const b=e.target.closest('button');const C=o.get();if(b&&C)aplicar(Object.assign({},C,{c:b.dataset.c}))};
     $('#qsw').onclick=e=>{const b=e.target.closest('button'),C=o.get();if(b&&C)aplicar(Object.assign({},C,{sw:b.dataset.v==='1'}))};
     $('#qlt').onclick=e=>{const b=e.target.closest('button'),C=o.get();if(b&&C)aplicar(Object.assign({},C,{lt:b.dataset.v}))};
