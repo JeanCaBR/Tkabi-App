@@ -173,6 +173,7 @@ h1{font-size:26px;margin:0 0 6px}
 .card:focus-visible{box-shadow:0 0 0 3px var(--acc)}
 .card b{display:flex;align-items:center;gap:10px;font-size:20px}
 .card b i{background:var(--pri);color:var(--onpri);border-radius:8px;min-width:32px;height:32px;padding:0 6px;display:grid;place-items:center;font-style:normal;font-size:15px}
+.card#gshare b i{background:#f7bd0a;color:#3a2a00}.card#gshare:hover,.card#gshare:focus-visible{border-color:#f7bd0a}
 .card span{display:block;color:var(--mut);font-size:15px;margin-top:6px}
 .foot{color:var(--mut);font-size:14px;margin-top:22px}
 .brand{margin-bottom:20px}.bt{flex:1;min-width:0}
@@ -204,8 +205,8 @@ html.fx .wm{background:linear-gradient(90deg,var(--pri),#e8590c);-webkit-backgro
 html.fx .card,html.fx .grp,html.fx .pbar{background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(2px)}
 html.fx .pbar{border-left:6px solid #e8590c}
 html.fx .card{border-left:6px solid var(--pri)}
-html.fx #vis-guest .card:nth-of-type(2){border-left-color:#e8590c}html.fx #vis-guest .card:nth-of-type(2) b i{background:#e8590c;color:#fff}
-html.fx #vis-guest .card:nth-of-type(3){border-left-color:#f7bd0a}html.fx #vis-guest .card:nth-of-type(3) b i{background:#f7bd0a;color:#3a2a00}
+html.fx #vis-guest #gshare{border-left-color:#f7bd0a}
+html.fx #vis-guest #glogin{border-left-color:#e8590c}html.fx #vis-guest #glogin b i{background:#e8590c;color:#fff}
 html.fx #ginf{border-left:6px solid var(--pri)}
 html.fx a.grp.lnk{border-left:6px solid #e8590c}html.fx a.grp.lnk .gi{background:#e8590c;color:#fff}
 html.fx #hshare{border-left:6px solid #f7bd0a}html.fx #hshare .gi{background:#f7bd0a;color:#3a2a00}
@@ -225,9 +226,9 @@ html.fx .foot{position:relative}
 <div class="pbar" id="pbar"><div><span class="pl">Proyecto abierto</span><b id="pnom"></b></div><button type="button" id="pbtn">Mis proyectos</button></div>
 <section id="vis-guest">
 <h1>Bienvenido</h1>
-<p class="sub">Dibuje el mapa de un incendio o abra un mapa de observación que le compartieron. Con una cuenta además crea proyectos y usa todos los informes.</p>
-<a class="card" href="mapa/"><b><i>🗺</i>Mapa del incendio</b><span>Dibuje el contorno del incendio, líneas de control, símbolos y la grilla de sectores. Se guarda en este dispositivo.</span></a>
-<button type="button" class="card" id="gshare"><b><i>QR</i>Ver un mapa de observación</b><span>Escanee el código QR o pegue el enlace. Solo lectura, sin cuenta.</span></button>
+<p class="sub">Cree su propio mapa de un incendio o abra un mapa compartido. Con una cuenta además crea proyectos y usa todos los informes.</p>
+<a class="card" href="mapa/"><b><i>🗺</i>Crear mi Mapa</b><span>Dibuje el contorno del incendio, líneas de control, símbolos y la grilla de sectores. Se guarda en este dispositivo.</span></a>
+<button type="button" class="card" id="gshare"><b><i>QR</i>Mapas compartidos</b><span>Escanee el código QR o pegue el enlace de un mapa que le compartieron. Solo lectura, sin cuenta.</span></button>
 <button type="button" class="card" id="glogin"><b><i>☁</i>Iniciar sesión</b><span>Proyectos en la nube, informes SCI y PDF.</span></button>
 </section>
 <section id="vis-full">
