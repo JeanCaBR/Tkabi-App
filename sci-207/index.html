@@ -117,6 +117,25 @@ window.TKP={
     });
   }
 };
+/* tema: automático (sistema) | claro | oscuro. Las páginas definen su modo oscuro con @media(prefers-color-scheme:dark); aquí se activa o anula esa regla. */
+function temaActual(){var t=raw('tkabi-tema');return t==='claro'||t==='oscuro'?t:'auto'}
+function aplicarTema(){
+  var t=temaActual();
+  try{document.documentElement.style.colorScheme=t==='claro'?'light':t==='oscuro'?'dark':''}catch(e){}
+  for(var i=0;i<document.styleSheets.length;i++){
+    var rs;try{rs=document.styleSheets[i].cssRules}catch(e){continue}
+    if(!rs)continue;
+    for(var j=0;j<rs.length;j++){
+      var r=rs[j];if(r.type!==4)continue;
+      if(r.__o===undefined)r.__o=/prefers-color-scheme:\s*dark/.test(r.media.mediaText)?r.media.mediaText:null;
+      if(r.__o===null)continue;
+      r.media.mediaText=t==='auto'?r.__o:t==='claro'?'not all':'screen';
+    }
+  }
+}
+TKP.tema=function(t){if(t){if(t==='auto')rawDel('tkabi-tema');else rawSet('tkabi-tema',t);aplicarTema()}return temaActual()};
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',aplicarTema)}else aplicarTema();
+addEventListener('load',aplicarTema);
 /* indicador del proyecto abierto en cada herramienta */
 function pastilla(){
   if(location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')===''||document.getElementById('pbar'))return;

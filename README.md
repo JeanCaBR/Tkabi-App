@@ -55,7 +55,7 @@ El dueño de un proyecto en la nube toca **Compartir (QR)** y obtiene un código
 
 ### Pantalla de inicio
 
-- **Sin iniciar sesión:** solo se ofrecen el mapa del incendio (como siempre, en este dispositivo), abrir un mapa compartido (escaneando el QR o pegando el enlace) e iniciar sesión.
-- **Con sesión:** aparecen Mis proyectos, todos los formularios y la lista de mapas compartidos ya abiertos. La sesión queda guardada: después del primer ingreso (con internet) el menú completo se abre también sin conexión.
+- **Sin iniciar sesión:** solo se ofrecen el mapa del incendio (como siempre, en este dispositivo), abrir un mapa de observación (escaneando el QR o pegando el enlace) e iniciar sesión.
+- **Con sesión:** arriba aparece «Hola, <nombre>» (menú con apariencia automática, clara u oscura, y cerrar sesión), luego Mis proyectos y debajo Informes, Mapa del incendio y Mapas de observación (los ya abiertos por QR o enlace). La sesión queda guardada: después del primer ingreso (con internet) el menú completo se abre también sin conexión.
 - Esta separación es de la interfaz del menú. La protección real de los datos en la nube la dan las reglas de Firestore.
 - Las líneas y tracks del mapa tienen una zona táctil ampliada para seleccionarlos con el dedo.
