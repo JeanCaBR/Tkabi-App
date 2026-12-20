@@ -564,6 +564,8 @@ const TKC=(()=>{
 const TKG=(()=>{
   const PASOS=[50,100,250,500,1000,2000,5000],COLS=['#ffffff','#ffd43b','#111111','#ff6b3d'];
   const col=i=>{let s='';i++;while(i>0){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26)}return s};
+  const nv=(C,i)=>C&&C.sw?String(i+1):col(i),nh=(C,j)=>C&&C.sw?col(j):String(j+1);
+  const rango=C=>'verticales '+nv(C,0)+'–'+nv(C,C.nc)+' · horizontales '+nh(C,0)+'–'+nh(C,C.nf);
   const fm=m=>m>=1000?(m/1000).toString().replace('.',',')+' km':m+' m';
   const ll=(e,n)=>TKC.inv(e,n);
   function seg(e1,n1,e2,n2){const d=Math.hypot(e2-e1,n2-n1),k=Math.max(1,Math.ceil(d/2000)),o=[];for(let i=0;i<=k;i++)o.push(ll(e1+(e2-e1)*i/k,n1+(n2-n1)*i/k));return o}
@@ -575,7 +577,7 @@ const TKG=(()=>{
     return Object.assign(c,{paso,e0,n0,nc:Math.min(60,Math.max(2,Math.ceil((E2-e0)/paso))),nf:Math.min(60,Math.max(2,Math.ceil((N2-n0)/paso)))});
   }
   const sugerir=map=>{const b=map.getBounds(),w=map.distance([b.getCenter().lat,b.getWest()],[b.getCenter().lat,b.getEast()])/6;return PASOS.find(p=>p>=w)||PASOS[PASOS.length-1]};
-  const celda=(C,lat,lon)=>{if(!C)return null;const p=TKC.fwd(lat,lon),i=Math.floor((p[0]-C.e0)/C.paso),j=Math.floor((p[1]-C.n0)/C.paso);return(i<0||j<0||i>=C.nc||j>=C.nf)?null:col(i)+(j+1)};
+  const celda=(C,lat,lon)=>{if(!C)return null;const p=TKC.fwd(lat,lon),i=Math.floor((p[0]-C.e0)/C.paso),j=Math.floor((p[1]-C.n0)/C.paso);if(i<0||j<0||i>=C.nc||j>=C.nf)return null;return C.sw?nh(C,j)+nv(C,i):nv(C,i)+nh(C,j)};
   /* posiciones de las etiquetas: v={top,bot,izq,der} en metros CRTM del borde visible; k=cada cuántas líneas */
   function etPos(C,v,k){
     const P=C.paso,E1=C.e0+C.nc*P,N1=C.n0+C.nf*P,o=[],lt=C.lt==='n'?'n':'s',nl=C.nl==='e'?'e':'o';
@@ -583,13 +585,13 @@ const TKG=(()=>{
       let N,ay;
       if(lt==='s'){if(v.bot<C.n0){N=C.n0;ay='d'}else{N=Math.min(v.bot,N1);ay='u'}}
       else{if(v.top>N1){N=N1;ay='u'}else{N=Math.max(v.top,C.n0);ay='d'}}
-      o.push({t:col(i),E:C.e0+i*P,N,ax:'c',ay});
+      o.push({t:nv(C,i),E:C.e0+i*P,N,ax:'c',ay});
     }
     for(let j=0;j<=C.nf;j+=k){
       let E,ax;
       if(nl==='o'){if(v.izq<C.e0){E=C.e0;ax='l'}else{E=Math.min(v.izq,E1);ax='r'}}
       else{if(v.der>E1){E=E1;ax='r'}else{E=Math.max(v.der,C.e0);ax='l'}}
-      o.push({t:String(j+1),E,N:C.n0+j*P,ax,ay:'m'});
+      o.push({t:nh(C,j),E,N:C.n0+j*P,ax,ay:'m'});
     }
     return o;
   }
@@ -651,13 +653,15 @@ const TKG=(()=>{
     const sh=document.createElement('div');sh.id='qsh';sh.hidden=true;
     sh.innerHTML=`<div class="kp" role="dialog" aria-label="Cuadrícula de referencia">
 <div class="kh"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/></svg></i><b>Cuadrícula de referencia</b><button type="button" class="kx" id="qx" aria-label="Cerrar">×</button></div>
-<p class="ktp" style="margin:0 2px 10px">Cada línea vertical lleva una letra y cada línea horizontal un número, para ubicarse por radio («el fuego viene por C4»). Una casilla se nombra con la letra y el número de su esquina suroeste.</p>
+<p class="ktp" style="margin:0 2px 10px">Las líneas verticales y horizontales se nombran con letras o con números, a su elección, para ubicarse por radio («el fuego viene por C4»). Una casilla se nombra con la letra y el número de su esquina suroeste.</p>
 <label>Separación entre líneas</label><div class="qch" id="qps"></div>
 <div class="qrow"><label for="qo" style="flex:1">Otra separación (m)</label><input id="qo" type="number" inputmode="numeric" min="10" max="20000" step="10" placeholder="Ej. 300"></div>
 <div id="qdet"><label style="margin-top:12px">Transparencia de las líneas: <b id="qtv"></b></label><input id="qt" type="range" min="0" max="95" step="5">
 <label style="margin-top:12px">Color</label><div class="qcl" id="qcl"></div>
-<label style="margin-top:8px">Letras (líneas verticales)</label><div class="qch" id="qlt"><button type="button" data-v="n">Arriba · norte</button><button type="button" data-v="s">Abajo · sur</button></div>
-<label>Números (líneas horizontales)</label><div class="qch" id="qnl"><button type="button" data-v="o">Izquierda · oeste</button><button type="button" data-v="e">Derecha · este</button></div>
+<label style="margin-top:8px">Las líneas verticales se nombran con</label><div class="qch" id="qsw"><button type="button" data-v="0">Letras (A, B, C…)</button><button type="button" data-v="1">Números (1, 2, 3…)</button></div>
+<p class="ktp" style="margin:-4px 2px 8px">Las horizontales usan lo contrario.</p>
+<label>Etiquetas de las verticales</label><div class="qch" id="qlt"><button type="button" data-v="n">Arriba · norte</button><button type="button" data-v="s">Abajo · sur</button></div>
+<label>Etiquetas de las horizontales</label><div class="qch" id="qnl"><button type="button" data-v="o">Izquierda · oeste</button><button type="button" data-v="e">Derecha · este</button></div>
 <div class="keq" style="margin-top:4px"><div><small>Cobertura</small><b id="qinf"></b></div></div></div>
 <p class="ker" id="qer" role="alert"></p>
 <div class="kac"><button type="button" class="main" id="qcr">Crear cuadrícula en esta vista</button><button type="button" id="qaj">Ajustar a lo que veo</button><button type="button" id="qv">Ocultar</button><button type="button" id="qq" style="grid-column:1/-1;border-color:#c92a2a;color:#c92a2a">Quitar cuadrícula</button></div></div>`;
@@ -682,10 +686,11 @@ const TKG=(()=>{
       if(C){
         $('#qt').value=Math.round((1-C.op)*100);$('#qtv').textContent=Math.round((1-C.op)*100)+' %';
         sh.querySelectorAll('#qcl button').forEach(b=>b.classList.toggle('on',b.dataset.c===C.c));
+        sh.querySelectorAll('#qsw button').forEach(b=>b.classList.toggle('on',b.dataset.v===(C.sw?'1':'0')));
         sh.querySelectorAll('#qlt button').forEach(b=>b.classList.toggle('on',b.dataset.v===(C.lt==='n'?'n':'s')));
         sh.querySelectorAll('#qnl button').forEach(b=>b.classList.toggle('on',b.dataset.v===(C.nl==='e'?'e':'o')));
         $('#qv').textContent=C.v?'Ocultar':'Mostrar';
-        $('#qinf').textContent=col(0)+'–'+col(C.nc)+' (columnas) · 1–'+(C.nf+1)+' (filas) · '+fm(C.nc*C.paso)+' × '+fm(C.nf*C.paso);
+        $('#qinf').textContent=rango(C)+' · '+fm(C.nc*C.paso)+' × '+fm(C.nf*C.paso);
       }
     };
     const aplicar=c=>{o.set(c);cc.set(c);refrescar()};
@@ -705,6 +710,7 @@ const TKG=(()=>{
     $('#qaj').onclick=()=>{const C=o.get();aplicar(desdeVista(map,C.paso,C));sh.hidden=true};
     $('#qt').oninput=()=>{const C=o.get();if(!C)return;aplicar(Object.assign({},C,{op:1-(+$('#qt').value)/100}))};
     $('#qcl').onclick=e=>{const b=e.target.closest('button');const C=o.get();if(b&&C)aplicar(Object.assign({},C,{c:b.dataset.c}))};
+    $('#qsw').onclick=e=>{const b=e.target.closest('button'),C=o.get();if(b&&C)aplicar(Object.assign({},C,{sw:b.dataset.v==='1'}))};
     $('#qlt').onclick=e=>{const b=e.target.closest('button'),C=o.get();if(b&&C)aplicar(Object.assign({},C,{lt:b.dataset.v}))};
     $('#qnl').onclick=e=>{const b=e.target.closest('button'),C=o.get();if(b&&C)aplicar(Object.assign({},C,{nl:b.dataset.v}))};
     $('#qv').onclick=()=>{const C=o.get();aplicar(Object.assign({},C,{v:!C.v}))};
@@ -718,7 +724,7 @@ const TKG=(()=>{
     fab.onclick=()=>{const C=o.get();if(!C)pasoSel=sugerir(map);refrescar();sh.hidden=false};
     return{set:c=>cc.set(c),celda:(la,lo)=>celda(o.get(),la,lo)};
   }
-  return{col,capa,ui,celda,fm,seg,svg};
+  return{col,nv,nh,rango,capa,ui,celda,fm,seg,svg};
 })();
 /*FIN-SHARED*/
 
@@ -893,7 +899,7 @@ function croquis(){
 }
 function cq(){
   const c=croquis(),mc=MD().cuad;
-  $('#cqgl').hidden=!mc;if(mc){$('#cqg').checked=S.cqg!==false;$('#cqgt').textContent='Incluir la cuadrícula de referencia en el croquis ('+TKG.fm(mc.paso)+', líneas A–'+TKG.col(mc.nc)+' y 1–'+(mc.nf+1)+')'}
+  $('#cqgl').hidden=!mc;if(mc){$('#cqg').checked=S.cqg!==false;$('#cqgt').textContent='Incluir la cuadrícula de referencia en el croquis ('+TKG.fm(mc.paso)+', '+TKG.rango(mc)+')'}
   $('#cq').innerHTML=c?c.svg+'<div>'+c.leg+'</div>':'';
   $('#cqm').textContent=c?'Se arma con lo dibujado en el Mapa del incendio. El fondo del mapa necesita internet.':'Todavía no hay nada dibujado. Abra el Mapa del incendio, dibuje el área, las líneas y los símbolos, y vuelva aquí.';
 }
