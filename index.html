@@ -62,20 +62,20 @@ window.TKP={
   },
   abrir:function(id){var p=get(id);if(p){R.act=id;act=p;guardarReg()}},
   renombrar:function(id,nom){var p=get(id);nom=(nom||'').trim();if(p&&nom){p.nom=nom;p.mod=Date.now();guardarReg()}},
-  /* ---- enlace con la nube (el registro de víctimas SCI-207 nunca sale del dispositivo) ---- */
+  /* ---- enlace con la nube ---- */
   nube:function(id){var p=get(id);return p&&p.nube?{id:p.nube.id,rev:p.nube.rev,lm:p.nube.lm}:null},
   nubeFijar:function(id,info){var p=get(id);if(p){if(info)p.nube=info;else delete p.nube;guardarReg()}},
   info:function(id){var p=get(id);return p?{id:p.id,nom:p.nom,mod:p.mod}:null},
-  leerDatos:function(id){var p=get(id),o={};if(!p)return o;claves(p).forEach(function(c){if(c[0]==='sci207'||!LAB[c[0]]&&c[0]!=='sci-cab')return;var v=raw(c[1]);if(v!=null)o[c[0]]=v});return o},
+  leerDatos:function(id){var p=get(id),o={};if(!p)return o;claves(p).forEach(function(c){if(!LAB[c[0]]&&c[0]!=='sci-cab')return;var v=raw(c[1]);if(v!=null)o[c[0]]=v});return o},
   aplicarDatos:function(id,datos,nom){
     var p=get(id);if(!p)return;
-    claves(p).forEach(function(c){if(c[0]!=='sci207'&&!(c[0] in datos))rawDel(c[1])});
-    Object.keys(datos).forEach(function(k){if(SC.test(k)&&k!=='sci207'&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
+    claves(p).forEach(function(c){if(!(c[0] in datos))rawDel(c[1])});
+    Object.keys(datos).forEach(function(k){if(SC.test(k)&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
     if(nom)p.nom=nom;p.mod=Date.now();guardarReg();return p.mod;
   },
   crearDesdeNube:function(nom,datos,nube){
     var p=crear(nombreLibre(String(nom||'Proyecto de la nube').slice(0,80)));
-    Object.keys(datos).forEach(function(k){if(SC.test(k)&&k!=='sci207'&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
+    Object.keys(datos).forEach(function(k){if(SC.test(k)&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
     p.nube={id:nube.id,rev:nube.rev,lm:p.mod};guardarReg();return p.id;
   },
   duplicar:function(id){
@@ -379,7 +379,7 @@ function pintar(){
 /* ---------- cuenta ---------- */
 var FORM=false;
 function pintarCuenta(){
-  var c=$('#pcta'),nota='<p class="nt">La nube guarda el mapa y los formularios de cada proyecto. No sube las fotos, las capas de referencia ni el registro de víctimas (SCI-207): esos datos se quedan en este dispositivo.</p>';
+  var c=$('#pcta'),nota='<p class="nt">La nube guarda el mapa y todos los formularios de cada proyecto. Incluye el registro de víctimas (SCI-207), que son datos personales: cuide con quién comparte el proyecto. No sube las fotos ni las capas de referencia (se quedan en este dispositivo).</p>';
   if(U){c.innerHTML='<div class="fr" style="align-items:center;justify-content:space-between"><span>☁ Sesión: <b>'+esc(U.email||U.nombre)+'</b></span><button type="button" id="pout">Cerrar sesión</button></div>'+nota;return}
   if(!FORM){c.innerHTML='<div class="fr" style="align-items:center;justify-content:space-between"><span>☁ Nube: guarde sus proyectos en su cuenta.</span><button type="button" class="main" id="pin">Iniciar sesión</button></div>'+nota;return}
   c.innerHTML='<input id="pem" type="email" placeholder="Correo electrónico" autocomplete="email" inputmode="email"><input id="ppw" type="password" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password"><div class="fr"><button type="button" class="main" id="pen">Entrar</button><button type="button" id="pcr">Crear cuenta</button><button type="button" id="pgo">Continuar con Google</button></div><div class="fr" style="margin-top:6px"><button type="button" class="lk" id="pol">Olvidé mi contraseña</button><button type="button" class="lk" id="pca">Cancelar</button></div>'+nota;

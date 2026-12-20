@@ -37,11 +37,11 @@ service cloud.firestore {
 
       allow delete: if login() && resource.data.owner == request.auth.uid;
 
-      // Datos del proyecto (mapa y formularios). El SCI-207 (víctimas) nunca se admite.
+      // Datos del proyecto (mapa y formularios). Incluye el SCI-207 (víctimas).
       match /datos/{docId} {
         allow read: if login() && rolDe(pid) in ['owner', 'editor', 'viewer'];
         allow write: if login() && rolDe(pid) in ['owner', 'editor']
-          && docId.matches('(primer-reporte|segundo-reporte|mapa-incendio|sci-cab|sci(201|202|205|206|211)|informe)(~[0-9]+)?')
+          && docId.matches('(primer-reporte|segundo-reporte|mapa-incendio|sci-cab|sci(201|202|205|206|207|211)|informe)(~[0-9]+)?')
           && (request.method == 'delete'
               || (request.resource.data.keys().hasOnly(['k', 'n', 'c', 'v']) && request.resource.data.v is string));
       }

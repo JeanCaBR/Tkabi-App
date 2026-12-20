@@ -39,7 +39,7 @@ Cada incendio es un **proyecto** con su propio mapa, formularios y fotos. En el 
 
 Opcional. Con una cuenta (Google, o correo y contraseña) cada proyecto se puede **subir a la nube** y **sincronizar** desde otro dispositivo. La app sigue funcionando sin internet y sin cuenta.
 
-- Se sincronizan el mapa y los formularios. **No** se suben las fotos, las capas de referencia (KML, GeoPDF) ni el registro de víctimas (SCI-207).
+- Se sincronizan el mapa y los formularios. **No** se suben las fotos ni las capas de referencia (KML, GeoPDF). El registro de víctimas (SCI-207) **sí** se sincroniza: son datos personales, comparta el proyecto solo con quien corresponda.
 - Sincronizar compara versiones: si solo cambió un lado, copia ese; si cambiaron ambos, pregunta cuál conservar.
 - Servicio: Firebase (plan gratuito). Autenticación y Firestore. El SDK va incluido en `nube-sdk.js` (se carga solo al usar la nube).
 - Reglas de seguridad: `firebase/firestore.rules` (se pegan en la consola de Firebase → Firestore → Reglas).
