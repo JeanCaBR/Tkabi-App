@@ -1,5 +1,5 @@
 /* Tkabi App · funciona sin internet. VERSION se cambia en cada publicación. */
-const VERSION='20261220-033159',SHELL='tkabi-app-'+VERSION,TILES='tkabi-tiles';
+const VERSION='20261220-034759',SHELL='tkabi-app-'+VERSION,TILES='tkabi-tiles';
 const PAGES=['./','primer-reporte/','segundo-reporte/','mapa/','ver/','sql-wasm.js','sql-wasm.wasm','mapa/pdf.min.js','mapa/pdf.worker.min.js','sci-201/','sci-202/','sci-205/','sci-206/','sci-207/','sci-211/','informe-situacion/','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 const TILEHOSTS=['tile.openstreetmap.org','server.arcgisonline.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>Promise.all(PAGES.map(u=>c.add(u).catch(()=>0)))).then(()=>self.skipWaiting()))});

@@ -1160,6 +1160,160 @@ const AT={
   trabajo:['Área de trabajo','#1c7ed6','8 6',.12,'TRABAJO']
 };
 const atipo=a=>(a&&AT[a.t])?a.t:'quemada';
+/* ---- Coordenadas: CR-SIRGAS / CRTM05 (EPSG:8908) y WGS84, buscador de coordenadas ---- */
+const TKC=(()=>{
+  const A=6378137,F=1/298.257222101,N=F/(2-F),K0=.9999,L0=-84*Math.PI/180,FE=500000,FN=0,D=Math.PI/180;
+  const E2=F*(2-F),E=Math.sqrt(E2),AA=A/(1+N)*(1+N*N/4+N**4/64+N**6/256);
+  const al=[N/2-2*N**2/3+5*N**3/16+41*N**4/180-127*N**5/288+7891*N**6/37800,
+    13*N**2/48-3*N**3/5+557*N**4/1440+281*N**5/630-1983433*N**6/1935360,
+    61*N**3/240-103*N**4/140+15061*N**5/26880+167603*N**6/181440,
+    49561*N**4/161280-179*N**5/168+6601661*N**6/7257600];
+  const be=[N/2-2*N**2/3+37*N**3/96-N**4/360-81*N**5/512+96199*N**6/604800,
+    N**2/48+N**3/15-437*N**4/1440+46*N**5/105-1118711*N**6/3870720,
+    17*N**3/480-37*N**4/840-209*N**5/4480+5569*N**6/90720,
+    4397*N**4/161280-11*N**5/504-830251*N**6/7257600];
+  const de=[2*N-2*N**2/3-2*N**3+116*N**4/45+26*N**5/45-2854*N**6/675,
+    7*N**2/3-8*N**3/5-227*N**4/45+2704*N**5/315+2323*N**6/945,
+    56*N**3/15-136*N**4/35-1262*N**5/105+73814*N**6/2835,
+    4279*N**4/630-332*N**5/35-399572*N**6/14175];
+  const atanh=x=>.5*Math.log((1+x)/(1-x)),sinh=x=>(Math.exp(x)-Math.exp(-x))/2,cosh=x=>(Math.exp(x)+Math.exp(-x))/2;
+  /* lat, lon en grados → [Este, Norte] en metros */
+  function fwd(lat,lon){
+    const p=lat*D,l=lon*D-L0,s=Math.sin(p),t=sinh(atanh(s)-E*atanh(E*s));
+    const xi0=Math.atan2(t,Math.cos(l)),et0=atanh(Math.sin(l)/Math.sqrt(1+t*t));
+    let xi=xi0,et=et0;
+    for(let j=1;j<=4;j++){xi+=al[j-1]*Math.sin(2*j*xi0)*cosh(2*j*et0);et+=al[j-1]*Math.cos(2*j*xi0)*sinh(2*j*et0)}
+    return[FE+K0*AA*et,FN+K0*AA*xi];
+  }
+  /* [Este, Norte] → [lat, lon] en grados */
+  function inv(e,n){
+    const xi=(n-FN)/(K0*AA),et=(e-FE)/(K0*AA);let x0=xi,e0=et;
+    for(let j=1;j<=4;j++){x0-=be[j-1]*Math.sin(2*j*xi)*cosh(2*j*et);e0-=be[j-1]*Math.cos(2*j*xi)*sinh(2*j*et)}
+    const ch=Math.asin(Math.sin(x0)/cosh(e0));let p=ch;
+    for(let j=1;j<=4;j++)p+=de[j-1]*Math.sin(2*j*ch);
+    return[p/D,(L0+Math.atan2(sinh(e0),Math.cos(x0)))/D];
+  }
+  const nums=t=>{
+    let k=String(t||'').trim().replace(/[°º'"’”]/g,' ');if(!k)return null;
+    let a=k.split(/[;\s]+/).filter(Boolean);
+    if(a.length===1&&a[0].includes(','))a=a[0].split(',').filter(Boolean);
+    a=a.map(x=>x.replace(/^[A-Za-z]+[:=]?/,'').replace(',','.')).filter(x=>x!=='');
+    if(a.length!==2)return null;const v=a.map(Number);return v.every(Number.isFinite)?v:null;
+  };
+  /* detecta el sistema a partir de dos números: devuelve {sis:'wgs'|'crtm', lat, lon, e, n} o null */
+  function detectar(a,b){
+    if(Math.abs(a)>Math.abs(b)&&Math.abs(a)>=60&&Math.abs(a)<=180&&Math.abs(b)<=30)return{sis:'wgs',lat:b,lon:a};
+    if(Math.abs(a)<=90&&Math.abs(b)<=180)return{sis:'wgs',lat:a,lon:b};
+    if(Math.abs(b)<=90&&Math.abs(a)<=180)return{sis:'wgs',lat:b,lon:a};
+    if(Math.abs(a)>1000&&Math.abs(b)>1000){const e=Math.min(a,b),n=Math.max(a,b);return{sis:'crtm',e,n}}
+    return null;
+  }
+  const dentro=(lat,lon)=>lat>=5&&lat<=12.5&&lon>=-88&&lon<=-81;
+  const f0=v=>Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' '),f6=v=>v.toFixed(6);
+  const fmt=(lat,lon,sis)=>{if(sis==='wgs')return f6(lat)+', '+f6(lon);const p=fwd(lat,lon);return 'E '+f0(p[0])+' · N '+f0(p[1])};
+  /* ---- interfaz ---- */
+  let css=false,sh=null,capa=null;
+  function ui(o){
+    const map=o.map;
+    if(!css){css=true;const st=document.createElement('style');st.textContent=`
+#csh{position:absolute;inset:0;z-index:2600;background:#0007;display:flex;align-items:flex-end;justify-content:center}#csh[hidden]{display:none}
+#csh .kp{background:var(--card,#fff);color:var(--ink,#16211b);width:min(100%,520px);border-radius:18px 18px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));max-height:88%;overflow:auto;box-shadow:0 -4px 24px #0005}
+#csh .kh{display:flex;align-items:center;gap:10px;margin-bottom:10px}#csh .kh b{flex:1;font-size:18px}
+#csh .kh i{width:34px;height:34px;border-radius:10px;background:#f7bd0a;color:#3a2a00;display:grid;place-items:center}#csh .kh svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#csh .kx{min-width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--mut,#55625a);font-size:26px;cursor:pointer}
+#csh .ksg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg,#eef1ea);border:2px solid var(--line,#c9d1c6);border-radius:12px;padding:3px;gap:3px;margin-bottom:12px}
+#csh .ksg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--ink,#16211b);font:600 14px system-ui;cursor:pointer;line-height:1.15}
+#csh .ksg button small{display:block;font-weight:500;font-size:11px;opacity:.75}
+#csh .ksg button.on{background:var(--pri,#1f4d3a);color:var(--onpri,#fff)}
+#csh .kfl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#csh label{display:block;font-size:12px;font-weight:700;color:var(--mut,#55625a);text-transform:uppercase;letter-spacing:.04em}
+#csh input{width:100%;min-height:50px;margin-top:4px;font:600 20px system-ui;padding:0 12px;border-radius:12px;border:2px solid var(--line,#c9d1c6);background:var(--bg,#eef1ea);color:var(--ink,#16211b);font-variant-numeric:tabular-nums}
+#csh input:focus{outline:none;border-color:var(--pri,#1f4d3a)}
+#csh .ktp{font-size:12.5px;color:var(--mut,#55625a);margin:8px 2px 0}
+#csh .keq{margin-top:12px;border-radius:12px;background:var(--bg,#eef1ea);border-left:6px solid #f7bd0a;padding:10px 12px;display:flex;align-items:center;gap:10px}
+#csh .keq div{flex:1;min-width:0}#csh .keq small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut,#55625a)}
+#csh .keq b{display:block;font-size:17px;margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#csh .keq button{min-height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--pri,#1f4d3a);background:transparent;color:var(--pri,#1f4d3a);font:700 13px system-ui;cursor:pointer}
+#csh .ker{margin:8px 2px 0;font-size:13.5px;color:#c92a2a;min-height:18px}#csh .ker.w{color:#b25e00}
+#csh .kac{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#csh .kac button{min-height:48px;border-radius:12px;font:700 15px system-ui;cursor:pointer;border:2px solid var(--pri,#1f4d3a);background:transparent;color:var(--pri,#1f4d3a)}
+#csh .kac button.main{grid-column:1/-1;background:var(--pri,#1f4d3a);color:var(--onpri,#fff);min-height:52px;font-size:16px}
+#csh .kac button:disabled{opacity:.45}
+.tkc-pin{width:30px;height:30px;margin:-30px 0 0 -15px;filter:drop-shadow(0 2px 3px #0007)}
+`;document.head.appendChild(st)}
+    sh=document.createElement('div');sh.id='csh';sh.hidden=true;
+    sh.innerHTML=`<div class="kp" role="dialog" aria-label="Buscar coordenadas">
+<div class="kh"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></i><b>Buscar coordenadas</b><button type="button" class="kx" id="cx" aria-label="Cerrar">×</button></div>
+<div class="ksg" role="tablist"><button type="button" data-s="crtm" role="tab">CRTM05<small>CR-SIRGAS · metros</small></button><button type="button" data-s="wgs" role="tab">Lat / Lon<small>WGS84 · grados</small></button></div>
+<div class="kfl"><div><label for="ca" id="cal"></label><input id="ca" inputmode="decimal" autocomplete="off" spellcheck="false"></div><div><label for="cb" id="cbl"></label><input id="cb" inputmode="decimal" autocomplete="off" spellcheck="false"></div></div>
+<p class="ktp">Puede pegar las dos coordenadas juntas en el primer campo, en cualquiera de los dos sistemas: se detecta solo.</p>
+<div class="keq" id="ceq" hidden><div><small id="cql"></small><b id="cqv"></b></div><button type="button" id="ccp">Copiar</button></div>
+<p class="ker" id="cer" role="alert"></p>
+<div class="kac"><button type="button" class="main" id="cgo">Ir al punto</button><button type="button" id="cmid">Centro del mapa</button><button type="button" id="cgps">Mi ubicación</button>`+(o.save?'<button type="button" id="csv" style="grid-column:1/-1">'+o.saveLabel+'</button>':'')+`</div></div>`;
+    document.body.appendChild(sh);
+    const $=s=>sh.querySelector(s);let sis='crtm';try{sis=localStorage.getItem('tkabi-crs')==='wgs'?'wgs':'crtm'}catch(e){}
+    capa=L.layerGroup().addTo(map);
+    const leer=()=>{const a=parseFloat(String($('#ca').value).replace(',','.')),b=parseFloat(String($('#cb').value).replace(',','.'));if(!isFinite(a)||!isFinite(b))return null;
+      if(sis==='wgs'){if(Math.abs(a)>90||Math.abs(b)>180)return{err:'Latitud entre −90 y 90, longitud entre −180 y 180.'};return{lat:a,lon:b}}
+      const p=inv(a,b);if(!isFinite(p[0])||Math.abs(p[0])>90)return{err:'Coordenadas CRTM05 fuera de rango.'};return{lat:p[0],lon:p[1],e:a,n:b}};
+    const pintarSis=()=>{
+      sh.querySelectorAll('.ksg button').forEach(b=>b.classList.toggle('on',b.dataset.s===sis));
+      $('#cal').textContent=sis==='wgs'?'Latitud (N)':'Este (E)';$('#cbl').textContent=sis==='wgs'?'Longitud (O)':'Norte (N)';
+      $('#ca').placeholder=sis==='wgs'?'9.934567':'531234';$('#cb').placeholder=sis==='wgs'?'-84.087654':'1098765';
+      try{localStorage.setItem('tkabi-crs',sis)}catch(e){}
+    };
+    const poner=(lat,lon)=>{if(sis==='wgs'){$('#ca').value=f6(lat);$('#cb').value=f6(lon)}else{const p=fwd(lat,lon);$('#ca').value=Math.round(p[0]);$('#cb').value=Math.round(p[1])}};
+    const act=()=>{
+      const r=leer(),eq=$('#ceq'),er=$('#cer');er.className='ker';er.textContent='';
+      if(!r){eq.hidden=true;$('#cgo').disabled=true;if($('#csv'))$('#csv').disabled=true;return null}
+      if(r.err){eq.hidden=true;er.textContent=r.err;$('#cgo').disabled=true;if($('#csv'))$('#csv').disabled=true;return null}
+      eq.hidden=false;$('#cgo').disabled=false;if($('#csv'))$('#csv').disabled=false;
+      if(sis==='wgs'){const p=fwd(r.lat,r.lon);$('#cql').textContent='Equivale a CRTM05 · CR-SIRGAS';$('#cqv').textContent='E '+f0(p[0])+' · N '+f0(p[1]);$('#ccp').dataset.t=Math.round(p[0])+' '+Math.round(p[1])}
+      else{$('#cql').textContent='Equivale a Lat / Lon · WGS84';$('#cqv').textContent=f6(r.lat)+', '+f6(r.lon);$('#ccp').dataset.t=f6(r.lat)+', '+f6(r.lon)}
+      if(!dentro(r.lat,r.lon)){er.className='ker w';er.textContent='Ese punto queda fuera de Costa Rica; revise el sistema elegido.'}
+      return r};
+    const cambiar=s=>{const r=leer();sis=s;pintarSis();if(r&&!r.err)poner(r.lat,r.lon);else{$('#ca').value='';$('#cb').value=''}act()};
+    sh.querySelectorAll('.ksg button').forEach(b=>b.onclick=()=>cambiar(b.dataset.s));
+    $('#ca').addEventListener('input',()=>{
+      const v=nums($('#ca').value);
+      if(v){const d=detectar(v[0],v[1]);if(d){if(d.sis!==sis){sis=d.sis;pintarSis()}
+        if(d.sis==='wgs'){$('#ca').value=d.lat;$('#cb').value=d.lon}else{$('#ca').value=d.e;$('#cb').value=d.n}}}
+      act()});
+    $('#cb').addEventListener('input',act);
+    [$('#ca'),$('#cb')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ir()}}));
+    const copiar=t=>{try{navigator.clipboard.writeText(t).then(()=>aviso('Copiado'),()=>0);return}catch(e){}const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');aviso('Copiado')}catch(e){}x.remove()};
+    const aviso=t=>{const b=$('#ccp');const o2=b.textContent;b.textContent=t;setTimeout(()=>{b.textContent=o2},1200)};
+    $('#ccp').onclick=()=>copiar($('#ccp').dataset.t||'');
+    function ir(){
+      const r=act();if(!r)return;sh.hidden=true;capa.clearLayers();
+      const ll=[r.lat,r.lon];
+      const d=document.createElement('div');d.style.cssText='font:14px system-ui;min-width:190px';
+      const p=fwd(r.lat,r.lon);
+      d.innerHTML='<b>Coordenada</b><div style="margin-top:4px">CRTM05: E '+f0(p[0])+' · N '+f0(p[1])+'</div><div>WGS84: '+f6(r.lat)+', '+f6(r.lon)+'</div>';
+      const q=document.createElement('button');q.textContent='Quitar';q.style.cssText='margin-top:8px;min-height:38px;width:100%;border-radius:8px;border:2px solid #c92a2a;background:transparent;color:#c92a2a;font:700 13px system-ui;cursor:pointer';q.onclick=()=>capa.clearLayers();d.appendChild(q);
+      const ic=L.divIcon({className:'',iconSize:[0,0],html:'<svg class="tkc-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="#f7bd0a" stroke="#3a2a00" stroke-width="1.6"/><circle cx="12" cy="10" r="2.6" fill="#3a2a00"/></svg>'});
+      L.marker(ll,{icon:ic}).bindPopup(d).addTo(capa).openPopup();
+      map.setView(ll,Math.max(map.getZoom(),17));
+    }
+    $('#cgo').onclick=ir;
+    $('#cmid').onclick=()=>{const c=map.getCenter();poner(c.lat,c.lng);act()};
+    $('#cgps').onclick=()=>{
+      if(!navigator.geolocation){$('#cer').textContent='Este navegador no tiene GPS.';return}
+      const b=$('#cgps');b.disabled=true;b.textContent='Buscando…';
+      navigator.geolocation.getCurrentPosition(p=>{b.disabled=false;b.textContent='Mi ubicación';poner(p.coords.latitude,p.coords.longitude);act()},()=>{b.disabled=false;b.textContent='Mi ubicación';$('#cer').className='ker';$('#cer').textContent='No se pudo obtener su ubicación. Active el GPS y permita el acceso.'},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+    };
+    if($('#csv'))$('#csv').onclick=()=>{const r=act();if(!r)return;sh.hidden=true;o.save(r.lat,r.lon)};
+    $('#cx').onclick=()=>{sh.hidden=true};
+    sh.addEventListener('click',e=>{if(e.target===sh)sh.hidden=true});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sh.hidden)sh.hidden=true});
+    const fab=document.createElement('button');fab.type='button';fab.id='bcoord';fab.setAttribute('aria-label','Buscar coordenadas');fab.title='Buscar coordenadas';
+    fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 8v5M8 10.5h5"/></svg>';
+    document.querySelector(o.fabs||'.fabs').appendChild(fab);
+    fab.onclick=()=>{pintarSis();sh.hidden=false;if(!$('#ca').value){const c=map.getCenter();poner(c.lat,c.lng)}act();setTimeout(()=>$('#ca').select(),50)};
+    return{abrir:()=>fab.click()};
+  }
+  return{fwd,inv,nums,detectar,fmt,ui};
+})();
 /*FIN-SHARED*/
 
 const $=s=>document.querySelector(s);
@@ -1578,6 +1732,7 @@ function arrancar(){
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualizar(false)});
   }).catch(e=>{if(/venció/.test(e.message)){try{localStorage.removeItem(CK)}catch(x){}M=null;G.clearLayers();mostrarError(e.message);return}if(c){estado('Sin conexión · mostrando lo último guardado');return}mostrarError(e.message)});
 }
+TKC.ui({map,saveLabel:'Guardar como nota',save:(la,lo)=>{const n={id:Date.now().toString(36),lat:la,lng:lo,txt:'',t:Date.now(),nueva:true};N.push(n);pintarNotas();map.setView([la,lo],Math.max(map.getZoom(),17));abrirNota(n)}});
 if(!window.TKN)document.body.insertAdjacentHTML('beforeend','<p style="padding:70px 14px">Falta el módulo de nube.</p>');else arrancar();
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){})})}</script></body>

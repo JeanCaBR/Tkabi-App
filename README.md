@@ -36,6 +36,9 @@ En **Leyenda** del mapa compartido hay una sección «Descargar y compartir»: s
 ## GeoPackage
 El Mapa y el visor exportan `.gpkg` (OGC, WGS 84) con las capas `areas`, `lineas`, `puntos`, `tracks` y `sectores`, cada una con sus atributos. Usa `sql-wasm.js/.wasm` (sql.js), guardados en la app para funcionar sin internet.
 
+## Buscador de coordenadas
+Botón de lupa en el Mapa y en Mapas compartidos. Convierte entre **CRTM05 · CR-SIRGAS** (EPSG:8908, Transversa de Mercator, meridiano central −84°, factor 0,9999, falso este 500 000 m) y **Lat/Lon WGS84**. Se puede pegar el par de coordenadas en cualquier sistema y se detecta solo; ofrece «Ir al punto», «Centro del mapa», «Mi ubicación» y guardar el punto como punto GPS (Mapa) o nota (Mapas compartidos). La fórmula está en `shared.js` (`TKC`) y se validó contra PROJ (diferencia < 1 mm).
+
 ## Track del mapa
 
 Al tocar **Track** la app primero busca la ubicación y muestra la precisión del GPS; el botón **Iniciar** se habilita cuando es ±20 m o mejor. Se puede **Pausar**, **Reanudar** y **Finalizar**. Los puntos se guardan en el dispositivo mientras se graba y, si la página se cierra o se recarga, el track se retoma solo. Limitación: un sitio web no puede garantizar ubicación con la pantalla bloqueada (depende del teléfono y del navegador); por eso la app mantiene la pantalla encendida mientras graba y ofrece una opción experimental de audio silencioso.
