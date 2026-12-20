@@ -1,6 +1,119 @@
 <!doctype html>
 <html lang="es-CR">
 <head>
+<script>(function(){
+if(window.TKP)return;
+var REG='tkabi-proyectos',SC=/^(primer-reporte|segundo-reporte|mapa-incendio|sci-cab|sci\d{3}|informe)$/;
+var LAB={'mapa-incendio':'Mapa','primer-reporte':'Primer reporte','segundo-reporte':'Segundo reporte','sci201':'SCI-201','sci202':'SCI-202','sci205':'SCI-205','sci206':'SCI-206','sci207':'SCI-207','sci211':'SCI-211','informe':'Informe de situación'};
+var LS=window.localStorage,P=Storage.prototype,gi=P.getItem,si=P.setItem,ri=P.removeItem;
+function raw(k){try{return gi.call(LS,k)}catch(e){return null}}
+function rawSet(k,v){try{si.call(LS,k,v)}catch(e){}}
+function rawDel(k){try{ri.call(LS,k)}catch(e){}}
+var R=null;try{R=JSON.parse(raw(REG)||'null')}catch(e){}
+if(!R||!R.list||!R.list.length){var n=Date.now();R={v:1,act:'p1',list:[{id:'p1',nom:'Proyecto 1',t:n,mod:n,legacy:true}]};rawSet(REG,JSON.stringify(R))}
+function guardarReg(){rawSet(REG,JSON.stringify(R))}
+function get(id){for(var i=0;i<R.list.length;i++)if(R.list[i].id===id)return R.list[i];return null}
+var act=get(R.act)||R.list[0];if(R.act!==act.id){R.act=act.id;guardarReg()}
+function pk(p,k){return p.legacy?k:'p:'+p.id+':'+k}
+var tm=null;function tocar(){act.mod=Date.now();clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
+addEventListener('pagehide',function(){if(tm){clearTimeout(tm);guardarReg()}});
+P.getItem=function(k){return gi.call(this,this===LS&&SC.test(k)?pk(act,k):k)};
+P.setItem=function(k,v){if(this===LS&&SC.test(k)){tocar();return si.call(this,pk(act,k),v)}return si.call(this,k,v)};
+P.removeItem=function(k){if(this===LS&&SC.test(k)){tocar();return ri.call(this,pk(act,k))}return ri.call(this,k)};
+function dbOf(p){return p.legacy?'tkabi-mapa':'tkabi-mapa-'+p.id}
+function abrirDB(n){return new Promise(function(ok,no){var r=indexedDB.open(n,2);r.onupgradeneeded=function(){var d=r.result;['fotos','capas'].forEach(function(s){if(!d.objectStoreNames.contains(s))d.createObjectStore(s)})};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}
+function todo(d,s){return new Promise(function(ok,no){var t=d.transaction(s),st=t.objectStore(s),K=st.getAllKeys(),V=st.getAll();t.oncomplete=function(){ok(K.result.map(function(k,i){return[k,V.result[i]]}))};t.onerror=function(){no(t.error)}})}
+function poner(d,s,it){return new Promise(function(ok,no){if(!it.length)return ok();var t=d.transaction(s,'readwrite'),st=t.objectStore(s);it.forEach(function(x){st.put(x[1],x[0])});t.oncomplete=ok;t.onerror=function(){no(t.error)}})}
+function copiarDB(a,b){
+  return Promise.all([abrirDB(a),abrirDB(b)]).then(function(ds){
+    var A=ds[0],B=ds[1];
+    return ['fotos','capas'].reduce(function(pr,s){return pr.then(function(){return todo(A,s)}).then(function(it){return poner(B,s,it)})},Promise.resolve()).then(function(){A.close();B.close()});
+  });
+}
+function claves(p){
+  var o=[],pre='p:'+p.id+':';
+  for(var i=0;i<LS.length;i++){var k=LS.key(i);
+    if(p.legacy){if(SC.test(k))o.push([k,k])}
+    else if(k.indexOf(pre)===0&&SC.test(k.slice(pre.length)))o.push([k.slice(pre.length),k]);
+  }
+  return o;
+}
+function vacio(o){
+  if(o==null||o==='')return true;
+  if(Array.isArray(o))return o.every(vacio);
+  if(typeof o==='object')return Object.keys(o).every(function(k){return k==='capa'||vacio(o[k])});
+  return false;
+}
+function nuevoId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return p.nom===n}))n=b+' ('+(i++)+')';return n}
+function crear(nom,extra){var t=Date.now(),p={id:nuevoId(),nom:nom,t:t,mod:t};R.list.push(p);guardarReg();return p}
+function bytesB64(b){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(f.result)};f.onerror=function(){no(f.error)};f.readAsDataURL(b)})}
+window.TKP={
+  act:function(){return{id:act.id,nom:act.nom}},
+  lista:function(){return R.list.map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
+  db:function(){return dbOf(act)},
+  etiquetas:LAB,
+  resumen:function(id){
+    var p=get(id);if(!p)return[];
+    return claves(p).filter(function(c){return LAB[c[0]]}).filter(function(c){try{return!vacio(JSON.parse(raw(c[1])))}catch(e){return false}}).map(function(c){return c[0]});
+  },
+  nuevo:function(nom){
+    nom=(nom||'').trim()||('Proyecto '+(R.list.length+1));var p=crear(nombreLibre(nom));R.act=p.id;act=p;guardarReg();return p.id;
+  },
+  abrir:function(id){var p=get(id);if(p){R.act=id;act=p;guardarReg()}},
+  renombrar:function(id,nom){var p=get(id);nom=(nom||'').trim();if(p&&nom){p.nom=nom;guardarReg()}},
+  duplicar:function(id){
+    var p=get(id);if(!p)return Promise.reject(new Error('No existe'));
+    var np=crear(nombreLibre(p.nom+' (copia)'));
+    claves(p).forEach(function(c){var v=raw(c[1]);if(v!=null)rawSet(pk(np,c[0]),v)});
+    return copiarDB(dbOf(p),dbOf(np)).then(function(){return np.id});
+  },
+  eliminar:function(id){
+    var p=get(id);if(!p)return Promise.resolve();
+    claves(p).forEach(function(c){rawDel(c[1])});
+    R.list.splice(R.list.indexOf(p),1);
+    if(!R.list.length){var q=crear('Proyecto 1');R.act=q.id}
+    else if(R.act===id)R.act=R.list[0].id;act=get(R.act);
+    guardarReg();
+    return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(dbOf(p));r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}});
+  },
+  exportar:function(id,conVictimas){
+    var p=get(id);if(!p)return Promise.reject(new Error('No existe'));
+    var datos={};claves(p).forEach(function(c){if(c[0]==='sci207'&&!conVictimas)return;var v=raw(c[1]);if(v!=null)datos[c[0]]=v});
+    return abrirDB(dbOf(p)).then(function(d){return todo(d,'fotos').then(function(it){d.close();return it})}).then(function(it){
+      return Promise.all(it.map(function(x){return bytesB64(x[1]).then(function(u){return[x[0],u]})}));
+    }).then(function(fs){
+      var f={};fs.forEach(function(x){f[x[0]]=x[1]});
+      return new Blob([JSON.stringify({tkabi:1,app:'TKabi App',nom:p.nom,exportado:new Date().toISOString(),datos:datos,fotos:f})],{type:'application/json'});
+    });
+  },
+  importar:function(texto){
+    var o;try{o=JSON.parse(texto)}catch(e){return Promise.reject(new Error('El archivo no es un proyecto de TKabi.'))}
+    if(!o||o.tkabi!==1||typeof o.datos!=='object')return Promise.reject(new Error('El archivo no es un proyecto de TKabi.'));
+    var p=crear(nombreLibre(String(o.nom||'Proyecto importado').slice(0,80)));
+    Object.keys(o.datos).forEach(function(k){if(SC.test(k)&&typeof o.datos[k]==='string')rawSet(pk(p,k),o.datos[k])});
+    var ids=Object.keys(o.fotos||{});
+    if(!ids.length)return Promise.resolve(p.id);
+    return abrirDB(dbOf(p)).then(function(d){
+      return Promise.all(ids.map(function(k){return fetch(o.fotos[k]).then(function(r){return r.blob()}).then(function(b){return[k,b]})})).then(function(it){return poner(d,'fotos',it)}).then(function(){d.close();return p.id});
+    });
+  }
+};
+/* indicador del proyecto abierto en cada herramienta */
+function pastilla(){
+  if(location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')===''||document.getElementById('pbar'))return;
+  var nom=act.nom,sw=document.querySelector('.sw');
+  if(sw&&!sw.querySelector('.tkp')){
+    var st=document.createElement('style');st.textContent='.sw{display:flex!important;align-items:center;justify-content:space-between;gap:8px}.tkp{display:inline-block;max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px system-ui,sans-serif;line-height:40px;padding:0 12px;border-radius:8px;background:#ffffff26;color:#fff;text-decoration:none}';
+    document.head.appendChild(st);
+    var a=document.createElement('a');a.className='tkp';a.href='../?proyectos';a.textContent='📁 '+nom;a.title='Proyecto abierto: '+nom+' (toque para cambiar)';sw.appendChild(a);
+  }
+  var sp=document.querySelector('.tt span');
+  if(sp&&!sp.dataset.tkp){sp.dataset.tkp=1;sp.textContent=sp.textContent+' · '+nom;var tt=sp.parentNode;tt.style.cursor='pointer';tt.title='Proyecto abierto: '+nom+' (toque para cambiar)';tt.onclick=function(){location.href='../?proyectos'}}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pastilla);else pastilla();
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -32,8 +145,9 @@ h1{font-size:26px;margin:0 0 6px}
 <svg class="logo" viewBox="-4 -4 60 62" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="fgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset=".55" stop-color="#c8261b"/><stop offset="1" stop-color="#7d1410"/></linearGradient><linearGradient id="ygl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset=".5" stop-color="#f7bd0a"/><stop offset="1" stop-color="#e08f00"/></linearGradient><linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8f69"/><stop offset="1" stop-color="#17402f"/></linearGradient></defs><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-45) translate(-3 0) scale(1.12)"><path d="M-22-2h9v4h-9z"/><path d="M-13-4v8"/><path d="M-13-3H14c4 0 6.8 2.2 8 6H-13z"/></g><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-135) translate(-5 0) scale(1.12)"><rect x="-7" y="-2.8" width="29" height="5.6" rx="2.8"/><path d="M-3.5 0H18.5" stroke-dasharray="1 1.6"/><rect x="-18" y="-6" width="11" height="12" rx="2.4" fill="url(#ggl)"/><path d="M-18 3.5L-27 -4.5L-13.5 -6"/><path d="M-21 -1.4l3.6 1.6" stroke-width="1.2"/><path d="M-15 6V9.5Q-15 11.5 -13 11.5H-10.5Q-8.5 11.5 -8.5 9.5V6"/><path d="M-15.2-1.6H-9.8M-15.2 1.4H-9.8" stroke-width="1.3" stroke="#fff"/><circle cx="-12.5" cy="3.6" r=".9" fill="currentColor" stroke="none"/></g><path d="M24 11L38 36H10z" style="fill:var(--card,#fff)" stroke="url(#ygl)" stroke-width="2.6"/><path d="M24.6 13.6 12.4 35" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z" fill="url(#fgl)" stroke="#7d1410" stroke-width="1.2"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 16c.9 3.4 4.8 5.2 4.8 9.4a4.8 4.8 0 0 1-9.6 0c0-1.8.9-3 1.9-4 .2 1.7 1 2.5 1.9 2.8C22.6 21.8 22.8 19 24 16z" fill="#ffb27a" fill-opacity=".75" stroke="none"/><path d="M21.4 21.8q.6-2.4 1.8-3.8" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/></svg>
 <div><span class="wm">TKabi App</span><span class="tag">Reportes iniciales de incendios Forestales</span></div>
 </div>
+<div class="pbar" id="pbar"><div><span class="pl">Proyecto abierto</span><b id="pnom"></b></div><button type="button" id="pbtn">Mis proyectos</button></div>
 <h1>¿Qué desea abrir?</h1>
-<p class="sub">Lo que escriba se guarda solo en este dispositivo y al final puede guardarlo como PDF.</p>
+<p class="sub">Lo que escriba se guarda en el proyecto abierto, solo en este dispositivo, y al final puede guardarlo como PDF.</p>
 <a class="card" href="primer-reporte/"><b><i>1</i>Primer reporte</b><span>Primeros 10 minutos: ubicación, combustible, amenaza, complejidad, recursos inmediatos y tiempo.</span></a>
 <a class="card" href="segundo-reporte/"><b><i>2</i>Segundo reporte</b><span>Siguientes 30 minutos: punto de inicio, topografía, sectores, estrategias, canales y recursos.</span></a>
 <a class="card" href="mapa/"><b><i>🗺</i>Mapa del incendio</b><span>Dibuje el contorno del incendio, líneas de control, símbolos de recursos y la grilla de sectores. Exporta KML, KMZ, Shapefile y GeoJSON. Necesita internet para el fondo del mapa.</span></a>
@@ -55,5 +169,77 @@ addEventListener('appinstalled',function(){box.hidden=true});})();
 </script>
 <p class="foot">Herramienta de apoyo. No sustituye los procedimientos oficiales del SCI.</p>
 </main>
+<style>
+.pbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:2px solid var(--pri);border-radius:14px;padding:10px 12px;margin:0 0 18px}
+.pbar .pl{display:block;font-size:13px;color:var(--mut)}.pbar b{display:block;font-size:19px;overflow-wrap:anywhere}
+.pbar button,#pdlg button{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer}
+.pbar button,#pdlg .main{background:var(--pri);color:var(--onpri)}
+dialog#pdlg{width:min(96vw,560px);max-height:92vh;overflow:auto;border:0;border-radius:16px;padding:16px;background:var(--bg);color:var(--ink)}
+dialog#pdlg::backdrop{background:#0009}
+#pdlg h2{margin:0 0 4px;font-size:22px}#pdlg p{margin:0 0 12px;color:var(--mut);font-size:15px}
+#pdlg .top{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.pi{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
+.pi.on{border-color:var(--pri)}
+.pi .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pi .ph b{font-size:18px;overflow-wrap:anywhere}
+.pi .bd{background:var(--pri);color:var(--onpri);border-radius:99px;font-size:12px;padding:2px 9px}
+.pi .pm{color:var(--mut);font-size:14px;margin:4px 0 8px}
+.pi .pb{display:flex;gap:6px;flex-wrap:wrap}.pi .pb button{min-height:40px;font-size:14px;padding:0 11px}
+.pi .pb .dn{border-color:#c92a2a;color:#c92a2a}
+#pmsg{min-height:22px;color:var(--acc);font-size:15px;margin:6px 0 0}
+</style>
+<dialog id="pdlg"><h2>Mis proyectos</h2><p>Cada incendio es un proyecto con su propio mapa y formularios. Todo se guarda solo en este dispositivo.</p>
+<div class="top"><button type="button" class="main" id="pnew">+ Nuevo proyecto</button><button type="button" id="pimp">Importar archivo</button><button type="button" id="pcls" style="margin-left:auto">Cerrar</button></div>
+<input type="file" id="pfile" accept=".tkabi,.json,application/json" hidden>
+<div id="plist"></div><div id="pmsg" role="status"></div></dialog>
+<script>
+(function(){
+var T=window.TKP,$=function(s){return document.querySelector(s)},dlg=$('#pdlg');
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fecha(t){try{return new Date(t).toLocaleString('es-CR',{dateStyle:'medium',timeStyle:'short'})}catch(e){return''}}
+function msg(t){$('#pmsg').textContent=t||''}
+function pintar(){
+  var a=T.act();$('#pnom').textContent=a.nom;
+  $('#plist').innerHTML=T.lista().map(function(p){
+    var on=p.id===a.id,r=T.resumen(p.id).map(function(k){return T.etiquetas[k]}).join(', ');
+    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on?'<span class="bd">Abierto</span>':'')+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div><div class="pb">'+(on?'':'<button type="button" class="main" data-a="open">Abrir</button>')+'<button type="button" data-a="ren">Renombrar</button><button type="button" data-a="dup">Duplicar</button><button type="button" data-a="exp">Exportar</button><button type="button" class="dn" data-a="del">Eliminar</button></div></div>';
+  }).join('');
+}
+function abrir(){msg('');pintar();if(!dlg.open)dlg.showModal()}
+$('#pbtn').onclick=abrir;$('#pcls').onclick=function(){dlg.close()};
+$('#pnew').onclick=function(){
+  var n=prompt('Nombre del proyecto (por ejemplo: Incendio La Gloria)','');if(n===null)return;
+  T.nuevo(n);pintar();msg('Proyecto creado y abierto.');
+};
+$('#pimp').onclick=function(){$('#pfile').click()};
+$('#pfile').onchange=function(){
+  var f=this.files[0];this.value='';if(!f)return;msg('Importando…');
+  var fr=new FileReader();fr.onload=function(){T.importar(fr.result).then(function(id){T.abrir(id);pintar();msg('Proyecto importado y abierto.')}).catch(function(e){msg(e.message||'No se pudo importar el archivo.')})};
+  fr.onerror=function(){msg('No se pudo leer el archivo.')};fr.readAsText(f);
+};
+$('#plist').onclick=function(e){
+  var b=e.target.closest('button[data-a]');if(!b)return;
+  var id=b.closest('.pi').dataset.id,a=b.dataset.a,p=T.lista().filter(function(x){return x.id===id})[0];if(!p)return;
+  if(a==='open'){T.abrir(id);dlg.close();pintar();return}
+  if(a==='ren'){var n=prompt('Nuevo nombre',p.nom);if(n&&n.trim()){T.renombrar(id,n);pintar()}return}
+  if(a==='dup'){b.disabled=true;msg('Duplicando…');T.duplicar(id).then(function(){pintar();msg('Proyecto duplicado.')}).catch(function(){b.disabled=false;msg('No se pudo duplicar.')});return}
+  if(a==='del'){
+    if(!confirm('¿Eliminar el proyecto «'+p.nom+'»?\n\nSe borrarán su mapa, formularios y fotos de este dispositivo. No se puede deshacer. Se recomienda exportarlo antes.'))return;
+    T.eliminar(id).then(function(){pintar();msg('Proyecto eliminado.')});return;
+  }
+  if(a==='exp'){
+    var inc=false;
+    if(T.resumen(id).indexOf('sci207')>=0)inc=confirm('Este proyecto tiene registro de víctimas (SCI-207) con datos de personas.\n\nAceptar = incluirlo en el archivo.\nCancelar = exportar sin el registro de víctimas.');
+    b.disabled=true;msg('Preparando archivo…');
+    T.exportar(id,inc).then(function(bl){
+      var u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download=p.nom.replace(/[^\wÁÉÍÓÚÜÑáéíóúüñ .-]+/g,'').trim().replace(/\s+/g,' ')+'.tkabi';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
+      b.disabled=false;msg('Archivo listo: '+l.download+(inc?'':' (sin registro de víctimas)'));
+    }).catch(function(){b.disabled=false;msg('No se pudo exportar el proyecto.')});
+  }
+};
+pintar();
+if(/[?&]proyectos\b/.test(location.search)){setTimeout(abrir,50);try{history.replaceState(null,'',location.pathname)}catch(e){}}
+})();
+</script>
+
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script></body>
 </html>

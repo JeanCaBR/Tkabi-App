@@ -30,3 +30,7 @@ En el mapa, el botón de carpeta (+) abre archivos **KML, KMZ, GeoPDF, GPX y Geo
 ## Track del mapa
 
 Al tocar **Track** la app primero busca la ubicación y muestra la precisión del GPS; el botón **Iniciar** se habilita cuando es ±20 m o mejor. Se puede **Pausar**, **Reanudar** y **Finalizar**. Los puntos se guardan en el dispositivo mientras se graba y, si la página se cierra o se recarga, el track se retoma solo. Limitación: un sitio web no puede garantizar ubicación con la pantalla bloqueada (depende del teléfono y del navegador); por eso la app mantiene la pantalla encendida mientras graba y ofrece una opción experimental de audio silencioso.
+
+## Proyectos
+
+Cada incendio es un **proyecto** con su propio mapa, formularios y fotos. En el menú, **Mis proyectos** permite crear, abrir, renombrar, duplicar, eliminar, **exportar** (archivo `.tkabi`) e **importar** proyectos. Lo que ya estaba guardado queda como «Proyecto 1». Todo se guarda solo en el dispositivo. Al exportar se puede omitir el registro de víctimas (SCI-207). Las capas de referencia del mapa (KML, GeoPDF) no van en el archivo exportado.

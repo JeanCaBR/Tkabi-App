@@ -1,6 +1,119 @@
 <!doctype html>
 <html lang="es-CR">
 <head>
+<script>(function(){
+if(window.TKP)return;
+var REG='tkabi-proyectos',SC=/^(primer-reporte|segundo-reporte|mapa-incendio|sci-cab|sci\d{3}|informe)$/;
+var LAB={'mapa-incendio':'Mapa','primer-reporte':'Primer reporte','segundo-reporte':'Segundo reporte','sci201':'SCI-201','sci202':'SCI-202','sci205':'SCI-205','sci206':'SCI-206','sci207':'SCI-207','sci211':'SCI-211','informe':'Informe de situación'};
+var LS=window.localStorage,P=Storage.prototype,gi=P.getItem,si=P.setItem,ri=P.removeItem;
+function raw(k){try{return gi.call(LS,k)}catch(e){return null}}
+function rawSet(k,v){try{si.call(LS,k,v)}catch(e){}}
+function rawDel(k){try{ri.call(LS,k)}catch(e){}}
+var R=null;try{R=JSON.parse(raw(REG)||'null')}catch(e){}
+if(!R||!R.list||!R.list.length){var n=Date.now();R={v:1,act:'p1',list:[{id:'p1',nom:'Proyecto 1',t:n,mod:n,legacy:true}]};rawSet(REG,JSON.stringify(R))}
+function guardarReg(){rawSet(REG,JSON.stringify(R))}
+function get(id){for(var i=0;i<R.list.length;i++)if(R.list[i].id===id)return R.list[i];return null}
+var act=get(R.act)||R.list[0];if(R.act!==act.id){R.act=act.id;guardarReg()}
+function pk(p,k){return p.legacy?k:'p:'+p.id+':'+k}
+var tm=null;function tocar(){act.mod=Date.now();clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
+addEventListener('pagehide',function(){if(tm){clearTimeout(tm);guardarReg()}});
+P.getItem=function(k){return gi.call(this,this===LS&&SC.test(k)?pk(act,k):k)};
+P.setItem=function(k,v){if(this===LS&&SC.test(k)){tocar();return si.call(this,pk(act,k),v)}return si.call(this,k,v)};
+P.removeItem=function(k){if(this===LS&&SC.test(k)){tocar();return ri.call(this,pk(act,k))}return ri.call(this,k)};
+function dbOf(p){return p.legacy?'tkabi-mapa':'tkabi-mapa-'+p.id}
+function abrirDB(n){return new Promise(function(ok,no){var r=indexedDB.open(n,2);r.onupgradeneeded=function(){var d=r.result;['fotos','capas'].forEach(function(s){if(!d.objectStoreNames.contains(s))d.createObjectStore(s)})};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}
+function todo(d,s){return new Promise(function(ok,no){var t=d.transaction(s),st=t.objectStore(s),K=st.getAllKeys(),V=st.getAll();t.oncomplete=function(){ok(K.result.map(function(k,i){return[k,V.result[i]]}))};t.onerror=function(){no(t.error)}})}
+function poner(d,s,it){return new Promise(function(ok,no){if(!it.length)return ok();var t=d.transaction(s,'readwrite'),st=t.objectStore(s);it.forEach(function(x){st.put(x[1],x[0])});t.oncomplete=ok;t.onerror=function(){no(t.error)}})}
+function copiarDB(a,b){
+  return Promise.all([abrirDB(a),abrirDB(b)]).then(function(ds){
+    var A=ds[0],B=ds[1];
+    return ['fotos','capas'].reduce(function(pr,s){return pr.then(function(){return todo(A,s)}).then(function(it){return poner(B,s,it)})},Promise.resolve()).then(function(){A.close();B.close()});
+  });
+}
+function claves(p){
+  var o=[],pre='p:'+p.id+':';
+  for(var i=0;i<LS.length;i++){var k=LS.key(i);
+    if(p.legacy){if(SC.test(k))o.push([k,k])}
+    else if(k.indexOf(pre)===0&&SC.test(k.slice(pre.length)))o.push([k.slice(pre.length),k]);
+  }
+  return o;
+}
+function vacio(o){
+  if(o==null||o==='')return true;
+  if(Array.isArray(o))return o.every(vacio);
+  if(typeof o==='object')return Object.keys(o).every(function(k){return k==='capa'||vacio(o[k])});
+  return false;
+}
+function nuevoId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return p.nom===n}))n=b+' ('+(i++)+')';return n}
+function crear(nom,extra){var t=Date.now(),p={id:nuevoId(),nom:nom,t:t,mod:t};R.list.push(p);guardarReg();return p}
+function bytesB64(b){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(f.result)};f.onerror=function(){no(f.error)};f.readAsDataURL(b)})}
+window.TKP={
+  act:function(){return{id:act.id,nom:act.nom}},
+  lista:function(){return R.list.map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
+  db:function(){return dbOf(act)},
+  etiquetas:LAB,
+  resumen:function(id){
+    var p=get(id);if(!p)return[];
+    return claves(p).filter(function(c){return LAB[c[0]]}).filter(function(c){try{return!vacio(JSON.parse(raw(c[1])))}catch(e){return false}}).map(function(c){return c[0]});
+  },
+  nuevo:function(nom){
+    nom=(nom||'').trim()||('Proyecto '+(R.list.length+1));var p=crear(nombreLibre(nom));R.act=p.id;act=p;guardarReg();return p.id;
+  },
+  abrir:function(id){var p=get(id);if(p){R.act=id;act=p;guardarReg()}},
+  renombrar:function(id,nom){var p=get(id);nom=(nom||'').trim();if(p&&nom){p.nom=nom;guardarReg()}},
+  duplicar:function(id){
+    var p=get(id);if(!p)return Promise.reject(new Error('No existe'));
+    var np=crear(nombreLibre(p.nom+' (copia)'));
+    claves(p).forEach(function(c){var v=raw(c[1]);if(v!=null)rawSet(pk(np,c[0]),v)});
+    return copiarDB(dbOf(p),dbOf(np)).then(function(){return np.id});
+  },
+  eliminar:function(id){
+    var p=get(id);if(!p)return Promise.resolve();
+    claves(p).forEach(function(c){rawDel(c[1])});
+    R.list.splice(R.list.indexOf(p),1);
+    if(!R.list.length){var q=crear('Proyecto 1');R.act=q.id}
+    else if(R.act===id)R.act=R.list[0].id;act=get(R.act);
+    guardarReg();
+    return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(dbOf(p));r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}});
+  },
+  exportar:function(id,conVictimas){
+    var p=get(id);if(!p)return Promise.reject(new Error('No existe'));
+    var datos={};claves(p).forEach(function(c){if(c[0]==='sci207'&&!conVictimas)return;var v=raw(c[1]);if(v!=null)datos[c[0]]=v});
+    return abrirDB(dbOf(p)).then(function(d){return todo(d,'fotos').then(function(it){d.close();return it})}).then(function(it){
+      return Promise.all(it.map(function(x){return bytesB64(x[1]).then(function(u){return[x[0],u]})}));
+    }).then(function(fs){
+      var f={};fs.forEach(function(x){f[x[0]]=x[1]});
+      return new Blob([JSON.stringify({tkabi:1,app:'TKabi App',nom:p.nom,exportado:new Date().toISOString(),datos:datos,fotos:f})],{type:'application/json'});
+    });
+  },
+  importar:function(texto){
+    var o;try{o=JSON.parse(texto)}catch(e){return Promise.reject(new Error('El archivo no es un proyecto de TKabi.'))}
+    if(!o||o.tkabi!==1||typeof o.datos!=='object')return Promise.reject(new Error('El archivo no es un proyecto de TKabi.'));
+    var p=crear(nombreLibre(String(o.nom||'Proyecto importado').slice(0,80)));
+    Object.keys(o.datos).forEach(function(k){if(SC.test(k)&&typeof o.datos[k]==='string')rawSet(pk(p,k),o.datos[k])});
+    var ids=Object.keys(o.fotos||{});
+    if(!ids.length)return Promise.resolve(p.id);
+    return abrirDB(dbOf(p)).then(function(d){
+      return Promise.all(ids.map(function(k){return fetch(o.fotos[k]).then(function(r){return r.blob()}).then(function(b){return[k,b]})})).then(function(it){return poner(d,'fotos',it)}).then(function(){d.close();return p.id});
+    });
+  }
+};
+/* indicador del proyecto abierto en cada herramienta */
+function pastilla(){
+  if(location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')===''||document.getElementById('pbar'))return;
+  var nom=act.nom,sw=document.querySelector('.sw');
+  if(sw&&!sw.querySelector('.tkp')){
+    var st=document.createElement('style');st.textContent='.sw{display:flex!important;align-items:center;justify-content:space-between;gap:8px}.tkp{display:inline-block;max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px system-ui,sans-serif;line-height:40px;padding:0 12px;border-radius:8px;background:#ffffff26;color:#fff;text-decoration:none}';
+    document.head.appendChild(st);
+    var a=document.createElement('a');a.className='tkp';a.href='../?proyectos';a.textContent='📁 '+nom;a.title='Proyecto abierto: '+nom+' (toque para cambiar)';sw.appendChild(a);
+  }
+  var sp=document.querySelector('.tt span');
+  if(sp&&!sp.dataset.tkp){sp.dataset.tkp=1;sp.textContent=sp.textContent+' · '+nom;var tt=sp.parentNode;tt.style.cursor='pointer';tt.title='Proyecto abierto: '+nom+' (toque para cambiar)';tt.onclick=function(){location.href='../?proyectos'}}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pastilla);else pastilla();
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -949,7 +1062,7 @@ function mantener(mk,m){
   el.addEventListener('contextmenu',ev=>ev.preventDefault());
 }
 /* ---------- fotos (IndexedDB) ---------- */
-const DB=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('tkabi-mapa',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('fotos'))d.createObjectStore('fotos');if(!d.objectStoreNames.contains('capas'))d.createObjectStore('capas')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const DB=()=>new Promise((ok,no)=>{try{const r=indexedDB.open((window.TKP?TKP.db():'tkabi-mapa'),2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('fotos'))d.createObjectStore('fotos');if(!d.objectStoreNames.contains('capas'))d.createObjectStore('capas')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
 const fput=(id,b)=>DB().then(d=>new Promise((ok,no)=>{const t=d.transaction('fotos','readwrite');t.objectStore('fotos').put(b,id);t.oncomplete=ok;t.onerror=()=>no(t.error)}));
 const fget=id=>DB().then(d=>new Promise((ok,no)=>{const q=d.transaction('fotos').objectStore('fotos').get(id);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>no(q.error)})).catch(()=>null);
 const fdel=id=>id&&DB().then(d=>{d.transaction('fotos','readwrite').objectStore('fotos').delete(id)}).catch(()=>0);
