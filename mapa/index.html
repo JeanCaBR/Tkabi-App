@@ -102,12 +102,12 @@ window.TKP={
       return Promise.all(it.map(function(x){return bytesB64(x[1]).then(function(u){return[x[0],u]})}));
     }).then(function(fs){
       var f={};fs.forEach(function(x){f[x[0]]=x[1]});
-      return new Blob([JSON.stringify({tkabi:1,app:'TKabi App',nom:p.nom,exportado:new Date().toISOString(),datos:datos,fotos:f})],{type:'application/json'});
+      return new Blob([JSON.stringify({tkabi:1,app:'Tkabi App',nom:p.nom,exportado:new Date().toISOString(),datos:datos,fotos:f})],{type:'application/json'});
     });
   },
   importar:function(texto){
-    var o;try{o=JSON.parse(texto)}catch(e){return Promise.reject(new Error('El archivo no es un proyecto de TKabi.'))}
-    if(!o||o.tkabi!==1||typeof o.datos!=='object')return Promise.reject(new Error('El archivo no es un proyecto de TKabi.'));
+    var o;try{o=JSON.parse(texto)}catch(e){return Promise.reject(new Error('El archivo no es un proyecto de Tkabi.'))}
+    if(!o||o.tkabi!==1||typeof o.datos!=='object')return Promise.reject(new Error('El archivo no es un proyecto de Tkabi.'));
     var p=crear(nombreLibre(String(o.nom||'Proyecto importado').slice(0,80)));
     Object.keys(o.datos).forEach(function(k){if(SC.test(k)&&typeof o.datos[k]==='string')rawSet(pk(p,k),o.datos[k])});
     var ids=Object.keys(o.fotos||{});
@@ -154,7 +154,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Mapa del incendio · TKabi App</title>
+<title>Mapa del incendio · Tkabi App</title>
 <style>
 /* required styles */
 
@@ -930,7 +930,7 @@ dialog#dpt .row2{margin-top:14px}
 <div class="top">
 <a href="../" aria-label="Volver al inicio" style="color:var(--pri);font:700 22px/1 system-ui;text-decoration:none;padding:6px 4px">←</a>
 <svg viewBox="-4 -4 60 62" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="fgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset=".55" stop-color="#c8261b"/><stop offset="1" stop-color="#7d1410"/></linearGradient><linearGradient id="ygl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset=".5" stop-color="#f7bd0a"/><stop offset="1" stop-color="#e08f00"/></linearGradient><linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8f69"/><stop offset="1" stop-color="#17402f"/></linearGradient></defs><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-45) translate(-3 0) scale(1.12)"><path d="M-22-2h9v4h-9z"/><path d="M-13-4v8"/><path d="M-13-3H14c4 0 6.8 2.2 8 6H-13z"/></g><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-135) translate(-5 0) scale(1.12)"><rect x="-7" y="-2.8" width="29" height="5.6" rx="2.8"/><path d="M-3.5 0H18.5" stroke-dasharray="1 1.6"/><rect x="-18" y="-6" width="11" height="12" rx="2.4" fill="url(#ggl)"/><path d="M-18 3.5L-27 -4.5L-13.5 -6"/><path d="M-21 -1.4l3.6 1.6" stroke-width="1.2"/><path d="M-15 6V9.5Q-15 11.5 -13 11.5H-10.5Q-8.5 11.5 -8.5 9.5V6"/><path d="M-15.2-1.6H-9.8M-15.2 1.4H-9.8" stroke-width="1.3" stroke="#fff"/><circle cx="-12.5" cy="3.6" r=".9" fill="currentColor" stroke="none"/></g><path d="M24 11L38 36H10z" style="fill:var(--card,#fff)" stroke="url(#ygl)" stroke-width="2.6"/><path d="M24.6 13.6 12.4 35" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z" fill="url(#fgl)" stroke="#7d1410" stroke-width="1.2"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 16c.9 3.4 4.8 5.2 4.8 9.4a4.8 4.8 0 0 1-9.6 0c0-1.8.9-3 1.9-4 .2 1.7 1 2.5 1.9 2.8C22.6 21.8 22.8 19 24 16z" fill="#ffb27a" fill-opacity=".75" stroke="none"/><path d="M21.4 21.8q.6-2.4 1.8-3.8" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/></svg>
-<div class="tt"><b>TKabi App</b><span>Mapa del incendio</span></div>
+<div class="tt"><b>Tkabi App</b><span>Mapa del incendio</span></div>
 <button type="button" id="chip" hidden aria-label="Ver resumen"></button>
 </div>
 <div id="map"></div>
@@ -1056,6 +1056,7 @@ function ha(p){
 }
 function km(p){let d=0;for(let i=0;i<p.length;i++){const j=(i+1)%p.length;d+=map.distance(p[i],p[j])}return d/1000}
 const guardar=()=>{try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}};
+const lenL=p=>{let d=0;for(let i=1;i<p.length;i++)d+=map.distance(p[i-1],p[i]);return d};
 const pdel=(t,fn)=>{
   const d=document.createElement('div'),b=document.createElement('button');
   d.innerHTML='<b>'+esc(t)+'</b><br>';b.textContent='Eliminar';
@@ -1254,7 +1255,7 @@ function audioOn(){
     if(!AUD){AUD=new Audio(silencio());AUD.loop=true}
     AUD.play().catch(()=>{});
     if('mediaSession' in navigator){
-      navigator.mediaSession.metadata=new MediaMetadata({title:'TKabi · grabando track',artist:'Reportes de incendios forestales'});
+      navigator.mediaSession.metadata=new MediaMetadata({title:'Tkabi · grabando track',artist:'Reportes de incendios forestales'});
       navigator.mediaSession.setActionHandler('pause',()=>{if(REC&&REC.estado==='rec')pausarTrack()});
       navigator.mediaSession.setActionHandler('play',()=>{if(REC&&REC.estado==='pausa')reanudarTrack()});
     }
@@ -1793,7 +1794,7 @@ function pintar(){
   });
   M.lines.forEach((l,i)=>{
     const t=LT[l.t];if(!t||!it)return;
-    L.polyline(l.pts,{color:'#000',weight:Math.max(HIT,t[3]+8),opacity:.001,interactive:true}).bindPopup(pdel(t[0],()=>{M.lines.splice(i,1);guardar();pintar()})).addTo(G);
+    L.polyline(l.pts,{color:'#000',weight:Math.max(HIT,t[3]+8),opacity:.001,interactive:true}).bindPopup(pdel(t[0]+' · '+fmtD(lenL(l.pts)),()=>{M.lines.splice(i,1);guardar();pintar()})).addTo(G);
   });
   M.tracks.forEach(t=>{if(!t.rec)pintarTrack(t,false)});
   M.marks.forEach((m,i)=>{
@@ -2050,7 +2051,7 @@ const gj=()=>({type:'FeatureCollection',features:[]
   .concat(M.grid?gridCells(M.grid).map(c=>({type:'Feature',properties:{tipo:'sector',sector:c.n},geometry:{type:'Polygon',coordinates:[ring(c.ring,false).map(q=>[q[1],q[0]])]}})):[])});
 function gpx(){
   const x=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  let s='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="TKabi App" xmlns="http://www.topografix.com/GPX/1/1">';
+  let s='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Tkabi App" xmlns="http://www.topografix.com/GPX/1/1">';
   M.marks.forEach(m=>{if(SY[m.k])s+='<wpt lat="'+m.lat+'" lon="'+m.lng+'"><name>'+x(m.txt||SY[m.k][0])+'</name>'+(m.des?'<desc>'+x(m.des)+'</desc>':'')+'<type>'+x(SY[m.k][0])+'</type></wpt>'});
   M.tracks.forEach(t=>{if(t.pts.length>1)s+='<trk><name>'+x(t.nom||'Track')+'</name>'+tsegs(t.pts,p=>p).map(sg=>'<trkseg>'+sg.map(p=>'<trkpt lat="'+p[0]+'" lon="'+p[1]+'"><time>'+new Date(p[2]).toISOString()+'</time></trkpt>').join('')+'</trkseg>').join('')+'</trk>'});
   return s+'</gpx>';

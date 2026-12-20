@@ -102,12 +102,12 @@ window.TKP={
       return Promise.all(it.map(function(x){return bytesB64(x[1]).then(function(u){return[x[0],u]})}));
     }).then(function(fs){
       var f={};fs.forEach(function(x){f[x[0]]=x[1]});
-      return new Blob([JSON.stringify({tkabi:1,app:'TKabi App',nom:p.nom,exportado:new Date().toISOString(),datos:datos,fotos:f})],{type:'application/json'});
+      return new Blob([JSON.stringify({tkabi:1,app:'Tkabi App',nom:p.nom,exportado:new Date().toISOString(),datos:datos,fotos:f})],{type:'application/json'});
     });
   },
   importar:function(texto){
-    var o;try{o=JSON.parse(texto)}catch(e){return Promise.reject(new Error('El archivo no es un proyecto de TKabi.'))}
-    if(!o||o.tkabi!==1||typeof o.datos!=='object')return Promise.reject(new Error('El archivo no es un proyecto de TKabi.'));
+    var o;try{o=JSON.parse(texto)}catch(e){return Promise.reject(new Error('El archivo no es un proyecto de Tkabi.'))}
+    if(!o||o.tkabi!==1||typeof o.datos!=='object')return Promise.reject(new Error('El archivo no es un proyecto de Tkabi.'));
     var p=crear(nombreLibre(String(o.nom||'Proyecto importado').slice(0,80)));
     Object.keys(o.datos).forEach(function(k){if(SC.test(k)&&typeof o.datos[k]==='string')rawSet(pk(p,k),o.datos[k])});
     var ids=Object.keys(o.fotos||{});

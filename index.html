@@ -102,12 +102,12 @@ window.TKP={
       return Promise.all(it.map(function(x){return bytesB64(x[1]).then(function(u){return[x[0],u]})}));
     }).then(function(fs){
       var f={};fs.forEach(function(x){f[x[0]]=x[1]});
-      return new Blob([JSON.stringify({tkabi:1,app:'TKabi App',nom:p.nom,exportado:new Date().toISOString(),datos:datos,fotos:f})],{type:'application/json'});
+      return new Blob([JSON.stringify({tkabi:1,app:'Tkabi App',nom:p.nom,exportado:new Date().toISOString(),datos:datos,fotos:f})],{type:'application/json'});
     });
   },
   importar:function(texto){
-    var o;try{o=JSON.parse(texto)}catch(e){return Promise.reject(new Error('El archivo no es un proyecto de TKabi.'))}
-    if(!o||o.tkabi!==1||typeof o.datos!=='object')return Promise.reject(new Error('El archivo no es un proyecto de TKabi.'));
+    var o;try{o=JSON.parse(texto)}catch(e){return Promise.reject(new Error('El archivo no es un proyecto de Tkabi.'))}
+    if(!o||o.tkabi!==1||typeof o.datos!=='object')return Promise.reject(new Error('El archivo no es un proyecto de Tkabi.'));
     var p=crear(nombreLibre(String(o.nom||'Proyecto importado').slice(0,80)));
     Object.keys(o.datos).forEach(function(k){if(SC.test(k)&&typeof o.datos[k]==='string')rawSet(pk(p,k),o.datos[k])});
     var ids=Object.keys(o.fotos||{});
@@ -154,8 +154,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<script>try{if(localStorage.getItem("tkabi-nube")==="1")document.documentElement.classList.add("ses")}catch(e){}</script>
-<title>TKabi App · Gestión de Incendios Forestales</title>
+<script>try{var h=document.documentElement;if(localStorage.getItem("tkabi-nube")==="1")h.classList.add("ses");if(localStorage.getItem("tkabi-fx")!=="0")h.classList.add("fx")}catch(e){}</script>
+<title>Tkabi App · Gestión de Incendios Forestales</title>
 <style>
 :root{--ink:#16211b;--mut:#55625a;--bg:#eef1ea;--card:#fff;--line:#c9d1c6;--pri:#1f4d3a;--onpri:#fff;--acc:#c2410c}
 @media(prefers-color-scheme:dark){:root{--ink:#eef3ec;--mut:#a9b5ad;--bg:#121a15;--card:#1b2620;--line:#37463c;--pri:#7fd1a3;--onpri:#0e1a13;--acc:#ff8a4c}}
@@ -191,13 +191,34 @@ details.grp>summary::-webkit-details-marker{display:none}
 .row:hover,.row:focus-visible{background:var(--bg);outline:none}.row:focus-visible{box-shadow:0 0 0 3px var(--acc)}
 .row i{flex:none;min-width:34px;height:30px;padding:0 6px;border-radius:8px;background:var(--bg);color:var(--pri);border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}
 .row b{display:block;font-size:16px}.row small{display:block;color:var(--mut);font-size:13px;line-height:1.3;margin-top:1px}
+
+/* ---- diseño con fondo y color (se puede apagar desde el menú «Hola») ---- */
+html.fx body{position:relative}
+html.fx body::before,html.fx body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1}
+html.fx body::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22380%22 height=%22380%22 viewBox=%220 0 380 380%22%3E%3Cpath transform=%22translate(40 50) rotate(-12) scale(0.9) translate(-24 -23)%22 d=%22M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z%22 fill=%22%23ff6b3d%22/%3E%3Cpath transform=%22translate(210 30) rotate(14) scale(0.55) translate(-24 -23)%22 d=%22M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z%22 fill=%22%23f7bd0a%22/%3E%3Cpath transform=%22translate(320 120) rotate(-6) scale(1.1) translate(-24 -23)%22 d=%22M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z%22 fill=%22%23c8261b%22/%3E%3Cpath transform=%22translate(120 170) rotate(20) scale(0.6) translate(-24 -23)%22 d=%22M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z%22 fill=%22%23f7bd0a%22/%3E%3Cpath transform=%22translate(250 230) rotate(-18) scale(0.8) translate(-24 -23)%22 d=%22M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z%22 fill=%22%23ff6b3d%22/%3E%3Cpath transform=%22translate(30 290) rotate(8) scale(1.0) translate(-24 -23)%22 d=%22M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z%22 fill=%22%23c8261b%22/%3E%3Cpath transform=%22translate(170 330) rotate(-10) scale(0.5) translate(-24 -23)%22 d=%22M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z%22 fill=%22%23ff6b3d%22/%3E%3Cpath transform=%22translate(330 320) rotate(16) scale(0.6) translate(-24 -23)%22 d=%22M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z%22 fill=%22%23f7bd0a%22/%3E%3Cpath transform=%22translate(90 100) rotate(0) scale(0.35) translate(-24 -23)%22 d=%22M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z%22 fill=%22%23ff6b3d%22/%3E%3Cpath transform=%22translate(285 60) rotate(-20) scale(0.4) translate(-24 -23)%22 d=%22M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z%22 fill=%22%23c8261b%22/%3E%3C/svg%3E");background-size:380px 380px;opacity:.16}
+html.fx body::after{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-4 -4 60 62%22 fill=%22none%22 stroke=%22%232f7a58%22 stroke-width=%222.4%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cdefs%3E%3ClinearGradient id=%22fgl%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ff6b3d%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%23c8261b%22/%3E%3Cstop offset=%221%22 stop-color=%22%237d1410%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22ygl%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffe46b%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23f7bd0a%22/%3E%3Cstop offset=%221%22 stop-color=%22%23e08f00%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22ggl%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%233f8f69%22/%3E%3Cstop offset=%221%22 stop-color=%22%2317402f%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg stroke=%22url(%23ggl)%22 stroke-width=%221.7%22 transform=%22translate(24 24) rotate(-45) translate(-3 0) scale(1.12)%22%3E%3Cpath d=%22M-22-2h9v4h-9z%22/%3E%3Cpath d=%22M-13-4v8%22/%3E%3Cpath d=%22M-13-3H14c4 0 6.8 2.2 8 6H-13z%22/%3E%3C/g%3E%3Cg stroke=%22url(%23ggl)%22 stroke-width=%221.7%22 transform=%22translate(24 24) rotate(-135) translate(-5 0) scale(1.12)%22%3E%3Crect x=%22-7%22 y=%22-2.8%22 width=%2229%22 height=%225.6%22 rx=%222.8%22/%3E%3Cpath d=%22M-3.5 0H18.5%22 stroke-dasharray=%221 1.6%22/%3E%3Crect x=%22-18%22 y=%22-6%22 width=%2211%22 height=%2212%22 rx=%222.4%22 fill=%22url(%23ggl)%22/%3E%3Cpath d=%22M-18 3.5L-27 -4.5L-13.5 -6%22/%3E%3Cpath d=%22M-21 -1.4l3.6 1.6%22 stroke-width=%221.2%22/%3E%3Cpath d=%22M-15 6V9.5Q-15 11.5 -13 11.5H-10.5Q-8.5 11.5 -8.5 9.5V6%22/%3E%3Cpath d=%22M-15.2-1.6H-9.8M-15.2 1.4H-9.8%22 stroke-width=%221.3%22 stroke=%22%23fff%22/%3E%3Ccircle cx=%22-12.5%22 cy=%223.6%22 r=%22.9%22 fill=%22%232f7a58%22 stroke=%22none%22/%3E%3C/g%3E%3Cpath d=%22M24 11L38 36H10z%22 fill=%22%23ffffff%22 stroke=%22url(%23ygl)%22 stroke-width=%222.6%22/%3E%3Cpath d=%22M24.6 13.6 12.4 35%22 stroke=%22%23fff%22 stroke-opacity=%22.55%22 stroke-width=%22.9%22/%3E%3Cpath transform=%22translate(9.1 11.9) scale(.62)%22 d=%22M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z%22 fill=%22url(%23fgl)%22 stroke=%22%237d1410%22 stroke-width=%221.2%22/%3E%3Cpath transform=%22translate(9.1 11.9) scale(.62)%22 d=%22M24 16c.9 3.4 4.8 5.2 4.8 9.4a4.8 4.8 0 0 1-9.6 0c0-1.8.9-3 1.9-4 .2 1.7 1 2.5 1.9 2.8C22.6 21.8 22.8 19 24 16z%22 fill=%22%23ffb27a%22 fill-opacity=%22.75%22 stroke=%22none%22/%3E%3Cpath d=%22M21.4 21.8q.6-2.4 1.8-3.8%22 stroke=%22%23fff%22 stroke-opacity=%22.7%22 stroke-width=%22.8%22 fill=%22none%22/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center 52%;background-size:min(125vw,92vh,860px);opacity:.15}
+@media(prefers-color-scheme:dark){html.fx body::before{opacity:.10}html.fx body::after{opacity:.09}}
+html.fx .brand{position:relative;padding-bottom:14px}
+html.fx .brand::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:4px;background:linear-gradient(90deg,#2f7a58 0 34%,#e8590c 34% 67%,#f7bd0a 67%)}
+html.fx .wm{background:linear-gradient(90deg,var(--pri),#e8590c);-webkit-background-clip:text;background-clip:text;color:transparent}
+html.fx .card,html.fx .grp,html.fx .pbar{background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(2px)}
+html.fx .pbar{border-left:6px solid #e8590c}
+html.fx .card{border-left:6px solid var(--pri)}
+html.fx #vis-guest .card:nth-of-type(2){border-left-color:#e8590c}html.fx #vis-guest .card:nth-of-type(2) b i{background:#e8590c;color:#fff}
+html.fx #vis-guest .card:nth-of-type(3){border-left-color:#f7bd0a}html.fx #vis-guest .card:nth-of-type(3) b i{background:#f7bd0a;color:#3a2a00}
+html.fx #ginf{border-left:6px solid var(--pri)}
+html.fx a.grp.lnk{border-left:6px solid #e8590c}html.fx a.grp.lnk .gi{background:#e8590c;color:#fff}
+html.fx #hshare{border-left:6px solid #f7bd0a}html.fx #hshare .gi{background:#f7bd0a;color:#3a2a00}
+html.fx .row:hover i,html.fx .row:focus-visible i{border-color:#e8590c;color:#e8590c}
+html.fx .ubtn{border-color:#e8590c;color:var(--ink)}
+html.fx .foot{position:relative}
 </style>
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
 <body>
 <main>
 <div class="brand">
 <svg class="logo" viewBox="-4 -4 60 62" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="fgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset=".55" stop-color="#c8261b"/><stop offset="1" stop-color="#7d1410"/></linearGradient><linearGradient id="ygl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset=".5" stop-color="#f7bd0a"/><stop offset="1" stop-color="#e08f00"/></linearGradient><linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8f69"/><stop offset="1" stop-color="#17402f"/></linearGradient></defs><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-45) translate(-3 0) scale(1.12)"><path d="M-22-2h9v4h-9z"/><path d="M-13-4v8"/><path d="M-13-3H14c4 0 6.8 2.2 8 6H-13z"/></g><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-135) translate(-5 0) scale(1.12)"><rect x="-7" y="-2.8" width="29" height="5.6" rx="2.8"/><path d="M-3.5 0H18.5" stroke-dasharray="1 1.6"/><rect x="-18" y="-6" width="11" height="12" rx="2.4" fill="url(#ggl)"/><path d="M-18 3.5L-27 -4.5L-13.5 -6"/><path d="M-21 -1.4l3.6 1.6" stroke-width="1.2"/><path d="M-15 6V9.5Q-15 11.5 -13 11.5H-10.5Q-8.5 11.5 -8.5 9.5V6"/><path d="M-15.2-1.6H-9.8M-15.2 1.4H-9.8" stroke-width="1.3" stroke="#fff"/><circle cx="-12.5" cy="3.6" r=".9" fill="currentColor" stroke="none"/></g><path d="M24 11L38 36H10z" style="fill:var(--card,#fff)" stroke="url(#ygl)" stroke-width="2.6"/><path d="M24.6 13.6 12.4 35" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z" fill="url(#fgl)" stroke="#7d1410" stroke-width="1.2"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 16c.9 3.4 4.8 5.2 4.8 9.4a4.8 4.8 0 0 1-9.6 0c0-1.8.9-3 1.9-4 .2 1.7 1 2.5 1.9 2.8C22.6 21.8 22.8 19 24 16z" fill="#ffb27a" fill-opacity=".75" stroke="none"/><path d="M21.4 21.8q.6-2.4 1.8-3.8" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/></svg>
-<div class="bt"><span class="wm">TKabi App</span><span class="tag">Gestión de Incendios Forestales</span></div>
+<div class="bt"><span class="wm">Tkabi App</span><span class="tag">Gestión de Incendios Forestales</span></div>
 <button type="button" class="ubtn" id="ubtn" aria-haspopup="dialog"><span id="ugr">Hola</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 <button type="button" class="ubtn" id="hlogin">Iniciar sesión</button>
 </div>
@@ -311,6 +332,7 @@ dialog#udlg{width:min(94vw,400px);border:0;border-radius:18px;padding:20px;backg
 #udlg .seg3 button.on{background:var(--pri);color:var(--onpri)}
 #udlg .big{width:100%;min-height:50px;border-radius:12px;border:2px solid #c92a2a;background:transparent;color:#c92a2a;font:700 16px system-ui,sans-serif;cursor:pointer;margin-top:18px}
 #udlg .lk{display:block;margin:10px auto 0;border:0;background:none;color:var(--pri);text-decoration:underline;font:15px system-ui,sans-serif;cursor:pointer;min-height:36px}
+#udlg .seg2{grid-template-columns:1fr 1fr}
 </style>
 <dialog id="pdlg"><h2>Mis proyectos</h2><p>Cada incendio es un proyecto con su propio mapa y formularios. Todo se guarda solo en este dispositivo.</p>
 <div class="top"><button type="button" class="main" id="pnew">+ Nuevo proyecto</button><button type="button" id="pimp">Importar archivo</button><button type="button" id="pcls" style="margin-left:auto">Cerrar</button></div>
@@ -318,7 +340,7 @@ dialog#udlg{width:min(94vw,400px);border:0;border-radius:18px;padding:20px;backg
 <input type="file" id="pfile" accept=".tkabi,.json,application/json" hidden>
 <div id="plist"></div><div id="pdis"></div><div id="pmsg" role="status"></div></dialog>
 <dialog id="ldlg">
-<div class="lh"><svg viewBox="-4 -4 60 62" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="fgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset=".55" stop-color="#c8261b"/><stop offset="1" stop-color="#7d1410"/></linearGradient><linearGradient id="ygl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset=".5" stop-color="#f7bd0a"/><stop offset="1" stop-color="#e08f00"/></linearGradient><linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8f69"/><stop offset="1" stop-color="#17402f"/></linearGradient></defs><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-45) translate(-3 0) scale(1.12)"><path d="M-22-2h9v4h-9z"/><path d="M-13-4v8"/><path d="M-13-3H14c4 0 6.8 2.2 8 6H-13z"/></g><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-135) translate(-5 0) scale(1.12)"><rect x="-7" y="-2.8" width="29" height="5.6" rx="2.8"/><path d="M-3.5 0H18.5" stroke-dasharray="1 1.6"/><rect x="-18" y="-6" width="11" height="12" rx="2.4" fill="url(#ggl)"/><path d="M-18 3.5L-27 -4.5L-13.5 -6"/><path d="M-21 -1.4l3.6 1.6" stroke-width="1.2"/><path d="M-15 6V9.5Q-15 11.5 -13 11.5H-10.5Q-8.5 11.5 -8.5 9.5V6"/><path d="M-15.2-1.6H-9.8M-15.2 1.4H-9.8" stroke-width="1.3" stroke="#fff"/><circle cx="-12.5" cy="3.6" r=".9" fill="currentColor" stroke="none"/></g><path d="M24 11L38 36H10z" style="fill:var(--card,#fff)" stroke="url(#ygl)" stroke-width="2.6"/><path d="M24.6 13.6 12.4 35" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z" fill="url(#fgl)" stroke="#7d1410" stroke-width="1.2"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 16c.9 3.4 4.8 5.2 4.8 9.4a4.8 4.8 0 0 1-9.6 0c0-1.8.9-3 1.9-4 .2 1.7 1 2.5 1.9 2.8C22.6 21.8 22.8 19 24 16z" fill="#ffb27a" fill-opacity=".75" stroke="none"/><path d="M21.4 21.8q.6-2.4 1.8-3.8" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/></svg><b>TKabi App</b></div>
+<div class="lh"><svg viewBox="-4 -4 60 62" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="fgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset=".55" stop-color="#c8261b"/><stop offset="1" stop-color="#7d1410"/></linearGradient><linearGradient id="ygl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset=".5" stop-color="#f7bd0a"/><stop offset="1" stop-color="#e08f00"/></linearGradient><linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8f69"/><stop offset="1" stop-color="#17402f"/></linearGradient></defs><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-45) translate(-3 0) scale(1.12)"><path d="M-22-2h9v4h-9z"/><path d="M-13-4v8"/><path d="M-13-3H14c4 0 6.8 2.2 8 6H-13z"/></g><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-135) translate(-5 0) scale(1.12)"><rect x="-7" y="-2.8" width="29" height="5.6" rx="2.8"/><path d="M-3.5 0H18.5" stroke-dasharray="1 1.6"/><rect x="-18" y="-6" width="11" height="12" rx="2.4" fill="url(#ggl)"/><path d="M-18 3.5L-27 -4.5L-13.5 -6"/><path d="M-21 -1.4l3.6 1.6" stroke-width="1.2"/><path d="M-15 6V9.5Q-15 11.5 -13 11.5H-10.5Q-8.5 11.5 -8.5 9.5V6"/><path d="M-15.2-1.6H-9.8M-15.2 1.4H-9.8" stroke-width="1.3" stroke="#fff"/><circle cx="-12.5" cy="3.6" r=".9" fill="currentColor" stroke="none"/></g><path d="M24 11L38 36H10z" style="fill:var(--card,#fff)" stroke="url(#ygl)" stroke-width="2.6"/><path d="M24.6 13.6 12.4 35" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z" fill="url(#fgl)" stroke="#7d1410" stroke-width="1.2"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 16c.9 3.4 4.8 5.2 4.8 9.4a4.8 4.8 0 0 1-9.6 0c0-1.8.9-3 1.9-4 .2 1.7 1 2.5 1.9 2.8C22.6 21.8 22.8 19 24 16z" fill="#ffb27a" fill-opacity=".75" stroke="none"/><path d="M21.4 21.8q.6-2.4 1.8-3.8" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/></svg><b>Tkabi App</b></div>
 <h2>Iniciar sesión</h2><p class="ls">Con su cuenta guarda proyectos en la nube y usa todos los formularios.</p>
 <button type="button" class="gbtn" id="lgo"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuar con Google</button>
 <div class="sep"><span>o con su correo</span></div>
@@ -339,11 +361,12 @@ dialog#udlg{width:min(94vw,400px);border:0;border-radius:18px;padding:20px;backg
 <dialog id="udlg"><h2 id="unom">Su cuenta</h2><p id="umail" class="ls"></p>
 <h3>Apariencia</h3><div class="seg3" id="utema"><button type="button" data-t="auto">Automático</button><button type="button" data-t="claro">Claro</button><button type="button" data-t="oscuro">Oscuro</button></div>
 <p class="ls" style="margin-top:6px">Automático sigue la configuración de su teléfono.</p>
+<h3>Estilo</h3><div class="seg3 seg2" id="ufx"><button type="button" data-f="1">Con fondo y color</button><button type="button" data-f="0">Sencillo</button></div>
 <button type="button" class="big danger" id="uout">Cerrar sesión</button><button type="button" class="lk" id="ucls">Cerrar</button></dialog>
 <dialog id="qdlg"><h2 id="qtit">Compartir el mapa</h2><p>Quien escanee este código verá el mapa del incendio (solo lectura) sin crear cuenta. No verá los formularios ni el registro de víctimas.</p><div class="qr" id="qimg"></div><div class="ql" id="qurl"></div><div id="qinfo" style="font-size:13px;color:var(--mut)"></div>
 <div class="fr"><button type="button" class="main" id="qcopy">Copiar enlace</button><button type="button" id="qshare">Compartir…</button><button type="button" id="qprint">Imprimir</button></div>
 <div class="fr"><button type="button" class="dn" id="qrev">Revocar código y accesos</button><button type="button" id="qcls">Cerrar</button></div><div id="qmsg" role="status"></div></dialog>
-<script>/* TKabi · nube (cuentas + proyectos en Firestore). Se carga solo cuando se necesita. */
+<script>/* Tkabi · nube (cuentas + proyectos en Firestore). Se carga solo cuando se necesita. */
 (function(){
 if(window.TKN)return;
 var TAM=400000,RUTA=window.TKN_SDK||'nube-sdk.js',cargando=null;
@@ -555,9 +578,11 @@ function saludo(){
 var ud=$('#udlg');
 function pintarTema(){var t=T.tema();[].forEach.call(ud.querySelectorAll('[data-t]'),function(b){b.classList.toggle('on',b.dataset.t===t)})}
 $('#ubtn').onclick=function(){
-  $('#unom').textContent=U?(U.nombre||nombreCorto(U)):'Su cuenta';$('#umail').textContent=U?U.email:'';pintarTema();if(!ud.open)ud.showModal();
+  $('#unom').textContent=U?(U.nombre||nombreCorto(U)):'Su cuenta';$('#umail').textContent=U?U.email:'';pintarTema();pintarFx();if(!ud.open)ud.showModal();
 };
 $('#ucls').onclick=function(){ud.close()};
+function pintarFx(){var on=document.documentElement.classList.contains('fx');[].forEach.call(ud.querySelectorAll('[data-f]'),function(b){b.classList.toggle('on',(b.dataset.f==='1')===on)})}
+$('#ufx').onclick=function(e){var b=e.target.closest('[data-f]');if(!b)return;var on=b.dataset.f==='1';document.documentElement.classList.toggle('fx',on);try{localStorage.setItem('tkabi-fx',on?'1':'0')}catch(x){}pintarFx()};
 $('#utema').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;T.tema(b.dataset.t);pintarTema()};
 $('#uout').onclick=function(){
   if(!confirm('¿Cerrar sesión?\n\nSus proyectos siguen en este dispositivo, pero el menú volverá a mostrar solo el mapa y los mapas de observación.'))return;
@@ -605,7 +630,7 @@ function abrirVis(){$('#svmsg').textContent='';$('#svurl').value='';pintarVis();
 function irA(t){
   t=(t||'').trim();var p=null,k=null;
   try{var q=new URLSearchParams((t.indexOf('?')>=0?t.slice(t.indexOf('?')+1):t).split('#')[0]);p=q.get('p');k=q.get('k')}catch(e){}
-  if(!p||!k){$('#svmsg').textContent='Ese enlace no es de un mapa compartido de TKabi.';return false}
+  if(!p||!k){$('#svmsg').textContent='Ese enlace no es de un mapa compartido de Tkabi.';return false}
   location.href='ver/?p='+encodeURIComponent(p)+'&k='+encodeURIComponent(k);return true;
 }
 ['#gshare','#hshare'].forEach(function(q){var b=$(q);if(b)b.onclick=abrirVis});
@@ -673,7 +698,7 @@ $('#qcopy').onclick=function(){
 };
 $('#qshare').onclick=function(){
   if(!QURL)return;
-  if(navigator.share)navigator.share({title:'TKabi · mapa del incendio',text:'Mapa del incendio (solo lectura)',url:QURL}).catch(function(){});else qmsg('Este navegador no puede compartir directo: use «Copiar enlace».');
+  if(navigator.share)navigator.share({title:'Tkabi · mapa del incendio',text:'Mapa del incendio (solo lectura)',url:QURL}).catch(function(){});else qmsg('Este navegador no puede compartir directo: use «Copiar enlace».');
 };
 $('#qprint').onclick=function(){
   if(!QURL)return;document.body.classList.add('impqr');
