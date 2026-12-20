@@ -362,6 +362,16 @@ const gridLines=g=>{
   const P=gridP(g);
   return[[P(-g.w/6,-g.h/2),P(-g.w/6,g.h/2)],[P(g.w/6,-g.h/2),P(g.w/6,g.h/2)],[P(-g.w/2,0),P(g.w/2,0)]];
 };
+/* tipos de área: [nombre, color, trazo discontinuo, opacidad del relleno, código corto para Shapefile]. Sin tipo = quemada. */
+const AT={
+  quemada:['Área quemada','#d9480f',null,.25,'QUEMADA'],
+  potencial:['Área potencial a quemar','#e8a200','8 6',.12,'POTENCIAL'],
+  amenaza:['Área de amenaza','#c92a2a','3 7',.10,'AMENAZA'],
+  proteger:['Área a proteger','#7048e8',null,.18,'PROTEGER'],
+  segura:['Zona segura','#2f9e44',null,.18,'SEGURA'],
+  trabajo:['Área de trabajo','#1c7ed6','8 6',.12,'TRABAJO']
+};
+const atipo=a=>(a&&AT[a.t])?a.t:'quemada';
 /*FIN-SHARED*/
 
 const LOGO='<svg viewBox="-4 -4 60 62" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="fgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset=".55" stop-color="#c8261b"/><stop offset="1" stop-color="#7d1410"/></linearGradient><linearGradient id="ygl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset=".5" stop-color="#f7bd0a"/><stop offset="1" stop-color="#e08f00"/></linearGradient><linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8f69"/><stop offset="1" stop-color="#17402f"/></linearGradient></defs><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-45) translate(-3 0) scale(1.12)"><path d="M-22-2h9v4h-9z"/><path d="M-13-4v8"/><path d="M-13-3H14c4 0 6.8 2.2 8 6H-13z"/></g><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-135) translate(-5 0) scale(1.12)"><rect x="-7" y="-2.8" width="29" height="5.6" rx="2.8"/><path d="M-3.5 0H18.5" stroke-dasharray="1 1.6"/><rect x="-18" y="-6" width="11" height="12" rx="2.4" fill="url(#ggl)"/><path d="M-18 3.5L-27 -4.5L-13.5 -6"/><path d="M-21 -1.4l3.6 1.6" stroke-width="1.2"/><path d="M-15 6V9.5Q-15 11.5 -13 11.5H-10.5Q-8.5 11.5 -8.5 9.5V6"/><path d="M-15.2-1.6H-9.8M-15.2 1.4H-9.8" stroke-width="1.3" stroke="#fff"/><circle cx="-12.5" cy="3.6" r=".9" fill="currentColor" stroke="none"/></g><path d="M24 11L38 36H10z" style="fill:var(--card,#fff)" stroke="url(#ygl)" stroke-width="2.6"/><path d="M24.6 13.6 12.4 35" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z" fill="url(#fgl)" stroke="#7d1410" stroke-width="1.2"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 16c.9 3.4 4.8 5.2 4.8 9.4a4.8 4.8 0 0 1-9.6 0c0-1.8.9-3 1.9-4 .2 1.7 1 2.5 1.9 2.8C22.6 21.8 22.8 19 24 16z" fill="#ffb27a" fill-opacity=".75" stroke="none"/><path d="M21.4 21.8q.6-2.4 1.8-3.8" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/></svg>';
@@ -496,7 +506,7 @@ function croquis(){
     if(ty<0||ty>=n)continue;
     s+='<image href="'+url.replace('{z}',z).replace('{x}',((tx%n)+n)%n).replace('{y}',ty)+'" x="'+(tx*256-L0)+'" y="'+(ty*256-T0)+'" width="256" height="256"/>';
   }
-  m.areas.forEach(a=>{s+='<polygon points="'+a.pts.map(pt).join(' ')+'" fill="#d9480f" fill-opacity=".28" stroke="#d9480f" stroke-width="3"/>'});
+  m.areas.forEach(a=>{const T=AT[atipo(a)];s+='<polygon points="'+a.pts.map(pt).join(' ')+'" fill="'+T[1]+'" fill-opacity="'+Math.min(.4,T[3]+.03)+'" stroke="'+T[1]+'" stroke-width="3"'+(T[2]?' stroke-dasharray="'+T[2]+'"':'')+'/>'});
   m.lines.forEach(l=>{
     const t=LT[l.t];if(!t)return;const q=l.pts.map(pt).join(' ');
     s+='<polyline points="'+q+'" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="'+(t[3]+3)+'" stroke-linejoin="round"/><polyline points="'+q+'" fill="none" stroke="'+t[1]+'" stroke-width="'+t[3]+'"'+(t[2]?' stroke-dasharray="'+t[2]+'"':'')+' stroke-linejoin="round"/>';
@@ -526,7 +536,7 @@ function croquis(){
   s+='<text x="'+(W-6)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">'+(m.capa==='sat'?'Imágenes © Esri':'© OpenStreetMap')+'</text></svg>';
   const ls=[...new Set(m.lines.map(l=>l.t))].filter(k=>LT[k]).map(k=>'<span class="lg"><i style="background:'+LT[k][1]+'"></i>'+LT[k][0]+'</span>');
   const ms=[...new Set(m.marks.map(k=>k.k))].filter(k=>SY[k]&&SY[k][1]!=='tx').map(k=>'<span class="lg"><b>'+(SY[k][3]||'—')+'</b> '+(SY[k][3]?'= ':'')+SY[k][0]+'</span>');
-  const ex=[(m.tracks||[]).length?'<span class="lg"><i style="background:#1d6fd8"></i>Track recorrido</span>':'',m.areas.length?'<span class="lg"><i style="background:#d9480f"></i>Área del incendio</span>':'',m.grid?'<span class="lg"><b>1–6</b> = Sectores de la grilla</span>':''].filter(Boolean);
+  const ex=[(m.tracks||[]).length?'<span class="lg"><i style="background:#1d6fd8"></i>Track recorrido</span>':'',...[...new Set(m.areas.map(atipo))].map(k=>'<span class="lg"><i style="background:'+AT[k][1]+'"></i>'+AT[k][0]+'</span>'),m.grid?'<span class="lg"><b>1–6</b> = Sectores de la grilla</span>':''].filter(Boolean);
   return{svg:s,leg:ex.concat(ls,ms).join('')};
 }
 function cq(){

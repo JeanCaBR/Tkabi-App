@@ -1033,11 +1033,21 @@ const gridLines=g=>{
   const P=gridP(g);
   return[[P(-g.w/6,-g.h/2),P(-g.w/6,g.h/2)],[P(g.w/6,-g.h/2),P(g.w/6,g.h/2)],[P(-g.w/2,0),P(g.w/2,0)]];
 };
+/* tipos de área: [nombre, color, trazo discontinuo, opacidad del relleno, código corto para Shapefile]. Sin tipo = quemada. */
+const AT={
+  quemada:['Área quemada','#d9480f',null,.25,'QUEMADA'],
+  potencial:['Área potencial a quemar','#e8a200','8 6',.12,'POTENCIAL'],
+  amenaza:['Área de amenaza','#c92a2a','3 7',.10,'AMENAZA'],
+  proteger:['Área a proteger','#7048e8',null,.18,'PROTEGER'],
+  segura:['Zona segura','#2f9e44',null,.18,'SEGURA'],
+  trabajo:['Área de trabajo','#1c7ed6','8 6',.12,'TRABAJO']
+};
+const atipo=a=>(a&&AT[a.t])?a.t:'quemada';
 /*FIN-SHARED*/
 
 const map=L.map('map').setView([9.7489,-83.7534],8);
 const base={mapa:L.tileLayer(MCAP.mapa,{maxZoom:19,attribution:'© OpenStreetMap'}),sat:L.tileLayer(MCAP.sat,{maxZoom:19,attribution:'Imágenes © Esri'})};
-let M={areas:[],lines:[],marks:[],grid:null,capa:'mapa'},mode=null,pts=[],ltype='ctrl',sel=null,sinRed=false,U=[],hc,hr,hs,pcat=0,pick=true;
+let M={areas:[],lines:[],marks:[],grid:null,capa:'mapa'},mode=null,pts=[],ltype='ctrl',atype='quemada',sel=null,sinRed=false,U=[],hc,hr,hs,pcat=0,pick=true;
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(s))M.areas=s;else if(s&&typeof s==='object')Object.assign(M,s)}catch(e){}
 ['areas','lines','marks','tracks'].forEach(k=>{if(!Array.isArray(M[k]))M[k]=[]});
 migrar(M);
@@ -1063,6 +1073,15 @@ const pdel=(t,fn)=>{
   b.style.cssText='margin-top:6px;min-height:36px;padding:0 12px;font:600 14px system-ui;border-radius:8px;border:2px solid #c92a2a;background:#fff;color:#c92a2a';
   b.onclick=()=>{map.closePopup();fn()};d.appendChild(b);return d;
 };
+function apop(a,i,n){
+  const t=atipo(a),d=pdel(AT[t][0]+' '+n,()=>{M.areas.splice(i,1);guardar();pintar()});
+  const info=document.createElement('div');info.textContent=f(ha(a.pts),2)+' ha · perímetro '+f(km(a.pts),2)+' km';
+  const lb=document.createElement('div');lb.className='m';lb.style.cssText='font-size:12px;margin-top:6px';lb.textContent='Tipo de área';
+  const sl=document.createElement('select');sl.setAttribute('aria-label','Tipo de área');sl.style.cssText='min-height:40px;width:100%;font:15px system-ui;border-radius:8px;padding:0 6px;margin-top:2px';
+  sl.innerHTML=Object.keys(AT).map(k=>'<option value="'+k+'"'+(k===t?' selected':'')+'>'+esc(AT[k][0])+'</option>').join('');
+  sl.onchange=()=>{a.t=sl.value;guardar();map.closePopup();pintar()};
+  const bt=d.querySelector('button');d.insertBefore(info,bt);d.insertBefore(lb,bt);d.insertBefore(sl,bt);return d;
+}
 const insig=(k,z)=>{const s=SY[k];return s[4]?icoH(k,z):(s[1]==='cp'?'<i></i>':s[3])};
 const icono=m=>{
   const s=SY[m.k];let h;
@@ -1786,7 +1805,11 @@ function terminarGrilla(){mode=null;guardar();pintar();toast('Grilla fijada. Toq
 function pintar(){
   G.clearLayers();
   const it=!mode;
-  M.areas.forEach((a,i)=>L.polygon(a.pts,{color:'#d9480f',weight:3,fillColor:'#d9480f',fillOpacity:.25,interactive:it}).bindPopup(pdel('Área '+(i+1)+' · '+f(ha(a.pts),1)+' ha',()=>{M.areas.splice(i,1);guardar();pintar()})).addTo(G));
+  const cnt={};
+  M.areas.forEach((a,i)=>{
+    const k=atipo(a),T=AT[k];cnt[k]=(cnt[k]||0)+1;
+    L.polygon(a.pts,{color:T[1],weight:3,dashArray:T[2],fillColor:T[1],fillOpacity:T[3],interactive:it}).bindPopup(apop(a,i,cnt[k])).addTo(G);
+  });
   M.lines.forEach((l,i)=>{
     const t=LT[l.t];if(!t)return;
     L.polyline(l.pts,{color:'#000',weight:t[3]+3,opacity:.5,interactive:false}).addTo(G);
@@ -1821,12 +1844,15 @@ function panel(){
   on('#bd',mode==='area');on('#bl',mode==='linea');on('#bm',mode==='simbolo');on('#bgr',mode==='grilla'||!!M.grid);
   $('#btk').classList.toggle('on',!!(REC||TKW));
   if(typeof capasInteractivas==='function')capasInteractivas();
-  const u=M.areas[M.areas.length-1];
-  $('#chip').hidden=!u;if(u)$('#chip').textContent=f(ha(u.pts),1)+' ha';
+  const qs=M.areas.filter(a=>atipo(a)==='quemada');
+  $('#chip').hidden=!qs.length;if(qs.length)$('#chip').textContent='Quemada: '+f(qs.reduce((t,a)=>t+ha(a.pts),0),1)+' ha';
   $('#ctx').hidden=!mode;
   if(mode){
     let p='',lb='';
-    if(mode==='area')lb='Área: '+pts.length+' puntos';
+    if(mode==='area'){
+      lb=AT[atype][0]+': '+pts.length+' puntos';
+      if(pick)p='<div class="pal">'+Object.keys(AT).map(k=>'<button type="button" class="pi'+(k===atype?' on':'')+'" data-at="'+k+'"><i class="ln" style="background:'+AT[k][1]+'"></i><span>'+AT[k][0]+'</span></button>').join('')+'</div>';
+    }
     if(mode==='grilla')lb='Grilla: ajuste y toque Terminar';
     $('#bu').textContent=mode==='grilla'?'Eliminar':'Deshacer';
     if(mode==='linea'){
@@ -1838,14 +1864,14 @@ function panel(){
       if(pick)p='<div class="tabs">'+CAT.map((c,i)=>'<button type="button" class="ch'+(i===pcat?' on':'')+'" data-cat="'+i+'">'+c[0]+'</button>').join('')+'</div><div class="pal">'+CAT[pcat][1].map(k=>'<button type="button" class="pi'+(k===sel?' on':'')+'" data-sy="'+k+'"><span class="sw '+SY[k][1]+'" style="background:'+SY[k][2]+(SY[k][1]==='tx'?';color:#111':'')+'">'+(SY[k][1]==='cp'?'—':insig(k,20))+'</span><span>'+SY[k][0]+'</span></button>').join('')+'</div>';
     }
     $('#pal').innerHTML=p;$('#lbl').textContent=lb;
-    $('#bchg').hidden=pick||mode==='area'||mode==='grilla';
+    $('#bchg').hidden=pick||mode==='grilla';
   }
   requestAnimationFrame(()=>{$('#bpt').style.bottom='calc(var(--dock) + env(safe-area-inset-bottom) + '+($('#ctx').hidden?36:$('#ctx').offsetHeight+12)+'px)'});
   if(sinRed)toast('Sin internet: el fondo del mapa no carga, pero puede seguir dibujando.',4000);
 }
 function modo(m){
   mode=(mode===m?null:m);pts=[];pick=true;pcat=0;if(mode!=='simbolo')sel=null;
-  if(mode==='area')toast('Toque el mapa para marcar el contorno del incendio',3500);
+  if(mode==='area')toast('Elija el tipo de área y toque el mapa para marcar su contorno',3500);
   else if(mode==='linea')toast('Elija el tipo de línea y toque el mapa para trazarla',3500);
   else if(mode==='simbolo')toast('Elija un símbolo y toque el mapa para colocarlo',3500);
   else $('#hint').hidden=true;
@@ -1866,6 +1892,7 @@ map.on('click',e=>{
 $('#ctx').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.lt){ltype=b.dataset.lt;pick=false;pintar();return}
+  if(b.dataset.at){atype=b.dataset.at;pick=false;pintar();return}
   if(b.dataset.sy){sel=b.dataset.sy;pick=false}
   if(b.dataset.cat)pcat=+b.dataset.cat;
   if(b.id==='bchg')pick=true;
@@ -1885,7 +1912,7 @@ $('#bf').onclick=()=>{
   const d=new Date(),h=p2(d.getHours())+':'+p2(d.getMinutes());
   if(mode==='area'){
     if(pts.length<3){toast('Marque al menos 3 puntos para cerrar el área',2500);return}
-    M.areas.push({pts:pts.slice(),hora:h});U.push('areas');
+    M.areas.push({pts:pts.slice(),hora:h,t:atype});U.push('areas');
   }else if(mode==='linea'){
     if(pts.length<2){toast('Marque al menos 2 puntos para trazar la línea',2500);return}
     M.lines.push({t:ltype,pts:pts.slice(),hora:h});U.push('lines');
@@ -1919,7 +1946,10 @@ $('#bg').onclick=()=>{
 function abrirSheet(){
   let h='<h3>Resumen</h3>';
   if(!M.areas.length)h+='<p class="m">Todavía no hay áreas dibujadas.</p>';
-  M.areas.forEach((a,i)=>{const c=centro(a.pts);h+='<p><b>Área '+(i+1)+'</b> ('+esc(a.hora)+'): '+f(ha(a.pts),2)+' ha · perímetro '+f(km(a.pts),2)+' km<br><span class="m">Centro aprox.: '+c[0].toFixed(6)+', '+c[1].toFixed(6)+'</span></p>'});
+  const tk=Object.keys(AT).filter(k=>M.areas.some(a=>atipo(a)===k));
+  tk.forEach(k=>{const l=M.areas.filter(a=>atipo(a)===k);h+='<p><span class="lg"><i style="background:'+AT[k][1]+'"></i></span><b>'+AT[k][0]+' (total)</b>: '+f(l.reduce((t,a)=>t+ha(a.pts),0),2)+' ha · '+l.length+' polígono'+(l.length>1?'s':'')+'</p>'});
+  const cn={};
+  M.areas.forEach((a,i)=>{const k=atipo(a),c=centro(a.pts);cn[k]=(cn[k]||0)+1;h+='<p><b>'+esc(AT[k][0])+' '+cn[k]+'</b> ('+esc(a.hora)+'): '+f(ha(a.pts),2)+' ha · perímetro '+f(km(a.pts),2)+' km<br><span class="m">Centro aprox.: '+c[0].toFixed(6)+', '+c[1].toFixed(6)+'</span></p>'});
   const ps=M.marks.map((x,i)=>[x,i]).filter(([x])=>SY[x.k]&&(x.k==='PI'||x.des||x.foto));
   if(ps.length){h+='<h3>Puntos GPS</h3>'+ps.map(([x,i])=>'<div class="tl2"><span><b>'+esc(x.txt||SY[x.k][0])+'</b>'+(x.foto?' 📷':'')+(x.des?'<br><span class="m" style="font-size:13px">'+esc(x.des.slice(0,80))+'</span>':'')+'</span><button type="button" data-go="'+i+'">Ver</button></div>').join('')}
   if(M.tracks.length){h+='<h3>Tracks</h3>'+M.tracks.map((t,i)=>'<div class="tl2"><span><b>'+esc(t.nom||'Track')+'</b><br><span class="m" style="font-size:13px">'+fmtD(tdist(t.pts))+' · '+fmtT(tdur(t))+'</span></span><button type="button" data-tk="'+i+'">Ver</button></div>').join('')}
@@ -2005,8 +2035,9 @@ function kml(img){
   let s='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Incendio</name>'
    +'<Style id="f"><LineStyle><color>ff0f48d9</color><width>3</width></LineStyle><PolyStyle><color>550f48d9</color></PolyStyle></Style>'
    +'<Style id="g"><LineStyle><color>ff00c4f5</color><width>2</width></LineStyle><PolyStyle><color>2200c4f5</color></PolyStyle></Style>'
+   +Object.keys(AT).map(k=>'<Style id="A'+k+'"><LineStyle><color>'+kc(AT[k][1])+'</color><width>3</width></LineStyle><PolyStyle><color>'+Math.round(AT[k][3]*255+30).toString(16).padStart(2,'0')+kc(AT[k][1]).slice(2)+'</color></PolyStyle></Style>').join('')
    +Object.keys(LT).map(k=>'<Style id="L'+k+'"><LineStyle><color>'+kc(LT[k][1])+'</color><width>'+LT[k][3]+'</width></LineStyle></Style>').join('');
-  M.areas.forEach((a,i)=>{s+='<Placemark><name>Área '+(i+1)+'</name><description>'+x(a.hora+' · '+ha(a.pts).toFixed(2)+' ha · perímetro '+km(a.pts).toFixed(2)+' km')+'</description><styleUrl>#f</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>'+co(ring(a.pts,false))+'</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>'});
+  const kn={};M.areas.forEach((a,i)=>{const k=atipo(a);kn[k]=(kn[k]||0)+1;s+='<Placemark><name>'+x(AT[k][0]+' '+kn[k])+'</name><description>'+x(a.hora+' · '+ha(a.pts).toFixed(2)+' ha · perímetro '+km(a.pts).toFixed(2)+' km')+'</description><styleUrl>#A'+k+'</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>'+co(ring(a.pts,false))+'</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>'});
   M.lines.forEach(l=>{if(LT[l.t])s+='<Placemark><name>'+x(LT[l.t][0])+'</name><styleUrl>#L'+l.t+'</styleUrl><LineString><coordinates>'+co(l.pts)+'</coordinates></LineString></Placemark>'});
   M.tracks.forEach(t=>{if(t.pts.length>1)s+='<Placemark><name>'+x(t.nom||'Track')+'</name><description>'+x(fmtD(tdist(t.pts))+' · '+fmtT(tdur(t)))+'</description><Style><LineStyle><color>ffd86f1d</color><width>4</width></LineStyle></Style><MultiGeometry>'+tsegs(t.pts).map(s=>'<LineString><coordinates>'+co(s)+'</coordinates></LineString>').join('')+'</MultiGeometry></Placemark>'});
   M.marks.forEach(m=>{if(SY[m.k])s+='<Placemark><name>'+x(SY[m.k][0]+(m.txt?': '+m.txt:''))+'</name>'+(m.des||(img&&m.foto)?'<description><![CDATA['+(m.des?String(m.des).replace(/]]>/g,'')+'<br>':'')+(img&&m.foto?'<img src="images/'+m.foto+'.jpg" width="400">':'')+']]></description>':'')+'<Point><coordinates>'+m.lng+','+m.lat+',0</coordinates></Point></Placemark>'});
@@ -2033,18 +2064,18 @@ function shp(){
     h.setInt32(0,i+1);h.setInt32(4,r.length/2);x.setInt32(0,off/2);x.setInt32(4,r.length/2);
     sp.push(new Uint8Array(h.buffer),r);xp.push(new Uint8Array(x.buffer));off+=8+r.length;
   });
-  const FD=[['AREA','N',3,0],['HORA','C',5,0],['HECT','N',12,2],['PERIM_KM','N',12,2]],rl=1+FD.reduce((s,x)=>s+x[2],0),hl=33+32*FD.length;
+  const FD=[['AREA','N',3,0],['TIPO','C',10,0],['HORA','C',5,0],['HECT','N',12,2],['PERIM_KM','N',12,2]],rl=1+FD.reduce((s,x)=>s+x[2],0),hl=33+32*FD.length;
   const dd=new Uint8Array(hl+rl*M.areas.length+1),dv=new DataView(dd.buffer),n=new Date();
   dd[0]=3;dd[1]=n.getFullYear()-1900;dd[2]=n.getMonth()+1;dd[3]=n.getDate();dv.setUint32(4,M.areas.length,true);dv.setUint16(8,hl,true);dv.setUint16(10,rl,true);
   FD.forEach((x,i)=>{const o=32+32*i;dd.set(enc.encode(x[0]),o);dd[o+11]=x[1].charCodeAt(0);dd[o+16]=x[2];dd[o+17]=x[3]});
   dd[32+32*FD.length]=13;
-  M.areas.forEach((a,k)=>{let o=hl+rl*k;dd[o++]=32;[String(k+1).padStart(3),String(a.hora||'').padEnd(5),ha(a.pts).toFixed(2).padStart(12),km(a.pts).toFixed(2).padStart(12)].forEach(v=>{dd.set(enc.encode(v),o);o+=v.length})});
+  M.areas.forEach((a,k)=>{let o=hl+rl*k;dd[o++]=32;[String(k+1).padStart(3),AT[atipo(a)][4].padEnd(10),String(a.hora||'').padEnd(5),ha(a.pts).toFixed(2).padStart(12),km(a.pts).toFixed(2).padStart(12)].forEach(v=>{dd.set(enc.encode(v),o);o+=v.length})});
   dd[dd.length-1]=26;
   const prj='GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]';
   return zip([{n:'incendio.shp',d:cat(sp)},{n:'incendio.shx',d:cat(xp)},{n:'incendio.dbf',d:dd},{n:'incendio.prj',d:enc.encode(prj)}]);
 }
 const gj=()=>({type:'FeatureCollection',features:[]
-  .concat(M.areas.map((a,i)=>({type:'Feature',properties:{tipo:'area',area:i+1,hora:a.hora,hectareas:+ha(a.pts).toFixed(2),perimetro_km:+km(a.pts).toFixed(2)},geometry:{type:'Polygon',coordinates:[ring(a.pts,false).map(q=>[q[1],q[0]])]}})))
+  .concat(M.areas.map((a,i)=>({type:'Feature',properties:{tipo:'area',clase:AT[atipo(a)][0],area:i+1,hora:a.hora,hectareas:+ha(a.pts).toFixed(2),perimetro_km:+km(a.pts).toFixed(2)},geometry:{type:'Polygon',coordinates:[ring(a.pts,false).map(q=>[q[1],q[0]])]}})))
   .concat(M.lines.filter(l=>LT[l.t]).map(l=>({type:'Feature',properties:{tipo:'linea',clase:LT[l.t][0]},geometry:{type:'LineString',coordinates:l.pts.map(q=>[q[1],q[0]])}})))
   .concat(M.marks.filter(m=>SY[m.k]).map(m=>({type:'Feature',properties:{tipo:'simbolo',simbolo:SY[m.k][0],texto:m.txt||'',descripcion:m.des||'',con_foto:!!m.foto,color:m.color||SY[m.k][2]},geometry:{type:'Point',coordinates:[m.lng,m.lat]}})))
   .concat(M.tracks.filter(t=>t.pts.length>1).map(t=>({type:'Feature',properties:{tipo:'track',nombre:t.nom||'Track',distancia_m:Math.round(tdist(t.pts)),duracion_s:Math.round(tdur(t)/1000),inicio:new Date(t.t0).toISOString()},geometry:(tsegs(t.pts).length>1?{type:'MultiLineString',coordinates:tsegs(t.pts).map(s=>s.map(q=>[q[1],q[0]]))}:{type:'LineString',coordinates:t.pts.map(q=>[q[1],q[0]])})})))

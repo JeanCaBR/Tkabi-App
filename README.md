@@ -27,6 +27,9 @@ Abra la dirección de la app en el celular y use **Instalar** (Android/Chrome) o
 
 En el mapa, el botón de carpeta (+) abre archivos **KML, KMZ, GeoPDF, GPX y GeoJSON** como capas de consulta: se pueden mostrar/ocultar, ajustar transparencia (GeoPDF e imágenes), centrar y quitar. Se guardan solo en el dispositivo y no se mezclan con lo dibujado ni salen en las descargas. GeoPDF: formato estándar (ISO/Adobe, `GPTS/LPTS`); el formato antiguo TerraGo no es compatible. Los GeoPDF de QGIS con capas opcionales se dibujan completos (el lector ignora la visibilidad de capas del PDF, por lo que también se ven las capas que venían apagadas). El lector de PDF (pdf.js) se descarga la primera vez que se abre un GeoPDF.
 
+## Tipos de área en el mapa
+Cada polígono tiene un tipo con su propia simbología: **Área quemada** (por defecto), **Área potencial a quemar**, **Área de amenaza**, **Área a proteger**, **Zona segura** y **Área de trabajo**. Se elige al dibujar y se puede cambiar tocando el polígono. El indicador de la esquina superior derecha suma solo las hectáreas de las áreas quemadas; el resumen muestra el total por tipo. El tipo viaja en KML (estilos), GeoJSON (`clase`), Shapefile (campo `TIPO`), el croquis del SCI-201 y el visor por QR. Los polígonos antiguos sin tipo se consideran quemados.
+
 ## Track del mapa
 
 Al tocar **Track** la app primero busca la ubicación y muestra la precisión del GPS; el botón **Iniciar** se habilita cuando es ±20 m o mejor. Se puede **Pausar**, **Reanudar** y **Finalizar**. Los puntos se guardan en el dispositivo mientras se graba y, si la página se cierra o se recarga, el track se retoma solo. Limitación: un sitio web no puede garantizar ubicación con la pantalla bloqueada (depende del teléfono y del navegador); por eso la app mantiene la pantalla encendida mientras graba y ofrece una opción experimental de audio silencioso.

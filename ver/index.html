@@ -1146,6 +1146,16 @@ const gridLines=g=>{
   const P=gridP(g);
   return[[P(-g.w/6,-g.h/2),P(-g.w/6,g.h/2)],[P(g.w/6,-g.h/2),P(g.w/6,g.h/2)],[P(-g.w/2,0),P(g.w/2,0)]];
 };
+/* tipos de área: [nombre, color, trazo discontinuo, opacidad del relleno, código corto para Shapefile]. Sin tipo = quemada. */
+const AT={
+  quemada:['Área quemada','#d9480f',null,.25,'QUEMADA'],
+  potencial:['Área potencial a quemar','#e8a200','8 6',.12,'POTENCIAL'],
+  amenaza:['Área de amenaza','#c92a2a','3 7',.10,'AMENAZA'],
+  proteger:['Área a proteger','#7048e8',null,.18,'PROTEGER'],
+  segura:['Zona segura','#2f9e44',null,.18,'SEGURA'],
+  trabajo:['Área de trabajo','#1c7ed6','8 6',.12,'TRABAJO']
+};
+const atipo=a=>(a&&AT[a.t])?a.t:'quemada';
 /*FIN-SHARED*/
 
 const $=s=>document.querySelector(s);
@@ -1170,7 +1180,7 @@ let M=null,REV=null,primera=true;let BND=[],ULT=0;
 const HIT=matchMedia('(pointer:coarse)').matches?36:20;
 function pintar(){
   G.clearLayers();if(!M)return;const todos=[];
-  (M.areas||[]).forEach((a,i)=>{if(!a.pts||!a.pts.length)return;a.pts.forEach(q=>todos.push(q));L.polygon(a.pts,{color:'#d9480f',weight:3,fillColor:'#d9480f',fillOpacity:.25}).bindPopup('<b>Área '+(i+1)+'</b><br>'+fm(ha(a.pts),1)+' ha').addTo(G)});
+  const cn={};(M.areas||[]).forEach(a=>{if(!a.pts||!a.pts.length)return;const k=atipo(a),T=AT[k];cn[k]=(cn[k]||0)+1;a.pts.forEach(q=>todos.push(q));L.polygon(a.pts,{color:T[1],weight:3,dashArray:T[2],fillColor:T[1],fillOpacity:T[3]}).bindPopup('<b>'+esc(T[0])+' '+cn[k]+'</b><br>'+fm(ha(a.pts),1)+' ha').addTo(G)});
   (M.lines||[]).forEach(l=>{const t=LT[l.t];if(!t||!l.pts)return;l.pts.forEach(q=>todos.push(q));L.polyline(l.pts,{color:'#000',weight:t[3]+3,opacity:.5,interactive:false}).addTo(G);L.polyline(l.pts,{color:t[1],weight:t[3],dashArray:t[2],interactive:false}).addTo(G);L.polyline(l.pts,{color:'#000',weight:Math.max(HIT,t[3]+8),opacity:.001}).bindPopup(()=>'<b>'+esc(t[0])+'</b><br>'+fmtD(lenL(l.pts))).addTo(G)});
   (M.tracks||[]).forEach(t=>{if(!t.pts||!t.pts.length)return;const q=tsegs(t.pts);L.polyline(q,{color:'#fff',weight:8,opacity:.85,interactive:false}).addTo(G);L.polyline(q,{color:'#1d6fd8',weight:4,interactive:false}).addTo(G);L.polyline(q,{color:'#000',weight:HIT,opacity:.001}).bindPopup('<b>'+esc(t.nom||'Track')+'</b>').addTo(G)});
   (M.marks||[]).forEach(m=>{if(!SY[m.k])return;todos.push([m.lat,m.lng]);
@@ -1345,11 +1355,12 @@ function leyenda(){
   if(!M)return'';
   const ls=[...new Set((M.lines||[]).map(l=>l.t))].filter(k=>LT[k]).map(k=>'<span class="lg"><i style="background:'+LT[k][1]+'"></i>'+esc(LT[k][0])+'</span>');
   const ms=[...new Set((M.marks||[]).map(m=>m.k))].filter(k=>SY[k]&&SY[k][1]!=='tx').map(k=>'<span class="lg"><b>'+(SY[k][3]||'—')+'</b>'+(SY[k][3]?' =':'')+' '+esc(SY[k][0])+'</span>');
-  return ls.concat(ms).join('');
+  const as=[...new Set((M.areas||[]).map(atipo))].map(k=>'<span class="lg"><i style="background:'+AT[k][1]+'"></i>'+esc(AT[k][0])+'</span>');
+  return as.concat(ls,ms).join('');
 }
 $('#bley').onclick=()=>{
-  const n=M?(M.areas||[]).reduce((s,a)=>s+(a.pts&&a.pts.length?ha(a.pts):0),0):0;
-  $('#pn').innerHTML='<h3>'+esc($('#tn').textContent)+'</h3><p class="m">'+esc($('#ts').textContent)+'</p>'+(n?'<p>Superficie dibujada: <b>'+fm(n,1)+' ha</b></p>':'')+'<h3>Leyenda</h3><div>'+(leyenda()||'<p class="m">Todavía no hay elementos en el mapa.</p>')+'</div><h3>Lo mío</h3><p class="m">'+((N.length||MIO.areas.length||MIO.tracks.length)?N.length+' nota(s), '+MIO.areas.length+' área(s) y '+MIO.tracks.filter(t=>!t.rec).length+' track(s) en este dispositivo. Solo usted los ve.':'Con Nota, Área y Track puede anotar y dibujar cosas solo para usted.')+'</p><div style="margin-top:12px"><button type="button" class="btn main" id="shc" style="width:100%">Cerrar</button></div>';
+  const n=M?(M.areas||[]).filter(a=>atipo(a)==='quemada').reduce((s,a)=>s+(a.pts&&a.pts.length?ha(a.pts):0),0):0;
+  $('#pn').innerHTML='<h3>'+esc($('#tn').textContent)+'</h3><p class="m">'+esc($('#ts').textContent)+'</p>'+(n?'<p>Área quemada: <b>'+fm(n,1)+' ha</b></p>':'')+'<h3>Leyenda</h3><div>'+(leyenda()||'<p class="m">Todavía no hay elementos en el mapa.</p>')+'</div><h3>Lo mío</h3><p class="m">'+((N.length||MIO.areas.length||MIO.tracks.length)?N.length+' nota(s), '+MIO.areas.length+' área(s) y '+MIO.tracks.filter(t=>!t.rec).length+' track(s) en este dispositivo. Solo usted los ve.':'Con Nota, Área y Track puede anotar y dibujar cosas solo para usted.')+'</p><div style="margin-top:12px"><button type="button" class="btn main" id="shc" style="width:100%">Cerrar</button></div>';
   $('#sheet').hidden=false;
 };
 $('#sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.id==='shc')$('#sheet').hidden=true};
