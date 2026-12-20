@@ -65,6 +65,8 @@ window.TKP={
   /* ---- enlace con la nube ---- */
   nube:function(id){var p=get(id);return p&&p.nube?{id:p.nube.id,rev:p.nube.rev,lm:p.nube.lm}:null},
   nubeFijar:function(id,info){var p=get(id);if(p){if(info)p.nube=info;else delete p.nube;guardarReg()}},
+  comp:function(id){var p=get(id);return p&&p.comp?{tok:p.comp.tok,exp:p.comp.exp}:null},
+  compFijar:function(id,o){var p=get(id);if(p){if(o)p.comp=o;else delete p.comp;guardarReg()}},
   info:function(id){var p=get(id);return p?{id:p.id,nom:p.nom,mod:p.mod}:null},
   leerDatos:function(id){var p=get(id),o={};if(!p)return o;claves(p).forEach(function(c){if(!LAB[c[0]]&&c[0]!=='sci-cab')return;var v=raw(c[1]);if(v!=null)o[c[0]]=v});return o},
   aplicarDatos:function(id,datos,nom){
@@ -210,16 +212,29 @@ dialog#pdlg::backdrop{background:#0009}
 .pi .nb{font-size:14px;margin:0 0 8px}
 .pi .nb.w{color:#a15c00}
 #pdis h3{margin:14px 0 8px;font-size:17px}
+dialog#qdlg{width:min(94vw,420px);border:0;border-radius:16px;padding:16px;background:var(--bg);color:var(--ink);text-align:center}
+dialog#qdlg::backdrop{background:#0009}
+#qdlg h2{margin:0 0 4px;font-size:20px}#qdlg p{margin:0 0 10px;color:var(--mut);font-size:14px}
+#qdlg .qr svg{width:min(70vw,280px);height:auto;border:1px solid var(--line);border-radius:8px}
+#qdlg .ql{font-size:12px;word-break:break-all;color:var(--mut);margin:8px 0}
+#qdlg .fr{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+#qdlg button{font:600 15px system-ui,sans-serif;min-height:42px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 12px;cursor:pointer}
+#qdlg .main{background:var(--pri);color:var(--onpri)}#qdlg .dn{border-color:#c92a2a;color:#c92a2a}
+#qmsg{min-height:20px;font-size:14px;color:var(--acc);margin-top:8px}
+@media print{body.impqr>*:not(#qdlg){display:none!important}body.impqr #qdlg .fr,body.impqr #qdlg #qmsg{display:none}body.impqr #qdlg{position:static;width:100%;border:0}}
 </style>
 <dialog id="pdlg"><h2>Mis proyectos</h2><p>Cada incendio es un proyecto con su propio mapa y formularios. Todo se guarda solo en este dispositivo.</p>
 <div class="top"><button type="button" class="main" id="pnew">+ Nuevo proyecto</button><button type="button" id="pimp">Importar archivo</button><button type="button" id="pcls" style="margin-left:auto">Cerrar</button></div>
 <div id="pcta"></div>
 <input type="file" id="pfile" accept=".tkabi,.json,application/json" hidden>
 <div id="plist"></div><div id="pdis"></div><div id="pmsg" role="status"></div></dialog>
+<dialog id="qdlg"><h2 id="qtit">Compartir el mapa</h2><p>Quien escanee este código verá el mapa del incendio (solo lectura) sin crear cuenta. No verá los formularios ni el registro de víctimas.</p><div class="qr" id="qimg"></div><div class="ql" id="qurl"></div><div id="qinfo" style="font-size:13px;color:var(--mut)"></div>
+<div class="fr"><button type="button" class="main" id="qcopy">Copiar enlace</button><button type="button" id="qshare">Compartir…</button><button type="button" id="qprint">Imprimir</button></div>
+<div class="fr"><button type="button" class="dn" id="qrev">Revocar código y accesos</button><button type="button" id="qcls">Cerrar</button></div><div id="qmsg" role="status"></div></dialog>
 <script>/* TKabi · nube (cuentas + proyectos en Firestore). Se carga solo cuando se necesita. */
 (function(){
 if(window.TKN)return;
-var TAM=400000,RUTA='nube-sdk.js',cargando=null;
+var TAM=400000,RUTA=window.TKN_SDK||'nube-sdk.js',cargando=null;
 function B(){return window.TKFB}
 function cargar(){
   if(B())return Promise.resolve();
@@ -306,6 +321,34 @@ function subirNuevo(id){
     TKP.nubeFijar(id,{id:cid,rev:0,lm:0});return empujar(id);
   });
 }
+function urlVisor(pid,tok){return location.href.split('#')[0].split('?')[0].replace(/index\.html$/,'').replace(/[^\/]*$/,'')+'ver/?p='+pid+'&k='+tok}
+function compartir(id){
+  var u=pedir(),n=TKP.nube(id);if(!n)return Promise.reject(new Error('Suba primero el proyecto a la nube.'));
+  var c=TKP.comp(id),ahora=Date.now();
+  if(c&&c.exp-ahora>86400000)return Promise.resolve({url:urlVisor(n.id,c.tok),exp:c.exp});
+  return B().leer(n.id).then(function(p){
+    if(!p||p.owner!==u.uid)throw new Error('Solo el dueño puede compartir el proyecto.');
+    var tok=idNuevo()+idNuevo().slice(0,6),exp=ahora+7*86400000;
+    return B().crearInvitacion(n.id,tok,{rol:'visor',creado:ahora,exp:exp,por:u.uid}).then(function(){TKP.compFijar(id,{tok:tok,exp:exp});return{url:urlVisor(n.id,tok),exp:exp}});
+  });
+}
+function visorEntrar(pid,tok){
+  return cargar().then(function(){return B().listo}).then(function(){return B().usuario()?0:B().anonimo()}).then(function(){return B().unirVisor(pid,tok)}).catch(function(e){
+    if(e&&e.code==='permission-denied')throw new Error('Este QR venció o fue revocado. Pida uno nuevo a quien lo compartió.');throw err(e);
+  });
+}
+function visorLeer(pid,revConocida){
+  return B().leer(pid).then(function(c){
+    if(!c)throw new Error('El incendio ya no está en la nube.');
+    var rev=c.rev||0;if(revConocida!=null&&rev===revConocida)return{rev:rev,igual:true,nom:c.nom,mod:c.mod};
+    var n=(c.claves||{})['mapa-incendio']||0;if(!n)return{rev:rev,nom:c.nom,mod:c.mod,M:null};
+    return Promise.all(Array.apply(null,Array(n)).map(function(_,i){return B().leerDato(pid,i?'mapa-incendio~'+i:'mapa-incendio')})).then(function(ps){
+      if(ps.some(function(x){return!x}))throw new Error('El mapa aún se está subiendo. Intente de nuevo en un momento.');
+      var M=null;try{M=JSON.parse(ps.map(function(x){return x.v}).join(''))}catch(e){}
+      return{rev:rev,nom:c.nom,mod:c.mod,M:M};
+    });
+  });
+}
 var API={
   cargar:cargar,usuario:usuario,
   onUsuario:function(cb){return cargar().then(function(){return B().onUsuario(cb)})},
@@ -325,6 +368,11 @@ var API={
     });
   }),
   subir:envolver(subirNuevo),empujar:envolver(empujar),traer:envolver(traer),
+  compartir:envolver(compartir),
+  revocar:envolver(function(id){var n=TKP.nube(id);if(!n)return;return B().revocarTodo(n.id).then(function(){TKP.compFijar(id,null)})}),
+  visitantes:envolver(function(id){var n=TKP.nube(id);return n?B().visitantes(n.id):0}),
+  visorEntrar:visorEntrar,
+  visorLeer:envolver(visorLeer),
   /* conflicto: conservar lo de este dispositivo y reemplazar la nube */
   forzarSubir:envolver(function(id){
     pedir();var n=TKP.nube(id);if(!n)throw new Error('El proyecto no está en la nube.');
@@ -371,7 +419,7 @@ function pintar(){
   var a=T.act();$('#pnom').textContent=a.nom;
   $('#plist').innerHTML=T.lista().map(function(p){
     var on=p.id===a.id,r=T.resumen(p.id).map(function(k){return T.etiquetas[k]}).join(', '),n=T.nube(p.id);
-    var nb=U?(n?'<button type="button" data-a="sync">Sincronizar</button><button type="button" class="dn" data-a="unc">Quitar de la nube</button>':'<button type="button" data-a="up">☁ Subir a la nube</button>'):'';
+    var nb=U?(n?'<button type="button" data-a="sync">Sincronizar</button><button type="button" data-a="shr">Compartir (QR)</button><button type="button" class="dn" data-a="unc">Quitar de la nube</button>':'<button type="button" data-a="up">☁ Subir a la nube</button>'):'';
     return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on?'<span class="bd">Abierto</span>':'')+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+'<div class="pb">'+(on?'':'<button type="button" class="main" data-a="open">Abrir</button>')+nb+'<button type="button" data-a="ren">Renombrar</button><button type="button" data-a="dup">Duplicar</button><button type="button" data-a="exp">Exportar</button><button type="button" class="dn" data-a="del">Eliminar</button></div></div>';
   }).join('');
   pintarCuenta();pintarDis();
@@ -430,6 +478,40 @@ $('#pdis').onclick=function(e){
   b.disabled=true;msg('Descargando…');
   N.descargar(cid).then(function(){DIS=null;msg('Proyecto descargado.');pintar();refrescar()}).catch(function(x){b.disabled=false;msg(x.message)});
 };
+var QID=null,QURL='';
+function qmsg(t){$('#qmsg').textContent=t||''}
+function cargarQR(){
+  if(window.TKQR)return Promise.resolve();
+  return new Promise(function(ok,no){var sc=document.createElement('script');sc.src='qr.js';sc.onload=ok;sc.onerror=function(){no(new Error('No se pudo cargar el generador de QR.'))};document.head.appendChild(sc)});
+}
+function abrirQR(id,nom){
+  QID=id;QURL='';qmsg('Preparando código…');$('#qimg').innerHTML='';$('#qurl').textContent='';$('#qinfo').textContent='';$('#qtit').textContent='Compartir: '+nom;
+  if(!$('#qdlg').open)$('#qdlg').showModal();
+  Promise.all([N.compartir(id),cargarQR()]).then(function(r){
+    QURL=r[0].url;$('#qimg').innerHTML=window.TKQR(QURL,6);$('#qurl').textContent=QURL;
+    $('#qinfo').textContent='Código válido para nuevas personas hasta el '+fecha(r[0].exp).replace(/\.$/,'')+'.';qmsg('');
+    N.visitantes(id).then(function(n){$('#qinfo').textContent+=' Personas que ya lo abrieron: '+n+'.'}).catch(function(){});
+  }).catch(function(x){qmsg(x.message)});
+}
+$('#qcls').onclick=function(){$('#qdlg').close()};
+$('#qcopy').onclick=function(){
+  if(!QURL)return;
+  (navigator.clipboard?navigator.clipboard.writeText(QURL):Promise.reject()).then(function(){qmsg('Enlace copiado.')}).catch(function(){var r=document.createRange();r.selectNodeContents($('#qurl'));var se=getSelection();se.removeAllRanges();se.addRange(r);qmsg('Seleccionado: copie el enlace manualmente.')});
+};
+$('#qshare').onclick=function(){
+  if(!QURL)return;
+  if(navigator.share)navigator.share({title:'TKabi · mapa del incendio',text:'Mapa del incendio (solo lectura)',url:QURL}).catch(function(){});else qmsg('Este navegador no puede compartir directo: use «Copiar enlace».');
+};
+$('#qprint').onclick=function(){
+  if(!QURL)return;document.body.classList.add('impqr');
+  var f=function(){document.body.classList.remove('impqr');removeEventListener('afterprint',f)};addEventListener('afterprint',f);print();
+};
+$('#qrev').onclick=function(){
+  if(!QID)return;
+  if(!confirm('¿Revocar el código?\n\nEl QR y el enlace dejan de funcionar y se quita el acceso a todas las personas que ya lo abrieron. Podrá crear un código nuevo cuando quiera.'))return;
+  qmsg('Revocando…');
+  N.revocar(QID).then(function(){QURL='';$('#qimg').innerHTML='';$('#qurl').textContent='';$('#qinfo').textContent='';qmsg('Código revocado. Vuelva a tocar «Compartir (QR)» para crear uno nuevo.')}).catch(function(x){qmsg(x.message)});
+};
 function sincronizar(id,b){
   b.disabled=true;msg('Sincronizando…');
   var fin=function(t){b.disabled=false;msg(t);delete EST[id];pintar();refrescar()};
@@ -471,6 +553,7 @@ $('#plist').onclick=function(e){
   if(a==='open'){T.abrir(id);dlg.close();pintar();return}
   if(a==='up'){b.disabled=true;msg('Subiendo…');N.subir(id).then(function(){delete EST[id];fin2('Proyecto subido a la nube.')}).catch(function(x){b.disabled=false;msg(x.message)});return}
   if(a==='sync'){sincronizar(id,b);return}
+  if(a==='shr'){abrirQR(id,p.nom);return}
   if(a==='unc'){
     if(!confirm('¿Quitar «'+p.nom+'» de la nube?\n\nSi usted es el dueño se BORRA la copia en la nube (y para quienes la compartan). El proyecto sigue en este dispositivo.'))return;
     b.disabled=true;msg('Quitando de la nube…');N.quitarDeNube(id).then(function(){delete EST[id];fin2('Proyecto quitado de la nube.')}).catch(function(x){b.disabled=false;msg(x.message)});return;

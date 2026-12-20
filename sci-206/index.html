@@ -65,6 +65,8 @@ window.TKP={
   /* ---- enlace con la nube ---- */
   nube:function(id){var p=get(id);return p&&p.nube?{id:p.nube.id,rev:p.nube.rev,lm:p.nube.lm}:null},
   nubeFijar:function(id,info){var p=get(id);if(p){if(info)p.nube=info;else delete p.nube;guardarReg()}},
+  comp:function(id){var p=get(id);return p&&p.comp?{tok:p.comp.tok,exp:p.comp.exp}:null},
+  compFijar:function(id,o){var p=get(id);if(p){if(o)p.comp=o;else delete p.comp;guardarReg()}},
   info:function(id){var p=get(id);return p?{id:p.id,nom:p.nom,mod:p.mod}:null},
   leerDatos:function(id){var p=get(id),o={};if(!p)return o;claves(p).forEach(function(c){if(!LAB[c[0]]&&c[0]!=='sci-cab')return;var v=raw(c[1]);if(v!=null)o[c[0]]=v});return o},
   aplicarDatos:function(id,datos,nom){

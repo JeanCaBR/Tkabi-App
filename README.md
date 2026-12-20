@@ -44,3 +44,11 @@ Opcional. Con una cuenta (Google, o correo y contraseña) cada proyecto se puede
 - Servicio: Firebase (plan gratuito). Autenticación y Firestore. El SDK va incluido en `nube-sdk.js` (se carga solo al usar la nube).
 - Reglas de seguridad: `firebase/firestore.rules` (se pegan en la consola de Firebase → Firestore → Reglas).
 - Nota: en el plan gratuito de Firebase el ingreso por «enlace al correo» está limitado a 5 correos por día, por eso se usa contraseña o Google.
+
+### Compartir un incendio por QR (visor de solo lectura)
+
+El dueño de un proyecto en la nube toca **Compartir (QR)** y obtiene un código (válido 7 días para nuevas personas). Quien lo escanea abre `ver/`: entra como invitado anónimo, sin cuenta, y ve **solo el mapa** del incendio, en solo lectura. Puede añadir **notas propias**, que se guardan únicamente en su dispositivo. No ve los formularios ni el registro de víctimas.
+
+- **Revocar código y accesos** desactiva el QR y quita el acceso a todos los visores.
+- El visor guarda la última versión vista y la muestra sin internet.
+- Requiere activar el método **Anónimo** en Firebase Authentication y publicar `firebase/firestore.rules`.
