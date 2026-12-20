@@ -37,7 +37,8 @@ En **Leyenda** del mapa compartido hay una sección «Descargar y compartir»: s
 El Mapa y el visor exportan `.gpkg` (OGC, WGS 84) con las capas `areas`, `lineas`, `puntos`, `tracks` y `sectores`, cada una con sus atributos. Usa `sql-wasm.js/.wasm` (sql.js), guardados en la app para funcionar sin internet.
 
 ## Buscador de coordenadas
-Botón de lupa en el Mapa y en Mapas compartidos. Convierte entre **CRTM05 · CR-SIRGAS** (EPSG:8908, Transversa de Mercator, meridiano central −84°, factor 0,9999, falso este 500 000 m) y **Lat/Lon WGS84**. Se puede pegar el par de coordenadas en cualquier sistema y se detecta solo; ofrece «Ir al punto», «Centro del mapa», «Mi ubicación» y guardar el punto como punto GPS (Mapa) o nota (Mapas compartidos). La fórmula está en `shared.js` (`TKC`) y se validó contra PROJ (diferencia < 1 mm).
+Si hay un símbolo o línea con su ventanita abierta al abrir el buscador, muestra la coordenada de ese objeto.
+Botón de lupa en el Mapa y en Mapas compartidos. Convierte entre **CRTM05 · CR-SIRGAS** (EPSG:8908, Transversa de Mercator, meridiano central −84°, factor 0,9999, falso este 500 000 m) y **Lat/Lon WGS84**. Se puede pegar el par de coordenadas en cualquier sistema y se detecta solo; ofrece «Ir al punto», «Tocar en el mapa» (se toca cualquier lugar y se obtiene su coordenada), «Centro del mapa», «Mi ubicación» y guardar el punto como punto GPS (Mapa) o nota (Mapas compartidos). La fórmula está en `shared.js` (`TKC`) y se validó contra PROJ (diferencia < 1 mm).
 
 ## Track del mapa
 

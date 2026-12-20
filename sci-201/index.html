@@ -451,6 +451,11 @@ const TKC=(()=>{
 #csh .kac button{min-height:48px;border-radius:12px;font:700 15px system-ui;cursor:pointer;border:2px solid var(--pri,#1f4d3a);background:transparent;color:var(--pri,#1f4d3a)}
 #csh .kac button.main{grid-column:1/-1;background:var(--pri,#1f4d3a);color:var(--onpri,#fff);min-height:52px;font-size:16px}
 #csh .kac button:disabled{opacity:.45}
+.ksel{margin:10px 2px 0;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;color:var(--pri,#1f4d3a)}.ksel[hidden]{display:none}.ksel span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ksel button{min-height:34px;padding:0 10px;border-radius:9px;border:2px solid var(--line,#c9d1c6);background:transparent;color:var(--mut,#55625a);font:600 12px system-ui;cursor:pointer}
+#csh .kac button.kpk{grid-column:1/-1;background:#f7bd0a;border-color:#f7bd0a;color:#3a2a00}
+#kph{position:absolute;left:50%;top:76px;transform:translateX(-50%);z-index:2550;background:#16211bee;color:#fff;border-radius:999px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:10px;font:600 14px system-ui;box-shadow:0 2px 10px #0006;max-width:94%}
+#kph[hidden]{display:none}#kph button{min-height:38px;padding:0 14px;border-radius:999px;border:0;background:#f7bd0a;color:#3a2a00;font:700 13px system-ui;cursor:pointer}
 .tkc-pin{width:30px;height:30px;margin:-30px 0 0 -15px;filter:drop-shadow(0 2px 3px #0007)}
 `;document.head.appendChild(st)}
     sh=document.createElement('div');sh.id='csh';sh.hidden=true;
@@ -460,11 +465,23 @@ const TKC=(()=>{
 <div class="kfl"><div><label for="ca" id="cal"></label><input id="ca" inputmode="decimal" autocomplete="off" spellcheck="false"></div><div><label for="cb" id="cbl"></label><input id="cb" inputmode="decimal" autocomplete="off" spellcheck="false"></div></div>
 <p class="ktp">Puede pegar las dos coordenadas juntas en el primer campo, en cualquiera de los dos sistemas: se detecta solo.</p>
 <div class="keq" id="ceq" hidden><div><small id="cql"></small><b id="cqv"></b></div><button type="button" id="ccp">Copiar</button></div>
+<p class="ksel" id="csel" hidden><span id="cselt"></span><button type="button" id="cselx">Quitar</button></p>
 <p class="ker" id="cer" role="alert"></p>
-<div class="kac"><button type="button" class="main" id="cgo">Ir al punto</button><button type="button" id="cmid">Centro del mapa</button><button type="button" id="cgps">Mi ubicación</button>`+(o.save?'<button type="button" id="csv" style="grid-column:1/-1">'+o.saveLabel+'</button>':'')+`</div></div>`;
+<div class="kac"><button type="button" class="main" id="cgo">Ir al punto</button><button type="button" class="kpk" id="cpk">Tocar en el mapa</button><button type="button" id="cmid">Centro del mapa</button><button type="button" id="cgps">Mi ubicación</button>`+(o.save?'<button type="button" id="csv" style="grid-column:1/-1">'+o.saveLabel+'</button>':'')+`</div></div>`;
     document.body.appendChild(sh);
     const $=s=>sh.querySelector(s);let sis='crtm';try{sis=localStorage.getItem('tkabi-crs')==='wgs'?'wgs':'crtm'}catch(e){}
     capa=L.layerGroup().addTo(map);
+    let selec=null;
+    map.on('popupopen',e=>{const pp=e.popup,src=pp._source;let ll=pp.getLatLng(),obj=false;
+      if(src&&src.getLatLng&&!src.getBounds){ll=src.getLatLng();obj=true}
+      let t='';try{const el=pp.getElement().querySelector('.leaflet-popup-content');const b=el.querySelector('b');t=(b?b.textContent:el.textContent).trim().slice(0,60)}catch(x){}
+      selec={ll,obj,t}});
+    map.on('popupclose',()=>{selec=null});
+    const kph=document.createElement('div');kph.id='kph';kph.hidden=true;kph.innerHTML='<span>Toque el punto en el mapa</span><button type="button">Cancelar</button>';document.body.appendChild(kph);
+    let tocando=null;
+    const finToque=()=>{if(!tocando)return;map.getContainer().removeEventListener('click',tocando,true);tocando=null;map.getContainer().style.cursor='';kph.hidden=true};
+    kph.querySelector('button').onclick=()=>{finToque();sh.hidden=false};
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tocando){finToque();sh.hidden=false}});
     const leer=()=>{const a=parseFloat(String($('#ca').value).replace(',','.')),b=parseFloat(String($('#cb').value).replace(',','.'));if(!isFinite(a)||!isFinite(b))return null;
       if(sis==='wgs'){if(Math.abs(a)>90||Math.abs(b)>180)return{err:'Latitud entre −90 y 90, longitud entre −180 y 180.'};return{lat:a,lon:b}}
       const p=inv(a,b);if(!isFinite(p[0])||Math.abs(p[0])>90)return{err:'Coordenadas CRTM05 fuera de rango.'};return{lat:p[0],lon:p[1],e:a,n:b}};
@@ -508,6 +525,15 @@ const TKC=(()=>{
       map.setView(ll,Math.max(map.getZoom(),17));
     }
     $('#cgo').onclick=ir;
+    const pinPrev=ll=>{capa.clearLayers();L.marker(ll,{icon:L.divIcon({className:'',iconSize:[0,0],html:'<svg class="tkc-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="#f7bd0a" stroke="#3a2a00" stroke-width="1.6"/><circle cx="12" cy="10" r="2.6" fill="#3a2a00"/></svg>'}),interactive:false}).addTo(capa)};
+    $('#cpk').onclick=()=>{
+      sh.hidden=true;map.closePopup();kph.hidden=false;map.getContainer().style.cursor='crosshair';
+      tocando=e=>{e.stopPropagation();e.preventDefault();
+        const r=map.getContainer().getBoundingClientRect(),ll=map.containerPointToLatLng([e.clientX-r.left,e.clientY-r.top]);
+        finToque();poner(ll.lat,ll.lng);$('#csel').hidden=true;pinPrev([ll.lat,ll.lng]);sh.hidden=false;act()};
+      map.getContainer().addEventListener('click',tocando,true);
+    };
+    $('#cselx').onclick=()=>{$('#csel').hidden=true};
     $('#cmid').onclick=()=>{const c=map.getCenter();poner(c.lat,c.lng);act()};
     $('#cgps').onclick=()=>{
       if(!navigator.geolocation){$('#cer').textContent='Este navegador no tiene GPS.';return}
@@ -521,7 +547,11 @@ const TKC=(()=>{
     const fab=document.createElement('button');fab.type='button';fab.id='bcoord';fab.setAttribute('aria-label','Buscar coordenadas');fab.title='Buscar coordenadas';
     fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 8v5M8 10.5h5"/></svg>';
     document.querySelector(o.fabs||'.fabs').appendChild(fab);
-    fab.onclick=()=>{pintarSis();sh.hidden=false;if(!$('#ca').value){const c=map.getCenter();poner(c.lat,c.lng)}act();setTimeout(()=>$('#ca').select(),50)};
+    fab.onclick=()=>{
+      pintarSis();$('#csel').hidden=true;
+      if(selec){poner(selec.ll.lat,selec.ll.lng);$('#cselt').textContent=(selec.obj?'Coordenada de: ':'Punto tocado en: ')+(selec.t||'objeto seleccionado');$('#csel').hidden=false;if(!selec.obj)pinPrev([selec.ll.lat,selec.ll.lng])}
+      else if(!$('#ca').value){const c=map.getCenter();poner(c.lat,c.lng)}
+      sh.hidden=false;act();setTimeout(()=>{if(selec)$('#cgo').focus();else $('#ca').select()},50)};
     return{abrir:()=>fab.click()};
   }
   return{fwd,inv,nums,detectar,fmt,ui};
