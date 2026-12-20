@@ -351,7 +351,7 @@ function croquis(){
     const t=LT[l.t];if(!t)return;const q=l.pts.map(pt).join(' ');
     s+='<polyline points="'+q+'" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="'+(t[3]+3)+'" stroke-linejoin="round"/><polyline points="'+q+'" fill="none" stroke="'+t[1]+'" stroke-width="'+t[3]+'"'+(t[2]?' stroke-dasharray="'+t[2]+'"':'')+' stroke-linejoin="round"/>';
   });
-  (m.tracks||[]).forEach(t=>{if(t.pts.length<2)return;const q=t.pts.map(a=>pt([a[0],a[1]])).join(' ');s+='<polyline points="'+q+'" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="7" stroke-linejoin="round"/><polyline points="'+q+'" fill="none" stroke="#1d6fd8" stroke-width="3.5" stroke-linejoin="round"/>'});
+  (m.tracks||[]).forEach(t=>{if(t.pts.length<2)return;const sg=[];let cu=null;t.pts.forEach(a=>{if(!cu||a[4]){cu=[];sg.push(cu)}cu.push(pt([a[0],a[1]]))});sg.forEach(c=>{if(c.length<2)return;const q=c.join(' ');s+='<polyline points="'+q+'" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="7" stroke-linejoin="round"/><polyline points="'+q+'" fill="none" stroke="#1d6fd8" stroke-width="3.5" stroke-linejoin="round"/>'})});
   if(m.grid){
     const g=m.grid,P=gridP(g);
     s+='<polygon points="'+[P(-g.w/2,g.h/2),P(g.w/2,g.h/2),P(g.w/2,-g.h/2),P(-g.w/2,-g.h/2)].map(pt).join(' ')+'" fill="#f5c400" fill-opacity=".05"/>';
