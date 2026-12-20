@@ -141,7 +141,7 @@ function pastilla(){
   if(location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')===''||document.getElementById('pbar'))return;
   var nom=act.nom,sw=document.querySelector('.sw');
   if(sw&&!sw.querySelector('.tkp')){
-    var st=document.createElement('style');st.textContent='.sw{display:flex!important;align-items:center;justify-content:space-between;gap:8px}.tkp{display:inline-block;max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px system-ui,sans-serif;line-height:40px;padding:0 12px;border-radius:8px;background:#ffffff26;color:#fff;text-decoration:none}';
+    var st=document.createElement('style');st.textContent='@media screen{.sw{display:flex!important;align-items:center;justify-content:space-between;gap:8px}.tkp{display:inline-block;max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px system-ui,sans-serif;line-height:40px;padding:0 12px;border-radius:8px;background:#ffffff26;color:#fff;text-decoration:none}}';
     document.head.appendChild(st);
     var a=document.createElement('a');a.className='tkp';a.href='../?proyectos';a.textContent='📁 '+nom;a.title='Proyecto abierto: '+nom+' (toque para cambiar)';sw.appendChild(a);
   }
@@ -1036,8 +1036,6 @@ var API={
   crearCuenta:envolver(function(e,p){return B().crearCuenta(e,p)}),
   olvide:envolver(function(e){return B().olvide(e)}),
   google:envolver(function(){return B().google()}),
-  microsoft:envolver(function(){return B().social('microsoft.com')}),
-  apple:envolver(function(){return B().social('apple.com')}),
   salir:envolver(function(){return B().salir()}),
   /* estado de un proyecto frente a la nube: {estado, rol} */
   estado:envolver(function(id){
