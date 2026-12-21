@@ -395,7 +395,7 @@ const icoH=(k,z)=>'<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="n
 const icoG=(k,x,y,z)=>'<g transform="translate('+(x-z/2)+' '+(y-z/2)+') scale('+(z/24)+')" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICON[SY[k][4]]+'</g>';
 const migrar=m=>{(m.marks||[]).forEach(k=>{if(k.k==='ARV')k.k='ACV'});return m};
 const MCAP={mapa:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',topo:'https://tile.opentopomap.org/{z}/{x}/{y}.png'};
-const MORD=['mapa','sat','topo'],MNOM={mapa:'Vista de mapa',sat:'Vista satelital',topo:'Vista topográfica (curvas de nivel y relieve)'};
+const MORD=['mapa','libre','sat','orto','hojas','topo'],MNOM={mapa:'Mapa (OpenStreetMap)',libre:'Mapa libre (OpenFreeMap)',sat:'Vista satelital (Esri)',orto:'Ortofoto 2017 (SNIT)',hojas:'Hojas topográficas 1:50.000 (SNIT)',topo:'Vista topográfica (curvas de nivel y relieve)'};
 const mkTopo=()=>L.tileLayer(MCAP.topo,{maxNativeZoom:17,maxZoom:19,attribution:'© OpenTopoMap (CC-BY-SA) · © OpenStreetMap'});
 /* grilla de 6 sectores (3 columnas x 2 filas). g={lat,lng,w,h,a}: centro, ancho y alto en metros, giro en grados.
    Numeración en lazo, como en el ejemplo del SCI-201: fila inferior 3-2-1 (de izquierda a derecha), fila superior 4-5-6. */
@@ -825,6 +825,72 @@ const TKX=(()=>{
   }
   return{html,entregar};
 })();
+
+/* ---- Mapas base nuevos: OpenFreeMap (vectorial) y servicios WMS del SNIT / IGN ---- */
+const OFM={style:'https://tiles.openfreemap.org/styles/liberty',tj:'https://tiles.openfreemap.org/planet',attr:'OpenFreeMap © OpenMapTiles · Datos © OpenStreetMap'};
+const SNIT={
+  hojas:{u:'https://geos0.snitcr.go.cr/cgi-bin/web?map=hojas50.map',f:'image/jpeg',attr:'Hojas topográficas 1:50.000 © IGN · SNIT',max:16},
+  orto:{u:'https://geos1.snitcr.go.cr/Ortofoto2017/wms',f:'image/jpeg',attr:'Ortofoto 2017 © IGN · SNIT',max:19}
+};
+/* Qué capas se pueden guardar para usar sin internet (z = nivel máximo real de cada una, kb = peso medio de una tesela) */
+const OFFL={mapa:{n:'Mapa (OpenStreetMap)',z:19,kb:25},libre:{n:'Mapa libre (OpenFreeMap)',z:14,kb:20},sat:{n:'Satélite (Esri)',z:19,kb:25},orto:{n:'Ortofoto 2017 (SNIT)',z:19,kb:35},hojas:{n:'Hojas 1:50.000 (SNIT)',z:16,kb:30}};
+const WMSI={};
+/* Nombre de capa, proyección y formato del WMS: se leen una vez del GetCapabilities y se recuerdan en el dispositivo */
+function wmsInfo(id){
+  if(WMSI[id])return WMSI[id];
+  let c=null;try{c=JSON.parse(localStorage.getItem('tkabi-wms:'+id)||'null')}catch(e){}
+  if(c&&c.n)return WMSI[id]=Promise.resolve(c);
+  const d=SNIT[id];
+  return WMSI[id]=fetch(d.u+(d.u.includes('?')?'&':'?')+'SERVICE=WMS&VERSION=1.1.1&REQUEST=GetCapabilities').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(t=>{
+    const x=new DOMParser().parseFromString(t,'text/xml'),raiz=x.querySelector('Capability > Layer');
+    if(!raiz)throw new Error('respuesta no válida');
+    const nm=e=>{const n=[...e.children].find(k=>k.tagName==='Name');return n?n.textContent.trim():''};
+    let n=nm(raiz);
+    if(!n)n=[...x.querySelectorAll('Capability Layer')].filter(e=>nm(e)&&![...e.children].some(k=>k.tagName==='Layer')).map(nm).slice(0,12).join(',');
+    if(!n)throw new Error('el servicio no declara capas');
+    const srs=[...x.querySelectorAll('Capability > Layer > SRS, Capability > Layer > CRS')].map(e=>e.textContent).join(' ').split(/\s+/);
+    const fm=[...x.querySelectorAll('GetMap > Format')].map(e=>e.textContent.trim());
+    const o={n,s:srs.includes('EPSG:3857')?'EPSG:3857':'EPSG:900913',f:fm.includes(d.f)?d.f:(fm.includes('image/png')?'image/png':d.f)};
+    try{localStorage.setItem('tkabi-wms:'+id,JSON.stringify(o))}catch(e){}
+    return o;
+  }).catch(e=>{delete WMSI[id];throw e});
+}
+/* misma dirección para mostrar la tesela y para guardarla sin internet */
+const wmsUrl=(id,o,z,x,y)=>{const d=SNIT[id],W=40075016.6856,t=W/2**z,x0=-W/2+x*t,y1=W/2-y*t;
+  return d.u+(d.u.includes('?')?'&':'?')+'SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS='+encodeURIComponent(o.n)+'&STYLES=&SRS='+encodeURIComponent(o.s)+'&BBOX='+[x0,y1-t,x0+t,y1].map(v=>v.toFixed(3)).join(',')+'&WIDTH=256&HEIGHT=256&FORMAT='+encodeURIComponent(o.f)+'&TRANSPARENT=FALSE'};
+const avisoMapa=t=>{if(typeof toast==='function')toast(t,5000)};
+const mkWMS=id=>{
+  const d=SNIT[id];
+  const C=L.TileLayer.extend({
+    getTileUrl(c){return this._wi?wmsUrl(id,this._wi,this._getZoomForUrl(),c.x,c.y):L.Util.emptyImageUrl},
+    onAdd(m){L.TileLayer.prototype.onAdd.call(this,m);if(!this._wi)wmsInfo(id).then(o=>{this._wi=o;if(this._map)this.redraw()}).catch(e=>avisoMapa('No se pudo leer el servicio del SNIT ('+e.message+'). Requiere internet la primera vez.'))}
+  });
+  return new C('',{maxZoom:19,maxNativeZoom:d.max,attribution:d.attr,tileSize:256});
+};
+/* MapLibre se descarga solo cuando se elige el mapa libre */
+let _libreP=null;
+function cargarLibre(){
+  if(window.maplibregl&&L.maplibreGL)return Promise.resolve();
+  if(_libreP)return _libreP;
+  const b=new URL('../libre/',location.href).href;
+  const js=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=b+u;s.onload=ok;s.onerror=()=>no(new Error('no se pudo cargar '+u));document.head.appendChild(s)});
+  const css=document.createElement('link');css.rel='stylesheet';css.href=b+'maplibre-gl.css';document.head.appendChild(css);
+  return _libreP=js('maplibre-gl-csp.js').then(()=>{maplibregl.setWorkerUrl(b+'maplibre-gl-csp-worker.js');return js('leaflet-maplibre-gl.js')}).catch(e=>{_libreP=null;throw e});
+}
+const mkLibre=()=>{
+  const g=L.layerGroup();let gl=null;
+  g.on('add',()=>{cargarLibre().then(()=>{if(!g._map)return;if(!gl)gl=L.maplibreGL({style:OFM.style,attribution:OFM.attr,interactive:false});if(!g.hasLayer(gl))g.addLayer(gl)}).catch(e=>avisoMapa('No se pudo abrir el mapa libre ('+e.message+').'))});
+  return g;
+};
+const mkBases=()=>({mapa:L.tileLayer(MCAP.mapa,{maxZoom:19,attribution:'© OpenStreetMap'}),libre:mkLibre(),sat:L.tileLayer(MCAP.sat,{maxZoom:19,attribution:'Imágenes © Esri'}),orto:mkWMS('orto'),hojas:mkWMS('hojas'),topo:mkTopo()});
+/* selector de mapa base (reemplaza al botón que cambiaba de uno en uno) */
+function elegirMapa(actual,alElegir){
+  if(!document.getElementById('mpk-css')){const st=document.createElement('style');st.id='mpk-css';st.textContent='#mpk{position:fixed;inset:0;background:#0007;z-index:5000;display:flex;align-items:flex-end;justify-content:center}#mpk .c{background:#fff;color:#16221b;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto;font:16px system-ui,sans-serif}#mpk h3{margin:2px 0 10px;font-size:18px}#mpk button.o{display:flex;width:100%;align-items:center;gap:10px;text-align:left;min-height:54px;margin:0 0 8px;padding:8px 12px;border:2px solid #c9d1c3;border-radius:12px;background:#fff;color:#16221b;font:600 16px system-ui,sans-serif;cursor:pointer}#mpk button.o small{display:block;font-weight:400;font-size:12.5px;color:#55655a}#mpk button.o.a{border-color:#1f4d3a;background:#e6f0ea}#mpk .rd{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #1f4d3a;box-sizing:border-box}#mpk .a .rd{background:radial-gradient(#1f4d3a 0 45%,#0000 50%)}#mpk .x{background:none;border:0;color:#1f4d3a;font:600 15px system-ui,sans-serif;min-height:44px;width:100%;cursor:pointer}';document.head.appendChild(st)}
+  const w=document.createElement('div');w.id='mpk';
+  w.innerHTML='<div class="c" role="dialog" aria-label="Tipo de mapa"><h3>Tipo de mapa</h3>'+MORD.map(i=>'<button type="button" class="o'+(i===actual?' a':'')+'" data-i="'+i+'"><span class="rd"></span><span>'+MNOM[i]+'<small>'+(OFFL[i]?'Se puede guardar para usar sin internet':'Solo con internet')+'</small></span></button>').join('')+'<button type="button" class="x">Cerrar</button></div>';
+  w.onclick=e=>{const b=e.target.closest('button.o');if(b){w.remove();if(b.dataset.i!==actual)alElegir(b.dataset.i);return}if(e.target===w||e.target.closest('.x'))w.remove()};
+  document.body.appendChild(w);
+}
 
 const LOGO='<svg viewBox="-4 -4 60 62" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="fgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset=".55" stop-color="#c8261b"/><stop offset="1" stop-color="#7d1410"/></linearGradient><linearGradient id="ygl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset=".5" stop-color="#f7bd0a"/><stop offset="1" stop-color="#e08f00"/></linearGradient><linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8f69"/><stop offset="1" stop-color="#17402f"/></linearGradient></defs><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-45) translate(-3 0) scale(1.12)"><path d="M-22-2h9v4h-9z"/><path d="M-13-4v8"/><path d="M-13-3H14c4 0 6.8 2.2 8 6H-13z"/></g><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-135) translate(-5 0) scale(1.12)"><rect x="-7" y="-2.8" width="29" height="5.6" rx="2.8"/><path d="M-3.5 0H18.5" stroke-dasharray="1 1.6"/><rect x="-18" y="-6" width="11" height="12" rx="2.4" fill="url(#ggl)"/><path d="M-18 3.5L-27 -4.5L-13.5 -6"/><path d="M-21 -1.4l3.6 1.6" stroke-width="1.2"/><path d="M-15 6V9.5Q-15 11.5 -13 11.5H-10.5Q-8.5 11.5 -8.5 9.5V6"/><path d="M-15.2-1.6H-9.8M-15.2 1.4H-9.8" stroke-width="1.3" stroke="#fff"/><circle cx="-12.5" cy="3.6" r=".9" fill="currentColor" stroke="none"/></g><path d="M24 11L38 36H10z" style="fill:var(--card,#fff)" stroke="url(#ygl)" stroke-width="2.6"/><path d="M24.6 13.6 12.4 35" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z" fill="url(#fgl)" stroke="#7d1410" stroke-width="1.2"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 16c.9 3.4 4.8 5.2 4.8 9.4a4.8 4.8 0 0 1-9.6 0c0-1.8.9-3 1.9-4 .2 1.7 1 2.5 1.9 2.8C22.6 21.8 22.8 19 24 16z" fill="#ffb27a" fill-opacity=".75" stroke="none"/><path d="M21.4 21.8q.6-2.4 1.8-3.8" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/></svg>'.replace(/\b(fgl|ygl|ggl)\b/g,'$1d');
 const F={"key": "sci206", "pdf": "SCI-206", "prep": "fh", "ph": ["Formulario SCI - 206", "Plan Médico"], "imports": [{"id": "r", "l": "Traer ACV del mapa y datos básicos"}], "sections": [{"t": "Datos del periodo", "items": [{"k": "nom", "l": "1. Nombre del incidente", "ty": "t"}, {"k": "fh", "l": "2. Fecha y hora de preparación", "ty": "d", "now": true}, {"k": "prep", "l": "3. Nombre y posición de quien prepara", "ty": "t"}, {"k": "po", "l": "4. Periodo operacional No.", "ty": "n"}, {"k": "pini", "l": "5. Fecha y hora de inicio del periodo", "ty": "d", "now": true}, {"k": "pfin", "l": "6. Fecha y hora de fin del periodo", "ty": "d"}]}, {"t": "A. Instalaciones de asistencia médica en el incidente", "items": [{"tb": "um", "t": "A. Instalaciones de asistencia médica en el incidente", "cols": [{"k": "nb", "l": "Nombre", "ty": "t", "n": "7"}, {"k": "ub", "l": "Ubicación geográfica", "ty": "t", "n": "8"}, {"k": "rs", "l": "Responsable y forma de contacto", "ty": "t", "n": "9"}, {"k": "tp", "l": "Tipo de servicio", "ty": "t", "n": "10"}, {"k": "ob", "l": "Observaciones", "ty": "a", "n": "11", "full": true, "r": 2}], "min": 4}]}, {"t": "B. Instalaciones requeridas o adicionales (ambulancias)", "items": [{"tb": "amb", "t": "B. Instalaciones requeridas o adicionales (servicios de ambulancia)", "cols": [{"k": "nb", "l": "Clase y tipo", "ty": "t", "n": "12"}, {"k": "ub", "l": "Ubicación", "ty": "t", "n": "13"}, {"k": "rs", "l": "Responsable y forma de contacto", "ty": "t", "n": "14"}, {"k": "tp", "l": "Tipo de servicio", "ty": "t", "n": "15"}, {"k": "ob", "l": "Observaciones", "ty": "a", "n": "16", "full": true, "r": 2}], "min": 4}]}, {"t": "C. Hospitales de potencial derivación", "items": [{"tb": "hos", "t": "C. Hospitales de potencial derivación", "cols": [{"k": "nb", "l": "Nombre", "ty": "t", "n": "17"}, {"k": "ub", "l": "Ubicación", "ty": "t", "n": "18"}, {"k": "rs", "l": "Responsable y forma de contacto", "ty": "t", "n": "19"}, {"k": "tp", "l": "Tipo de servicio", "ty": "t", "n": "20"}, {"k": "ob", "l": "Observaciones", "ty": "a", "n": "21", "full": true, "r": 2}], "min": 4}]}, {"t": "Notas y firma", "items": [{"k": "notas", "l": "Notas adicionales", "ty": "a", "r": 3, "pl": "22. Notas adicionales"}, {"k": "lumed", "l": "Líder de la Unidad Médica (nombre)", "ty": "t", "pl": "23. Líder de la Unidad Médica (nombre)"}]}], "print": [{"h": ["nom", "fh", "prep"], "c": 3}, {"h": ["po", "pini", "pfin"], "c": 3}, {"tb": "um", "min": 4}, {"tb": "amb", "min": 4}, {"tb": "hos", "min": 4}, {"box": "notas", "mh": 45}, {"sig": ["lumed"]}]};

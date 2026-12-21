@@ -98,3 +98,15 @@ El dueño de un proyecto en la nube toca **Compartir (QR)** y obtiene un código
 - **Con sesión:** arriba aparece «Hola, <nombre>» (menú con apariencia automática, clara u oscura, y cerrar sesión), luego Mis proyectos y debajo Informes, Mapa del incendio y Mapas compartidos (los ya abiertos por QR o enlace). La sesión queda guardada: después del primer ingreso (con internet) el menú completo se abre también sin conexión.
 - Esta separación es de la interfaz del menú. La protección real de los datos en la nube la dan las reglas de Firestore.
 - Las líneas y tracks del mapa tienen una zona táctil ampliada para seleccionarlos con el dedo.
+
+## Mapas y uso sin internet
+
+En el mapa (y en el visor), el botón **Tipo de mapa** abre una lista: Mapa (OpenStreetMap), **Mapa libre (OpenFreeMap)**, Satélite (Esri), **Ortofoto 2017 (SNIT)**, **Hojas topográficas 1:50.000 (SNIT)** y Topográfico (OpenTopoMap, solo con internet).
+
+**Mapa sin internet** (menú *Más*) guarda en el dispositivo la zona elegida (lo que se ve en pantalla, el área de la cuadrícula CRTM05 o la de la grilla de sectores) para las capas marcadas. Límites: 2.500 teselas por descarga; el mapa libre respeta los límites de OpenFreeMap (máx. 3.000 teselas y 50 MB por descarga, 4 solicitudes en paralelo, nivel máximo 14). Conviene probar con el dispositivo en modo avión después de descargar.
+
+El mapa libre usa MapLibre GL JS, que se descarga solo cuando se elige esa capa. Los servicios WMS del SNIT se leen una vez (`GetCapabilities`) para conocer el nombre de la capa y se recuerdan en el dispositivo. Página de comprobación de servicios: `diagnostico-mapas/`.
+
+## Derechos y avisos de terceros
+
+© 2026 Tkabi App. Todos los derechos reservados (código propio). Las librerías y los mapas de terceros conservan sus licencias y atribuciones: ver [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) y la carpeta [`licencias/`](licencias/). La app muestra el aviso en el pie de la página principal y en `avisos/`.

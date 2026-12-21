@@ -175,7 +175,7 @@ h1{font-size:26px;margin:0 0 6px}
 .card b i{background:var(--pri);color:var(--onpri);border-radius:8px;min-width:32px;height:32px;padding:0 6px;display:grid;place-items:center;font-style:normal;font-size:15px}
 .card#gshare b i{background:#f7bd0a;color:#3a2a00}.card#gshare:hover,.card#gshare:focus-visible{border-color:#f7bd0a}
 .card span{display:block;color:var(--mut);font-size:15px;margin-top:6px}
-.foot{color:var(--mut);font-size:14px;margin-top:22px}
+.foot{color:var(--mut);font-size:14px;margin-top:22px}.foot+.foot{margin-top:6px}.foot a{color:inherit}
 .brand{margin-bottom:20px}.bt{flex:1;min-width:0}
 .ubtn{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 12px;border-radius:99px;border:2px solid var(--pri);background:transparent;color:var(--pri);font:600 15px system-ui,sans-serif;cursor:pointer;max-width:44vw}
 .ubtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -257,6 +257,7 @@ b.onclick=function(){if(ev){ev.prompt();ev=null;box.hidden=true}};
 addEventListener('appinstalled',function(){box.hidden=true});})();
 </script>
 <p class="foot">Herramienta de apoyo. No sustituye los procedimientos oficiales del SCI.</p>
+<p class="foot"><span aria-hidden="true">©</span> 2026 Tkabi App. Todos los derechos reservados. · <a href="avisos/">Avisos de terceros</a></p>
 </main>
 <style>
 .pbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:2px solid var(--pri);border-radius:14px;padding:10px 12px;margin:0 0 18px}
