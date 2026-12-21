@@ -110,3 +110,7 @@ El mapa libre usa MapLibre GL JS, que se descarga solo cuando se elige esa capa.
 ## Derechos y avisos de terceros
 
 © 2026 Tkabi App. Todos los derechos reservados (código propio). Las librerías y los mapas de terceros conservan sus licencias y atribuciones: ver [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) y la carpeta [`licencias/`](licencias/). La app muestra el aviso en el pie de la página principal y en `avisos/`.
+
+### Datos de la cuenta, contacto de emergencia y términos
+
+Al crear la cuenta se piden nombre, ciudad y país, profesión y organización, un **contacto de emergencia opcional** (nombre, relación y teléfono o correo) y la aceptación de los [Términos y condiciones](terminos/index.html) (uso de los datos para estadística y, en una emergencia, para contactar al contacto indicado). Se guardan en `usuarios/{uid}` (`nom, ciu, pro, org, ecn, ecr, ecc`, y `tv`/`ta` con la versión y la fecha de aceptación). Todo se edita en *Su cuenta → Mis datos*. El administrador ve el perfil en *Administrar usuarios*; el contacto de emergencia solo aparece tras pulsar «Contacto de emergencia» y confirmar. Si cambia el texto de los términos, suba `VERSION` en `terminos_gen.py` y `TV` en `proy_ui.html` para volver a pedir la aceptación. Tras cambiar las reglas hay que volver a publicar `firebase/firestore.rules`.

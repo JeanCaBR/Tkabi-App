@@ -41,7 +41,13 @@ service cloud.firestore {
       return d.get('nom', '') is string && d.get('nom', '').size() <= 120
         && d.get('ciu', '') is string && d.get('ciu', '').size() <= 80
         && d.get('pro', '') is string && d.get('pro', '').size() <= 80
-        && d.get('org', '') is string && d.get('org', '').size() <= 100;
+        && d.get('org', '') is string && d.get('org', '').size() <= 100
+        // contacto de emergencia (opcional y privado) y aceptación de los términos (versión y fecha)
+        && d.get('ecn', '') is string && d.get('ecn', '').size() <= 100
+        && d.get('ecr', '') is string && d.get('ecr', '').size() <= 60
+        && d.get('ecc', '') is string && d.get('ecc', '').size() <= 100
+        && d.get('tv', 0) is int && d.get('tv', 0) >= 0 && d.get('tv', 0) <= 100
+        && d.get('ta', 0) is number;
     }
 
     // Perfil de cada cuenta: rol ('consulta' por defecto o 'editor') y límite de proyectos en la nube.
@@ -50,7 +56,7 @@ service cloud.firestore {
       allow get: if login() && (request.auth.uid == uid || admin());
       allow list: if admin();
       allow create: if login() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['email', 'nom', 'ciu', 'pro', 'org', 'rol', 'max', 't'])
+        && request.resource.data.keys().hasOnly(['email', 'nom', 'ciu', 'pro', 'org', 'ecn', 'ecr', 'ecc', 'tv', 'ta', 'rol', 'max', 't'])
         && datosOk()
         && request.resource.data.rol == 'consulta'
         && request.resource.data.max == 3
@@ -58,8 +64,9 @@ service cloud.firestore {
         && request.resource.data.t is number;
       // Cada persona puede completar o corregir sus propios datos, pero no su rol ni su límite.
       allow update: if login() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom', 'ciu', 'pro', 'org'])
-        && datosOk();
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom', 'ciu', 'pro', 'org', 'ecn', 'ecr', 'ecc', 'tv', 'ta'])
+        && datosOk()
+        && request.resource.data.get('tv', 0) >= resource.data.get('tv', 0);
       allow update: if admin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol', 'max'])
         && request.resource.data.rol in ['consulta', 'editor']

@@ -1101,10 +1101,12 @@ function visorLeer(pid,revConocida){
 var API={
   cargar:cargar,usuario:usuario,
   perfil:function(f){return miPerfil(f)},esAdmin:function(){return esAdmin(usuario())},
-  datosRegistro:function(d){PEND={nom:d.nom,ciu:d.ciu,pro:d.pro,org:d.org}},
+  datosRegistro:function(d){PEND={};['nom','ciu','pro','org','ecn','ecr','ecc'].forEach(function(k){if(typeof d[k]==='string')PEND[k]=d[k].slice(0,k==='ecr'?60:100)});if(d.tv>0){PEND.tv=Math.floor(d.tv);PEND.ta=Math.floor(d.ta||Date.now())}},
   guardarDatos:function(d){
     var u=usuario();if(!u||u.anonimo)return Promise.reject(new Error('Inicie sesión primero.'));
-    d={nom:String(d.nom||'').slice(0,100),ciu:String(d.ciu||'').slice(0,80),pro:String(d.pro||'').slice(0,80),org:String(d.org||'').slice(0,100)};
+    var o={nom:String(d.nom||'').slice(0,100),ciu:String(d.ciu||'').slice(0,80),pro:String(d.pro||'').slice(0,80),org:String(d.org||'').slice(0,100),ecn:String(d.ecn||'').slice(0,100),ecr:String(d.ecr||'').slice(0,60),ecc:String(d.ecc||'').slice(0,100)};
+    if(d.tv>0){o.tv=Math.floor(d.tv);o.ta=Math.floor(d.ta||Date.now())}
+    d=o;
     return cargar().then(function(){return B().fijarUsuario(u.uid,d)}).then(function(){return miPerfil(true)}).catch(function(e){throw err(e)});
   },
   enviarMensaje:enviarMensaje,enviadosHoy:enviadosHoy,
@@ -1235,7 +1237,7 @@ const icoH=(k,z)=>'<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="n
 const icoG=(k,x,y,z)=>'<g transform="translate('+(x-z/2)+' '+(y-z/2)+') scale('+(z/24)+')" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICON[SY[k][4]]+'</g>';
 const migrar=m=>{(m.marks||[]).forEach(k=>{if(k.k==='ARV')k.k='ACV'});return m};
 const MCAP={mapa:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',topo:'https://tile.opentopomap.org/{z}/{x}/{y}.png'};
-const MORD=['mapa','libre','sat','orto','hojas','topo'],MNOM={mapa:'Mapa (OpenStreetMap)',libre:'Mapa libre (OpenFreeMap)',sat:'Vista satelital (Esri)',orto:'Ortofoto 2017 (SNIT)',hojas:'Hojas topográficas 1:50.000 (SNIT)',topo:'Vista topográfica (curvas de nivel y relieve)'};
+const MORD=['topo','mapa','libre','sat','orto','hojas'],MNOM={mapa:'Mapa (OpenStreetMap)',libre:'Mapa libre (OpenFreeMap)',sat:'Vista satelital (Esri)',orto:'Ortofoto 2017 (SNIT)',hojas:'Hojas topográficas 1:50.000 (SNIT)',topo:'Vista topográfica (curvas de nivel y relieve)'};
 const mkTopo=()=>L.tileLayer(MCAP.topo,{maxNativeZoom:17,maxZoom:19,attribution:'© OpenTopoMap (CC-BY-SA) · © OpenStreetMap'});
 /* grilla de 6 sectores (3 columnas x 2 filas). g={lat,lng,w,h,a}: centro, ancho y alto en metros, giro en grados.
    Numeración en lazo, como en el ejemplo del SCI-201: fila inferior 3-2-1 (de izquierda a derecha), fila superior 4-5-6. */
@@ -1670,7 +1672,7 @@ const TKX=(()=>{
 const OFM={style:'https://tiles.openfreemap.org/styles/liberty',tj:'https://tiles.openfreemap.org/planet',attr:'OpenFreeMap © OpenMapTiles · Datos © OpenStreetMap'};
 const SNIT={
   hojas:{u:'https://geos0.snitcr.go.cr/cgi-bin/web?map=hojas50.map',f:'image/jpeg',attr:'Hojas topográficas 1:50.000 © IGN · SNIT',max:16},
-  orto:{u:'https://geos1.snitcr.go.cr/Ortofoto2017/wms',f:'image/jpeg',attr:'Ortofoto 2017 © IGN · SNIT',max:19,x:/centro|cobertura|vuelo|trayectoria|punto|eje|indice|índice|limite|límite/i}
+  orto:{u:'https://geos1.snitcr.go.cr/Ortofoto2017/wms',f:'image/jpeg',attr:'Ortofoto 2017 © IGN · SNIT',max:19,x:/fotocentros|centro|cobertura|vuelo|trayectoria|punto|eje|indice|índice|limite|límite/i}
 };
 /* Qué capas se pueden guardar para usar sin internet (z = nivel máximo real de cada una, kb = peso medio de una tesela) */
 const OFFL={libre:{n:'Mapa libre (OpenFreeMap)',z:14,kb:20},orto:{n:'Ortofoto 2017 (SNIT)',z:19,kb:35},hojas:{n:'Hojas 1:50.000 (SNIT)',z:16,kb:30}};
@@ -1678,7 +1680,7 @@ const WMSI={};
 /* Nombre de capa, proyección y formato del WMS: se leen una vez del GetCapabilities y se recuerdan en el dispositivo */
 function wmsInfo(id){
   if(WMSI[id])return WMSI[id];
-  let c=null;try{c=JSON.parse(localStorage.getItem('tkabi-wms2:'+id)||'null')}catch(e){}
+  let c=null;try{c=JSON.parse(localStorage.getItem('tkabi-wms3:'+id)||'null')}catch(e){}
   if(c&&c.n)return WMSI[id]=Promise.resolve(c);
   const d=SNIT[id];
   return WMSI[id]=fetch(d.u+(d.u.includes('?')?'&':'?')+'SERVICE=WMS&VERSION=1.1.1&REQUEST=GetCapabilities').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(t=>{
@@ -1693,8 +1695,10 @@ function wmsInfo(id){
     if(!n)throw new Error('el servicio no declara capas');
     const srs=[...x.querySelectorAll('Capability > Layer > SRS, Capability > Layer > CRS')].map(e=>e.textContent).join(' ').split(/\s+/);
     const fm=[...x.querySelectorAll('GetMap > Format')].map(e=>e.textContent.trim());
+    if(d.x)n=n.split(',').filter(k=>!d.x.test(k)).join(',');
+    if(!n)throw new Error('el servicio solo declara capas de apoyo');
     const o={n,s:srs.includes('EPSG:3857')?'EPSG:3857':'EPSG:900913',f:fm.includes(d.f)?d.f:(fm.includes('image/png')?'image/png':d.f)};
-    try{localStorage.setItem('tkabi-wms2:'+id,JSON.stringify(o))}catch(e){}
+    try{localStorage.setItem('tkabi-wms3:'+id,JSON.stringify(o))}catch(e){}
     return o;
   }).catch(e=>{delete WMSI[id];throw e});
 }
@@ -1743,7 +1747,7 @@ const js=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch
 const p2=n=>String(n).padStart(2,'0'),hora=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const map=L.map('map').setView([9.7489,-83.7534],8);
 const base=mkBases();
-let capa='mapa';base.mapa.addTo(map);
+let capa='topo';base.topo.addTo(map);
 const G=L.layerGroup().addTo(map),GN=L.layerGroup().addTo(map),YO=L.layerGroup().addTo(map);
 let hintT;const toast=(t,ms)=>{const h=$('#hint');h.textContent=t;h.hidden=false;clearTimeout(hintT);if(ms)hintT=setTimeout(()=>{h.hidden=true},ms)};
 const centro=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length];
