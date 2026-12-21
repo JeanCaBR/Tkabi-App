@@ -31,6 +31,8 @@ En el mapa, el botón de carpeta (+) abre archivos **KML, KMZ, GeoPDF, GPX y Geo
 
 Al lado derecho del mapa quedan el botón de ubicación GPS y el botón **＋**, que abre las demás herramientas: Regla, Buscar coordenadas, Cuadrícula, Ver todo, Satélite / mapa y Abrir archivo.
 
+El visor de mapas compartidos tiene el mismo botón **＋** con: Regla, Buscar coordenadas, Ver todo, Satélite / mapa y **Abrir archivo** (KML, KMZ, GeoPDF, GPX o GeoJSON como capas de consulta; solo duran mientras el visor está abierto).
+
 - **Regla**: toque punto por punto y muestra la distancia acumulada del recorrido. No se guarda; sirve solo para medir.
 - **Líneas nuevas**: *defensa planificada* (punteada) y *personalizada* (nombre, color, forma y grosor a elección; se recuerda la última configuración).
 - **Símbolos nuevos**: Mis puntos (punto de fuego, punto caliente, árboles peligrosos; con nombre, descripción, foto y color) y Recursos (brigada forestal, motosierristas, bomberos estructurales, paramédicos, vehículo 4x4).

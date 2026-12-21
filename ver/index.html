@@ -834,6 +834,16 @@ button{font-family:inherit}
 #map{position:absolute;top:44px;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));background:#dde3da}
 .fabs{position:absolute;right:10px;top:100px;display:flex;flex-direction:column;gap:8px;z-index:900}
 .fabs button{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--pri);display:grid;place-items:center;box-shadow:0 1px 6px #0006;cursor:pointer}
+.fabs{align-items:flex-end}
+.fabs #bher.on{background:var(--pri);color:#fff}
+#ftools{display:flex;flex-direction:column;align-items:flex-end;gap:8px}#ftools[hidden]{display:none}
+#ftools button{width:auto;height:44px;border-radius:22px;padding:0 16px 0 12px;display:flex;align-items:center;gap:8px;font:600 14px system-ui,sans-serif}
+#ftools button::after{content:attr(data-t)}#ftools button.on{background:var(--pri);color:#fff}
+.rg{background:#0b7285;color:#fff;font:700 11px/1 system-ui,sans-serif;padding:3px 6px;border-radius:10px;white-space:nowrap;transform:translate(8px,-26px);box-shadow:0 1px 3px #0006;width:max-content}
+.tl2{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line,#d0d5d2);padding:6px 0;font-size:15px}
+.tl2 button{min-height:36px;padding:0 10px;border:2px solid var(--pri);border-radius:8px;background:transparent;color:var(--pri);font:600 13px system-ui}
+.cbtn{width:100%;min-height:48px;font:700 15px system-ui;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer}
+.cop{display:flex;gap:8px;align-items:center;padding:2px 0 8px}.cop input{flex:1}
 .fabs svg,.dock svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dock{position:absolute;left:0;right:0;bottom:0;height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);z-index:1000}
 .dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:transparent;color:var(--mut);font:600 11px/1 system-ui,sans-serif;cursor:pointer}
@@ -888,8 +898,13 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 <div id="hint" hidden></div>
 <div class="fabs" id="fabs" hidden>
 <button type="button" id="bloc" aria-label="Mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
-<button type="button" id="bcap" aria-label="Cambiar entre mapa y satélite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
+<button type="button" id="bher" aria-label="Herramientas" aria-expanded="false" title="Herramientas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="ftools" hidden>
+<button type="button" id="breg" aria-label="Regla: medir distancia" title="Regla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5 15.5 3 21 8.5 8.5 21z"/><path d="m7 12 2.5 2.5M10 9l2.5 2.5M13 6l2.5 2.5"/></svg></button>
 <button type="button" id="bv" aria-label="Ver todo el mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<button type="button" id="bcap" aria-label="Cambiar entre mapa y satélite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
+<button type="button" id="bca" aria-label="Abrir archivos KML, KMZ o GeoPDF" title="Abrir archivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v5M9.5 12.5h5"/></svg></button>
+</div>
 </div>
 <button type="button" id="bpt" hidden aria-label="Agregar punto en mi ubicación" title="Punto en mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7.5v5M9.5 10h5"/></svg></button>
 <div id="rec" hidden><div class="st"><i></i><span id="rect"></span></div><div id="recb" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"></div></div>
@@ -1560,6 +1575,7 @@ function ha(p){const R=6371008.8,r=Math.PI/180,[la,lo]=centro(p);const xy=p.map(
 const fm=(n,d)=>n.toFixed(d).replace('.',',');
 const insig=(k,z)=>{const s=SY[k];return s[4]?icoH(k,z):(s[1]==='cp'?'<i></i>':s[3])};
 const icono=m=>{const s=SY[m.k];let h;if(s[1]==='tx')h='<div class="tl">'+esc(m.txt)+'</div>';else h='<div class="sy '+s[1]+'" style="background:'+(m.color||s[2])+'">'+insig(m.k,20)+'</div>'+(m.txt?'<div class="sl">'+esc(m.txt)+'</div>':'');return L.divIcon({className:'',html:'<div class="mk">'+h+'</div>',iconSize:[0,0]})};
+const nuevoId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const lenL=p=>{let d=0;for(let i=1;i<p.length;i++)d+=map.distance(p[i-1],p[i]);return d};
 const tsegs=(p,fn)=>{const o=[];let c=null;p.forEach(a=>{if(!c||a[4]){c=[];o.push(c)}c.push(fn?fn(a):[a[0],a[1]])});return o};
 let M=null,REV=null,primera=true;let BND=[],ULT=0;
@@ -1596,8 +1612,8 @@ function ponerModo(m){
   if(m==='area'&&REC){toast('Termine o pause el track antes de dibujar un área',3000);return}
   modo=(modo===m?null:m);PA=[];
   document.body.classList.toggle('modonota',!!modo);$('#bnota').classList.toggle('on',modo==='nota');$('#barea').classList.toggle('on',modo==='area');
-  $('#ctx').hidden=modo!=='area';
-  if(modo==='nota')toast('Toque el mapa donde quiere la nota',0);else if(modo==='area')toast('Toque el mapa para marcar su área (solo usted la ve)',3500);else $('#hint').hidden=true;
+  $('#ctx').hidden=!(modo==='area'||modo==='regla');$('#ccn').hidden=modo==='regla';$('#cfi').textContent=modo==='regla'?'Cerrar':'Terminar';$('#breg').classList.toggle('on',modo==='regla');$('#bher').classList.toggle('on',modo==='regla');
+  if(modo==='regla')toast('Toque el mapa punto por punto para medir la distancia del recorrido',3500);else if(modo==='nota')toast('Toque el mapa donde quiere la nota',0);else if(modo==='area')toast('Toque el mapa para marcar su área (solo usted la ve)',3500);else $('#hint').hidden=true;
   pintarPA();
 }
 $('#bnota').onclick=()=>ponerModo('nota');
@@ -1605,18 +1621,26 @@ $('#barea').onclick=()=>ponerModo('area');
 $('#ccn').onclick=()=>{if(modo==='area')ponerModo('area')};
 $('#cun').onclick=()=>{PA.pop();pintarPA()};
 $('#cfi').onclick=()=>{
+  if(modo==='regla'){ponerModo('regla');return}
   if(PA.length<3){toast('Marque al menos 3 puntos',2500);return}
   MIO.areas.push({id:Date.now().toString(36),pts:PA.slice(),t:Date.now()});gmio();ponerModo('area');pintarMio();toast('Área guardada en este dispositivo',2500);
 };
 const GP=L.layerGroup().addTo(map);
 function pintarPA(){
-  GP.clearLayers();if(modo!=='area')return;
+  GP.clearLayers();
+  if(modo==='regla'){
+    $('#lbl').textContent='Regla: '+fmtD(lenL(PA))+' · '+PA.length+' punto'+(PA.length===1?'':'s')+(PA.length?'':' (toque el mapa)');
+    if(PA.length>1)L.polyline(PA,{color:'#0b7285',weight:4,interactive:false}).addTo(GP);
+    PA.forEach((q,i)=>{L.circleMarker(q,{radius:5,color:'#fff',weight:2,fillColor:'#0b7285',fillOpacity:1,interactive:false}).addTo(GP);if(i)L.marker(q,{icon:L.divIcon({className:'',html:'<div class="rg">'+fmtD(lenL(PA.slice(0,i+1)))+'</div>',iconSize:[0,0]}),interactive:false,zIndexOffset:500}).addTo(GP)});
+    return;
+  }
+  if(modo!=='area')return;
   $('#lbl').textContent='Área: '+PA.length+' puntos';
   if(PA.length)L.polyline(PA,{color:'#7048e8',weight:3,dashArray:'6 6',interactive:false}).addTo(GP);
   PA.forEach(q=>L.circleMarker(q,{radius:5,color:'#fff',weight:2,fillColor:'#7048e8',fillOpacity:1,interactive:false}).addTo(GP));
 }
 map.on('click',e=>{
-  if(modo==='area'){PA.push([e.latlng.lat,e.latlng.lng]);pintarPA();return}
+  if(modo==='area'||modo==='regla'){PA.push([e.latlng.lat,e.latlng.lng]);pintarPA();return}
   if(modo!=='nota')return;
   ponerModo('nota');const n={id:Date.now().toString(36),lat:e.latlng.lat,lng:e.latlng.lng,txt:'',t:Date.now(),nueva:true};N.push(n);pintarNotas();abrirNota(n);
 });
@@ -1968,7 +1992,361 @@ function arrancar(){
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualizar(false)});
   }).catch(e=>{if(/venció/.test(e.message)){try{localStorage.removeItem(CK)}catch(x){}M=null;G.clearLayers();mostrarError(e.message);return}if(c){estado('Sin conexión · mostrando lo último guardado');return}mostrarError(e.message)});
 }
-TKC.ui({map,celda:(la,lo)=>M&&M.cuad?TKG.celda(M.cuad,la,lo):null,saveLabel:'Guardar como nota',save:(la,lo)=>{const n={id:Date.now().toString(36),lat:la,lng:lo,txt:'',t:Date.now(),nueva:true};N.push(n);pintarNotas();map.setView([la,lo],Math.max(map.getZoom(),17));abrirNota(n)}});
+TKC.ui({fabs:'#ftools',map,celda:(la,lo)=>M&&M.cuad?TKG.celda(M.cuad,la,lo):null,saveLabel:'Guardar como nota',save:(la,lo)=>{const n={id:Date.now().toString(36),lat:la,lng:lo,txt:'',t:Date.now(),nueva:true};N.push(n);pintarNotas();map.setView([la,lo],Math.max(map.getZoom(),17));abrirNota(n)}});
+
+/* ---------- capas de referencia: KML, KMZ, GeoPDF, GPX, GeoJSON ---------- */
+map.createPane('capas').style.zIndex=380;
+const CVC=L.canvas({pane:'capas',padding:.3,tolerance:7});
+let CAPAS=[];const CLY={};
+const cput=()=>Promise.resolve(),cdel=()=>Promise.resolve();
+async function inflar(u8,raw){
+  if(typeof DecompressionStream==='undefined')throw new Error('Este navegador es muy antiguo para abrir archivos comprimidos. Actualice el navegador.');
+  const ds=new DecompressionStream(raw?'deflate-raw':'deflate');
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer());
+}
+function leerZip(buf){
+  const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;
+  for(let i=u.length-22;i>=Math.max(0,u.length-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error('El archivo KMZ está dañado.');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    out[new TextDecoder().decode(u.subarray(p+46,p+46+nl))]={m,cs,lo};p+=46+nl+el+cl;
+  }
+  return{names:Object.keys(out),async get(nm){const x=out[nm];if(!x)return null;const ln=dv.getUint16(x.lo+26,true),le=dv.getUint16(x.lo+28,true),s=x.lo+30+ln+le,d=u.subarray(s,s+x.cs);return x.m===0?d:await inflar(d,true)}};
+}
+/* ----- lectores de vectores ----- */
+const colK=c=>{if(!c||c.length<8)return null;return{c:'#'+c.slice(6,8)+c.slice(4,6)+c.slice(2,4),o:parseInt(c.slice(0,2),16)/255}};
+const coords=t=>(t||'').trim().split(/\s+/).map(s=>s.split(',').map(Number)).filter(a=>a.length>=2&&isFinite(a[0])&&isFinite(a[1])&&Math.abs(a[1])<=90).map(a=>[a[1],a[0]]);
+function descLimpia(h){
+  if(!h)return{t:'',im:[]};
+  const d=new DOMParser().parseFromString(h,'text/html');
+  const im=Array.from(d.querySelectorAll('img')).map(i=>i.getAttribute('src')||'').filter(s=>s&&!/^(https?:|data:|javascript:)/i.test(s));
+  return{t:(d.body.textContent||'').replace(/\s+/g,' ').trim().slice(0,700),im};
+}
+function leerKML(txt){
+  const dom=new DOMParser().parseFromString(txt,'application/xml');
+  if(dom.querySelector('parsererror'))throw new Error('El archivo KML está dañado o no es válido.');
+  const ch=(e,n)=>Array.from(e.children).filter(c=>c.localName===n),f1=(e,n)=>ch(e,n)[0],tx=(e,n)=>{const c=f1(e,n);return c?c.textContent.trim():''};
+  const estilo=el=>{const s={},ls=f1(el,'LineStyle'),ps=f1(el,'PolyStyle'),is=f1(el,'IconStyle');
+    if(ls){const k=colK(tx(ls,'color'));if(k){s.c=k.c;s.o=k.o}const w=parseFloat(tx(ls,'width'));if(w)s.w=Math.min(w,10)}
+    if(ps){const k=colK(tx(ps,'color'));if(k){s.f=k.c;s.fo=k.o}if(tx(ps,'fill')==='0')s.nf=1;if(tx(ps,'outline')==='0')s.no=1}
+    if(is){const k=colK(tx(is,'color'));if(k)s.ic=k.c}return s};
+  const ST={};
+  dom.querySelectorAll('Style').forEach(e=>{const id=e.getAttribute('id');if(id)ST['#'+id]=estilo(e)});
+  dom.querySelectorAll('StyleMap').forEach(e=>{const id=e.getAttribute('id');if(!id)return;const p=ch(e,'Pair').find(x=>tx(x,'key')==='normal');if(p){const u=tx(p,'styleUrl');ST['#'+id]=ST[u]||{}}});
+  const fs=[];
+  const geoms=pm=>{const out=[];const rec=e=>{Array.from(e.children).forEach(c=>{const n=c.localName;
+    if(n==='Point'){const k=coords(tx(c,'coordinates'));if(k[0])out.push({g:'p',c:k[0]})}
+    else if(n==='LineString'||n==='LinearRing'){const k=coords(tx(c,'coordinates'));if(k.length>1)out.push({g:'l',c:k})}
+    else if(n==='Polygon'){const ob=f1(c,'outerBoundaryIs'),o=ob&&f1(ob,'LinearRing');if(o){const r=[coords(tx(o,'coordinates'))];ch(c,'innerBoundaryIs').forEach(ib=>{const q=f1(ib,'LinearRing');if(q)r.push(coords(tx(q,'coordinates')))});out.push({g:'a',c:r})}}
+    else if(n==='MultiGeometry')rec(c);
+    else if(n==='Track'){const k=ch(c,'coord').map(x=>x.textContent.trim().split(/\s+/).map(Number)).filter(a=>a.length>=2).map(a=>[a[1],a[0]]);if(k.length>1)out.push({g:'l',c:k})}})};rec(pm);return out};
+  dom.querySelectorAll('Placemark').forEach(pm=>{
+    let s=f1(pm,'Style')?estilo(f1(pm,'Style')):(ST[tx(pm,'styleUrl')]||{});
+    const d=descLimpia(tx(pm,'description')),n=tx(pm,'name').slice(0,120);
+    geoms(pm).forEach(g=>fs.push({g:g.g,c:g.c,n,d:d.t,im:d.im,s}));
+  });
+  const ovs=[];
+  dom.querySelectorAll('GroundOverlay').forEach(g=>{const ic=f1(g,'Icon'),b=f1(g,'LatLonBox');if(!ic||!b)return;
+    const nn=parseFloat(tx(b,'north')),ss=parseFloat(tx(b,'south')),ee=parseFloat(tx(b,'east')),ww=parseFloat(tx(b,'west'));
+    if([nn,ss,ee,ww].every(isFinite))ovs.push({href:tx(ic,'href'),b:[[ss,ww],[nn,ee]],rot:parseFloat(tx(b,'rotation'))||0})});
+  return{fs,ovs};
+}
+function leerKMLGrande(txt,msg){
+  const NS='<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2"><Document>';
+  const est=(txt.match(/<Style[\s>][\s\S]*?<\/Style>|<StyleMap[\s>][\s\S]*?<\/StyleMap>/g)||[]).filter(s=>/\sid=/.test(s.slice(0,80))).join('');
+  const fs=[],ovs=[];
+  (txt.match(/<GroundOverlay[\s>][\s\S]*?<\/GroundOverlay>/g)||[]).forEach(g=>{try{ovs.push(...leerKML(NS+g+'</Document></kml>').ovs)}catch(e){}});
+  let pos=txt.indexOf('<Placemark'),lote=[],tam=0,n=0;
+  const vaciar=()=>{if(!lote.length)return;try{fs.push(...leerKML(NS+est+lote.join('')+'</Document></kml>').fs)}catch(e){}lote=[];tam=0};
+  while(pos!==-1){
+    const fin=txt.indexOf('</Placemark>',pos);if(fin===-1)break;
+    const s=txt.slice(pos,fin+12);lote.push(s);tam+=s.length;n++;
+    if(tam>2.5e6){vaciar();msg('Leyendo el archivo por partes… '+n+' elementos')}
+    pos=txt.indexOf('<Placemark',fin);
+  }
+  vaciar();return{fs,ovs};
+}
+function leerGPX(txt){
+  const dom=new DOMParser().parseFromString(txt,'application/xml');
+  if(dom.querySelector('parsererror'))throw new Error('El archivo GPX no es válido.');
+  const fs=[],g=(e,n)=>{const c=Array.from(e.children).find(x=>x.localName===n);return c?c.textContent.trim():''};
+  dom.querySelectorAll('wpt').forEach(w=>{const la=+w.getAttribute('lat'),lo=+w.getAttribute('lon');if(isFinite(la)&&isFinite(lo))fs.push({g:'p',c:[la,lo],n:g(w,'name'),d:g(w,'desc').slice(0,500),im:[],s:{}})});
+  const seg=(e,sel)=>Array.from(e.querySelectorAll(sel)).map(p=>[+p.getAttribute('lat'),+p.getAttribute('lon')]).filter(a=>isFinite(a[0])&&isFinite(a[1]));
+  dom.querySelectorAll('trk').forEach(t=>t.querySelectorAll('trkseg').forEach(s=>{const k=seg(s,'trkpt');if(k.length>1)fs.push({g:'l',c:k,n:g(t,'name'),d:'',im:[],s:{c:'#1d6fd8'}})}));
+  dom.querySelectorAll('rte').forEach(r=>{const k=seg(r,'rtept');if(k.length>1)fs.push({g:'l',c:k,n:g(r,'name'),d:'',im:[],s:{c:'#7048e8'}})});
+  return{fs,ovs:[]};
+}
+function leerGeoJSON(txt){
+  let j;try{j=JSON.parse(txt)}catch(e){throw new Error('El archivo GeoJSON no es válido.')}
+  const fs=[],ll=a=>[a[1],a[0]];
+  const add=(g,p)=>{if(!g)return;const n=String(p.nombre||p.name||p.texto||p.Name||'').slice(0,120),d=String(p.descripcion||p.description||'').slice(0,500),b={n,d,im:[],s:{}};
+    switch(g.type){case'Point':fs.push({g:'p',c:ll(g.coordinates),...b});break;
+    case'MultiPoint':g.coordinates.forEach(c=>fs.push({g:'p',c:ll(c),...b}));break;
+    case'LineString':fs.push({g:'l',c:g.coordinates.map(ll),...b});break;
+    case'MultiLineString':g.coordinates.forEach(c=>fs.push({g:'l',c:c.map(ll),...b}));break;
+    case'Polygon':fs.push({g:'a',c:g.coordinates.map(r=>r.map(ll)),...b});break;
+    case'MultiPolygon':g.coordinates.forEach(pl=>fs.push({g:'a',c:pl.map(r=>r.map(ll)),...b}));break;
+    case'GeometryCollection':g.geometries.forEach(x=>add(x,p));break}};
+  const walk=o=>{if(o.type==='FeatureCollection')o.features.forEach(walk);else if(o.type==='Feature')add(o.geometry,o.properties||{});else add(o,{})};
+  walk(j);return{fs,ovs:[]};
+}
+/* ----- GeoPDF: georreferenciación (ISO 32000, Measure GEO) ----- */
+const L1=new TextDecoder('latin1');
+const ASC=s=>Array.from(s).map(c=>c.charCodeAt(0));
+function buscar(u8,pat,desde,tope){
+  const out=[],b0=pat[0];let i=u8.indexOf(b0,desde||0);
+  while(i!==-1){let ok=true;for(let k=1;k<pat.length;k++)if(u8[i+k]!==pat[k]){ok=false;break}
+    if(ok){out.push(i);if(out.length>=(tope||400))break}i=u8.indexOf(b0,i+1)}
+  return out;
+}
+const nums=s=>s.trim().split(/\s+/).map(Number).filter(isFinite);
+function analizar(t,hdr){
+  const res={vps:[],ms:[]};
+  const re=/GPTS\s*\[([^\]]+)\]/g;let m;
+  while((m=re.exec(t))){
+    const ini=Math.max(0,m.index-2500),vec=t.slice(ini,m.index+m[0].length+2500);
+    const lp=/LPTS\s*\[([^\]]+)\]/.exec(t.slice(Math.max(0,m.index-1500),m.index+m[0].length+2500));
+    let on=null;
+    if(hdr){for(const e of hdr.list){if(hdr.first+e[1]<=m.index)on=e[0]}}
+    else{const ob=[...t.slice(Math.max(0,m.index-3000),m.index).matchAll(/(\d+)\s+\d+\s+obj/g)].pop();on=ob?+ob[1]:null}
+    if(lp)res.ms.push({obj:on,gpts:nums(m[1]),lpts:nums(lp[1]),pos:m.index,t});
+  }
+  const rv=/\/Viewport/g;
+  while((m=rv.exec(t))){
+    const w=t.slice(Math.max(0,m.index-1200),m.index+2500),rel=m.index-Math.max(0,m.index-1200);
+    let bb=null,best=1e9;for(const b of w.matchAll(/\/BBox\s*\[([^\]]+)\]/g)){const d=Math.abs(b.index-rel);if(d<best){best=d;bb=nums(b[1])}}
+    const rf=/\/Measure\s+(\d+)\s+\d+\s+R/.exec(w);
+    res.vps.push({bbox:bb&&bb.length===4?bb:null,ref:rf?+rf[1]:null,pos:m.index,t});
+  }
+  return res;
+}
+async function leerGeoPDF(buf){
+  const u8=new Uint8Array(buf);let A={vps:[],ms:[]};
+  const juntar=(r)=>{A.vps.push(...r.vps);A.ms.push(...r.ms)};
+  // 1) objetos en claro: ventana alrededor de cada hallazgo
+  const ventanas=new Set();
+  for(const p of buscar(u8,ASC('GPTS')))ventanas.add(Math.floor(p/4000));
+  for(const p of buscar(u8,ASC('Viewport')))ventanas.add(Math.floor(p/4000));
+  for(const w of ventanas){const a=Math.max(0,w*4000-3000),t=L1.decode(u8.subarray(a,Math.min(u8.length,w*4000+7000)));juntar(analizar(t,null))}
+  // 2) objetos dentro de flujos comprimidos (ObjStm)
+  if(!A.ms.length){
+    for(const p of buscar(u8,ASC('ObjStm'),0,300)){
+      const cab=L1.decode(u8.subarray(p,Math.min(u8.length,p+500))),sm=/stream\r?\n/.exec(cab);if(!sm)continue;
+      const ini=p+sm.index+sm[0].length;let fin=buscar(u8,ASC('endstream'),ini,1)[0];if(fin==null||fin-ini>30e6)continue;
+      const ln=/\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(cab);if(ln&&+ln[1]<=fin-ini)fin=ini+ +ln[1];else while(fin>ini&&(u8[fin-1]===10||u8[fin-1]===13))fin--;
+      try{
+        const d=await inflar(u8.subarray(ini,fin),false),tt=L1.decode(d),fm=/\/First\s+(\d+)/.exec(cab),nm=/\/N\s+(\d+)/.exec(cab);
+        let hdr=null;if(fm&&nm){const first=+fm[1],a=nums(tt.slice(0,first)),list=[];for(let i=0;i+1<a.length;i+=2)list.push([a[i],a[i+1]]);hdr={first,list}}
+        juntar(analizar(tt,hdr));
+      }catch(e){}
+    }
+  }
+  if(!A.ms.length){if(buscar(u8,ASC('LGIDict'),0,1).length)throw new Error('Este GeoPDF usa el formato antiguo TerraGo (LGIDict), que todavía no es compatible. Guárdelo como GeoPDF estándar o use un KMZ.');return null}
+  // emparejar visor y medida
+  const cands=[];
+  A.ms.forEach(ms=>{
+    let bb=null;
+    for(const v of A.vps){
+      if(v.ref!=null&&v.ref===ms.obj){bb=v.bbox;break}
+      if(v.t===ms.t&&v.ref==null&&Math.abs(v.pos-ms.pos)<2500){const lo=Math.min(v.pos,ms.pos),hi=Math.max(v.pos,ms.pos);if(!/endobj/.test(ms.t.slice(lo,hi))){bb=v.bbox;break}}
+    }
+    cands.push({gpts:ms.gpts,lpts:ms.lpts,bbox:bb});
+  });
+  const area=c=>c.bbox?Math.abs((c.bbox[2]-c.bbox[0])*(c.bbox[3]-c.bbox[1])):0;
+  cands.sort((a,b)=>area(b)-area(a));
+  const c=cands[0];
+  if(c.gpts.length<8||c.lpts.length<8)return null;
+  return c;
+}
+/* ----- geometría: homografía y mercator ----- */
+const mxy=(la,lo)=>[(lo+180)/360,(1-Math.log(Math.tan(la*Math.PI/180)+1/Math.cos(la*Math.PI/180))/Math.PI)/2];
+const imxy=(x,y)=>[Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,x*360-180];
+function homografia(src,dst){
+  const n=8,N=Array.from({length:n},()=>new Array(n+1).fill(0));
+  src.forEach((p,i)=>{const[x,y]=p,[X,Y]=dst[i];
+    [[[x,y,1,0,0,0,-x*X,-y*X],X],[[0,0,0,x,y,1,-x*Y,-y*Y],Y]].forEach(([r,b])=>{for(let a=0;a<n;a++){for(let c=0;c<n;c++)N[a][c]+=r[a]*r[c];N[a][n]+=r[a]*b}})});
+  for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(N[r][i])>Math.abs(N[m][i]))m=r;[N[i],N[m]]=[N[m],N[i]];
+    if(Math.abs(N[i][i])<1e-12)throw new Error('Los puntos de control del GeoPDF no son válidos.');
+    for(let r=0;r<n;r++){if(r===i)continue;const k=N[r][i]/N[i][i];for(let c=i;c<=n;c++)N[r][c]-=k*N[i][c]}}
+  return N.map((r,i)=>r[n]/r[i]).concat(1);
+}
+/* ----- GeoPDF -> imagen georreferenciada ----- */
+async function cargarPdfJs(){
+  if(window.pdfjsLib)return;
+  await new Promise((ok,no)=>{const s=document.createElement('script');s.src='pdf.min.js';s.onload=ok;s.onerror=()=>no(new Error('No se pudo cargar el lector de PDF. Se necesita internet la primera vez.'));document.head.appendChild(s)});
+  pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
+}
+const PDF_MAX=300,PDF_BAJA=60,PDF_BAJA_MOV=25;
+async function abrirGeoPDF(file,msg){
+  const MB=file.size/1e6,movil=matchMedia('(pointer:coarse)').matches;
+  if(MB>PDF_MAX)throw new Error('El GeoPDF pesa '+Math.round(MB)+' MB y supera el máximo que se puede abrir ('+PDF_MAX+' MB). Redúzcalo (por ejemplo, exportándolo a menor resolución) o ábralo como KMZ.');
+  const baja=MB>(movil?PDF_BAJA_MOV:PDF_BAJA);
+  if(baja&&!confirm('Este GeoPDF es muy pesado ('+Math.round(MB)+' MB). Para poder abrirlo se BAJARÁ LA RESOLUCIÓN de la imagen en el mapa (se verá menos nítido).\n\n¿Desea continuar?')){const x=new Error('Carga cancelada.');x.cancel=1;throw x}
+  const buf=await file.arrayBuffer();
+  msg('Buscando la georreferenciación del PDF…');
+  const geo=await leerGeoPDF(buf);
+  if(!geo)throw new Error('Este PDF no tiene georreferenciación, no es un GeoPDF. Puede abrirse como imagen en otro programa, pero aquí no se puede ubicar en el mapa.');
+  msg('Cargando el lector de PDF…');await cargarPdfJs();
+  msg('Dibujando la página…');
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise;
+  const page=await doc.getPage(1),v1=page.getViewport({scale:1}),bb=geo.bbox||page.view;
+  const pa=v1.convertToViewportPoint(bb[0],bb[1]),pb=v1.convertToViewportPoint(bb[2],bb[3]);
+  const x0=Math.min(pa[0],pb[0]),x1=Math.max(pa[0],pb[0]),y0=Math.min(pa[1],pb[1]),y1=Math.max(pa[1],pb[1]);
+  const sc=Math.min(4,(baja?1500:2800)/Math.max(x1-x0,y1-y0)),vp=page.getViewport({scale:sc});
+  const sw=Math.max(2,Math.round((x1-x0)*sc)),sh=Math.max(2,Math.round((y1-y0)*sc));
+  const cs=document.createElement('canvas');cs.width=sw;cs.height=sh;const cx=cs.getContext('2d',{willReadFrequently:true});
+  cx.fillStyle='#fff';cx.fillRect(0,0,sw,sh);
+  await page.render({canvasContext:cx,viewport:vp,transform:[1,0,0,1,-x0*sc,-y0*sc]}).promise;
+  msg('Ubicando el mapa…');
+  const np=Math.min(geo.gpts.length,geo.lpts.length)>>1,P=[],Q=[];
+  for(let i=0;i<np;i++){
+    const la=geo.gpts[2*i],lo=geo.gpts[2*i+1],u=geo.lpts[2*i],v=geo.lpts[2*i+1];
+    const X=bb[0]+u*(bb[2]-bb[0]),Y=bb[1]+v*(bb[3]-bb[1]),pp=vp.convertToViewportPoint(X,Y);
+    P.push(mxy(la,lo));Q.push([pp[0]-x0*sc,pp[1]-y0*sc]);
+  }
+  if(np<4)throw new Error('El GeoPDF trae menos de 4 puntos de control.');
+  const mnx=Math.min(...P.map(p=>p[0])),mxx=Math.max(...P.map(p=>p[0])),mny=Math.min(...P.map(p=>p[1])),mxy2=Math.max(...P.map(p=>p[1]));
+  const bw=mxx-mnx,bh=mxy2-mny;
+  if(!(bw>0&&bh>0))throw new Error('La georreferenciación del PDF no es válida.');
+  const H=homografia(P.map(p=>[(p[0]-mnx)/bw,(p[1]-mny)/bh]),Q.map(q=>[q[0]/sw,q[1]/sh]));
+  const big=baja?1400:Math.max(sw,sh,1600),W=bw>=bh?big:Math.max(2,Math.round(big*bw/bh)),Hh=bw>=bh?Math.max(2,Math.round(big*bh/bw)):big;
+  const src=cx.getImageData(0,0,sw,sh).data,co=document.createElement('canvas');co.width=W;co.height=Hh;
+  const cc=co.getContext('2d'),od=cc.createImageData(W,Hh),o=od.data;
+  for(let j=0;j<Hh;j++){const v=(j+.5)/Hh;for(let i=0;i<W;i++){
+    const u=(i+.5)/W,d=H[6]*u+H[7]*v+1,sx=(H[0]*u+H[1]*v+H[2])/d*sw-.5,sy=(H[3]*u+H[4]*v+H[5])/d*sh-.5;
+    if(sx<-.5||sy<-.5||sx>sw-.5||sy>sh-.5)continue;
+    const ix=Math.max(0,Math.min(sw-2,Math.floor(sx))),iy=Math.max(0,Math.min(sh-2,Math.floor(sy))),fx=Math.max(0,Math.min(1,sx-ix)),fy=Math.max(0,Math.min(1,sy-iy));
+    const a=(iy*sw+ix)*4,b=a+4,c=a+sw*4,e=c+4,k=(j*W+i)*4;
+    for(let t=0;t<3;t++)o[k+t]=(src[a+t]*(1-fx)+src[b+t]*fx)*(1-fy)+(src[c+t]*(1-fx)+src[e+t]*fx)*fy;
+    o[k+3]=255}}
+  cc.putImageData(od,0,0);
+  const blob=await new Promise(ok=>co.toBlob(ok,'image/png'));
+  const nw=imxy(mnx,mny),se=imxy(mxx,mxy2);
+  return{img:blob,b:[[se[0],nw[1]],[nw[0],se[1]]],info:'GeoPDF · '+W+'×'+Hh+' px'+(baja?' (resolución reducida)':'')};
+}
+/* ----- cargar archivos ----- */
+const extDe=n=>(n.split('.').pop()||'').toLowerCase();
+const leerKMLx=(t,msg)=>t.length>6e6?leerKMLGrande(t,msg):leerKML(t);
+const LIM_ARCH=250e6,GRANDE_VEC=2500;
+async function crearCapa(file,msg){
+  if(file.size>LIM_ARCH&&extDe(file.name)!=='pdf')throw new Error('El archivo pesa '+Math.round(file.size/1e6)+' MB, más de lo que el dispositivo puede abrir ('+Math.round(LIM_ARCH/1e6)+' MB). Divídalo en partes o recórtelo al área que necesita.');
+  const ext=extDe(file.name),nom=file.name.replace(/\.[^.]+$/,'');
+  const c={id:nuevoId('c'),nom,vis:true,op:ext==='pdf'?.85:1,t:Date.now()};
+  if(ext==='pdf'){const r=await abrirGeoPDF(file,msg);c.tipo='pdf';c.img=r.img;c.b=r.b;c.bb=r.b;c.info=r.info;return c}
+  let r;
+  if(ext==='kmz'){
+    msg('Abriendo el KMZ…');const z=leerZip(await file.arrayBuffer());
+    const kn=z.names.find(n=>/(^|\/)doc\.kml$/i.test(n))||z.names.find(n=>/\.kml$/i.test(n));
+    if(!kn)throw new Error('El KMZ no contiene un archivo KML.');
+    r=leerKMLx(new TextDecoder().decode(await z.get(kn)),msg);
+    const nombres=new Set();r.fs.forEach(f=>(f.im||[]).forEach(n=>nombres.add(n)));r.ovs.forEach(o=>{if(o.href&&!/^https?:/i.test(o.href))nombres.add(o.href)});
+    c.imgs={};let k=0;
+    for(const n of nombres){if(k++>80)break;const nn=decodeURIComponent(n).replace(/^\.\//,'');const d=await z.get(nn)||await z.get(n);if(d)c.imgs[n]=new Blob([d],{type:/\.png$/i.test(n)?'image/png':'image/jpeg'})}
+    c.ovs=r.ovs.filter(o=>c.imgs[o.href]).map(o=>({blob:c.imgs[o.href],b:o.b}));
+  }else{
+    const t=await file.text();
+    r=ext==='kml'?leerKMLx(t,msg):ext==='gpx'?leerGPX(t):leerGeoJSON(t);
+    c.ovs=[];
+  }
+  c.tipo=ext;c.fs=r.fs;
+  if(!c.fs.length&&!c.ovs.length)throw new Error('No se encontraron elementos dibujables en el archivo.');
+  let S=90,W=180,N=-90,E=-180;
+  c.fs.forEach(f=>{fbox(f);if(f.bx[0]<S)S=f.bx[0];if(f.bx[1]<W)W=f.bx[1];if(f.bx[2]>N)N=f.bx[2];if(f.bx[3]>E)E=f.bx[3]});
+  c.ovs.forEach(o=>{S=Math.min(S,o.b[0][0]);W=Math.min(W,o.b[0][1]);N=Math.max(N,o.b[1][0]);E=Math.max(E,o.b[1][1])});
+  c.bb=[[S,W],[N,E]];
+  const cu={p:0,l:0,a:0};c.fs.forEach(f=>cu[f.g]++);
+  c.info=ext.toUpperCase()+(c.fs.length>GRANDE_VEC?' (grande: se muestra solo lo visible en pantalla)':'')+' · '+[cu.p&&cu.p+' puntos',cu.l&&cu.l+' líneas',cu.a&&cu.a+' áreas',c.ovs.length&&c.ovs.length+' imágenes'].filter(Boolean).join(', ');
+  return c;
+}
+function fbox(f){
+  if(f.bx)return f.bx;
+  let s=90,w=180,n=-90,e=-180;const pt=p=>{if(p[0]<s)s=p[0];if(p[0]>n)n=p[0];if(p[1]<w)w=p[1];if(p[1]>e)e=p[1]};
+  if(f.g==='p')pt(f.c);else if(f.g==='l')f.c.forEach(pt);else f.c.forEach(a=>a.forEach(pt));
+  return f.bx=[s,w,n,e];
+}
+function popCapa(c,f){
+  const d=document.createElement('div');d.className='pp';
+  if(f.n){const b=document.createElement('b');b.textContent=f.n;d.appendChild(b)}
+  if(f.d){const p=document.createElement('div');p.textContent=f.d;d.appendChild(p)}
+  (f.im||[]).forEach(n=>{const bl=c.imgs&&c.imgs[n];if(bl){const i=document.createElement('img');i.src=URL.createObjectURL(bl);d.appendChild(i)}});
+  const m=document.createElement('div');m.className='m';m.style.fontSize='12px';m.textContent='Capa: '+c.nom;d.appendChild(m);return d;
+}
+function quitarCapa(id){const y=CLY[id];if(y){map.removeLayer(y.lg);delete CLY[id]}}
+function mkLayer(c,f){
+  const s=f.s||{},col=s.c||'#e8590c',w=s.w||3,o=s.o!=null?s.o:1;let l;
+  if(f.g==='p')l=L.circleMarker(f.c,{renderer:CVC,pane:'capas',radius:6,color:'#fff',weight:2,fillColor:s.ic||col,fillOpacity:1});
+  else if(f.g==='l')l=L.polyline(f.c,{renderer:CVC,pane:'capas',color:col,weight:w,opacity:o});
+  else l=L.polygon(f.c,{renderer:CVC,pane:'capas',color:col,weight:s.no?0:Math.max(1,w),opacity:o,fillColor:s.f||col,fillOpacity:s.nf?0:(s.fo!=null?Math.min(s.fo,.6):.25)});
+  l.options.interactive=!modo;
+  if(f.n||f.d||(f.im&&f.im.length))l.bindPopup(()=>popCapa(c,f));
+  return l;
+}
+const MAXV=3500;
+function refrescarCapa(c){
+  const Y=CLY[c.id];if(!Y||!Y.grande||c.vis===false)return;
+  Y.vec.forEach(l=>Y.lg.removeLayer(l));Y.vec=[];
+  const b=map.getBounds().pad(.3),S=b.getSouth(),W=b.getWest(),N=b.getNorth(),E=b.getEast();let n=0,tot=0;
+  for(const f of c.fs){const x=fbox(f);
+    if(x[2]<S||x[0]>N||x[3]<W||x[1]>E)continue;
+    tot++;if(n>=MAXV)continue;
+    const l=mkLayer(c,f);Y.lg.addLayer(l);Y.vec.push(l);n++}
+  Y.aviso=tot>n?('«'+c.nom+'»: hay '+tot+' elementos a la vista; se muestran '+n+'. Acérquese para ver el resto.'):'';
+  if(Y.aviso&&Y.av!==Y.aviso)toast(Y.aviso,3500);Y.av=Y.aviso;
+}
+function pintarCapa(c){
+  quitarCapa(c.id);
+  const lg=L.layerGroup(),Y=CLY[c.id]={lg,vec:[],ov:[],grande:(c.fs||[]).length>GRANDE_VEC};
+  if(!Y.grande)(c.fs||[]).forEach(f=>{const l=mkLayer(c,f);lg.addLayer(l);Y.vec.push(l)});
+  (c.ovs||[]).forEach(o=>{const io=L.imageOverlay(URL.createObjectURL(o.blob),o.b,{pane:'capas',opacity:c.op==null?1:c.op,interactive:false});lg.addLayer(io);Y.ov.push(io)});
+  if(c.img){const io=L.imageOverlay(URL.createObjectURL(c.img),c.b,{pane:'capas',opacity:c.op==null?.85:c.op,interactive:false});lg.addLayer(io);Y.ov.push(io)}
+  if(c.vis!==false){lg.addTo(map);if(Y.grande)refrescarCapa(c)}
+}
+let _rt=null;map.on('moveend',()=>{clearTimeout(_rt);_rt=setTimeout(()=>CAPAS.forEach(refrescarCapa),150)});
+function capasInteractivas(){CAPAS.forEach(c=>{const y=CLY[c.id];if(y)y.vec.forEach(l=>{l.options.interactive=!modo})})}
+function capasHTML(){
+  let h='<div id="cap"><h3>Capas de referencia</h3><p class="m">Abra sobre el mapa archivos de otras fuentes: KML, KMZ, GeoPDF, GPX o GeoJSON. Son solo de consulta: no se mezclan con lo que usted dibuja ni salen en las descargas.</p><button type="button" id="cabrir" class="cbtn">Abrir archivo…</button><input type="file" id="cfile" multiple hidden accept=".kml,.kmz,.pdf,.gpx,.geojson,.json"><p class="m" id="cmsg"></p>';
+  CAPAS.forEach(c=>{h+='<div class="tl2"><label style="flex:1;min-width:0"><input type="checkbox" data-cv="'+c.id+'"'+(c.vis!==false?' checked':'')+'> <b>'+esc(c.nom)+'</b><br><span class="m" style="font-size:13px">'+esc(c.info||'')+'</span></label><span style="display:flex;gap:6px"><button type="button" data-cz="'+c.id+'">Ver</button><button type="button" data-cd="'+c.id+'">Quitar</button></span></div>'+((c.img||(c.ovs&&c.ovs.length))?'<div class="cop"><span class="m">Transparencia</span><input type="range" min="15" max="100" value="'+Math.round((c.op==null?.85:c.op)*100)+'" data-co="'+c.id+'"></div>':'')});
+  return h+'</div>';
+}
+function verCapa(c){if(c.bb){$('#sheet').hidden=true;map.fitBounds(c.bb,{padding:[40,40],maxZoom:18})}}
+async function abrirArchivos(files){
+  const msg=t=>{const e=$('#cmsg');if(e)e.textContent=t;else toast(t,2500)};
+  let ult=null;
+  for(const file of files){
+    try{
+      msg('Abriendo '+file.name+'…');
+      const c=await crearCapa(file,msg);
+      await cput(c).catch(()=>{throw new Error('No hay espacio en el dispositivo para guardar esta capa.')});
+      CAPAS.push(c);pintarCapa(c);ult=c;
+    }catch(e){if(e&&e.cancel){msg('Carga cancelada.');return}msg('No se pudo abrir '+file.name+': '+(e&&e.message||e));alert('No se pudo abrir '+file.name+'.\n\n'+(e&&e.message||e));return}
+  }
+  if(ult){abrirSheet();verCapa(ult);toast('Capa cargada: '+ult.nom,3000)}
+}
+
+function abrirSheet(){$('#pn').innerHTML=capasHTML();$('#sheet').hidden=false}
+$('#sheet').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='cabrir'){$('#cfile').click();return}
+  if(b.dataset.cz){const c=CAPAS.find(x=>x.id===b.dataset.cz);if(c)verCapa(c);return}
+  if(b.dataset.cd){const c=CAPAS.find(x=>x.id===b.dataset.cd);if(c&&confirm('¿Quitar la capa "'+c.nom+'"?')){quitarCapa(c.id);CAPAS.splice(CAPAS.indexOf(c),1);abrirSheet()}}
+});
+$('#sheet').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='cfile'){abrirArchivos(Array.from(t.files));t.value='';return}
+  if(t.dataset.cv){const c=CAPAS.find(x=>x.id===t.dataset.cv),y=c&&CLY[c.id];if(!c||!y)return;c.vis=t.checked;if(t.checked){y.lg.addTo(map);refrescarCapa(c)}else map.removeLayer(y.lg)}
+});
+$('#sheet').addEventListener('input',e=>{const t=e.target;if(!t.dataset.co)return;const c=CAPAS.find(x=>x.id===t.dataset.co),y=c&&CLY[c.id];if(!c||!y)return;c.op=t.value/100;y.ov.forEach(o=>o.setOpacity(c.op))});
+{const ft=$('#ftools'),T={breg:'Regla',bcoord:'Buscar coordenadas',bv:'Ver todo',bcap:'Satélite / mapa',bca:'Abrir archivo'};
+ ['breg','bcoord','bv','bcap','bca'].forEach(id=>{const b=$('#'+id);if(b){b.dataset.t=T[id];ft.appendChild(b)}});
+ const cerrar=()=>{ft.hidden=true;$('#bher').setAttribute('aria-expanded','false')};
+ $('#bher').onclick=()=>{ft.hidden=!ft.hidden;$('#bher').setAttribute('aria-expanded',String(!ft.hidden))};
+ ft.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(cerrar,0)});
+ map.on('click',cerrar);
+ $('#breg').onclick=()=>ponerModo('regla');
+ $('#bca').onclick=()=>{if(modo)ponerModo(modo);abrirSheet()};}
 if(!window.TKN)document.body.insertAdjacentHTML('beforeend','<p style="padding:70px 14px">Falta el módulo de nube.</p>');else arrancar();
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){})})}</script></body>
