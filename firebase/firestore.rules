@@ -3,6 +3,23 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function login() { return request.auth != null; }
+
+    // Administrador: solo estas cuentas (correo verificado). Para agregar otro, añádalo a la lista.
+    function admin() {
+      return login()
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') in ['jeancarlobr95@gmail.com'];
+    }
+    function perfil() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)); }
+    // Escribir en la nube (crear proyectos, subir datos, compartir) solo con rol 'editor' o administrador.
+    function editor() { return admin() || (login() && perfil().data.rol == 'editor'); }
+    // El proyecto de un editor se llama «uid_1», «uid_2»… y solo hay tantas ranuras como su límite («max»).
+    function ranuraOk(pid) {
+      return admin()
+        || (perfil().data.rol == 'editor'
+            && pid.matches(request.auth.uid + '_[1-9][0-9]*')
+            && int(pid.split('_')[1]) <= perfil().data.max);
+    }
     function proy(pid) { return get(/databases/$(database)/documents/proyectos/$(pid)); }
     function esDueno(pid) { return login() && proy(pid).data.owner == request.auth.uid; }
     function esVisor(pid) {
@@ -18,6 +35,26 @@ service cloud.firestore {
         && request.resource.data.nom.size() <= 120;
     }
 
+    // Perfil de cada cuenta: rol ('consulta' por defecto o 'editor') y límite de proyectos en la nube.
+    // Solo el administrador cambia el rol y el límite.
+    match /usuarios/{uid} {
+      allow get: if login() && (request.auth.uid == uid || admin());
+      allow list: if admin();
+      allow create: if login() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'nom', 'rol', 'max', 't'])
+        && request.resource.data.rol == 'consulta'
+        && request.resource.data.max == 3
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 120
+        && request.resource.data.t is number;
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol', 'max'])
+        && request.resource.data.rol in ['consulta', 'editor']
+        && request.resource.data.max is int
+        && request.resource.data.max >= 0 && request.resource.data.max <= 50;
+      allow delete: if admin();
+    }
+
     match /proyectos/{pid} {
 
       // Ven el proyecto sus miembros y quienes entraron con el QR (visores).
@@ -25,6 +62,7 @@ service cloud.firestore {
       allow list: if login() && request.auth.uid in resource.data.uids;
 
       allow create: if login()
+        && ranuraOk(pid)
         && nombreOk()
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.uids == [request.auth.uid]
@@ -32,7 +70,7 @@ service cloud.firestore {
         && request.resource.data.miembros[request.auth.uid] == 'owner'
         && request.resource.data.rev == 0;
 
-      allow update: if login() && request.auth.uid in resource.data.uids && nombreOk() && (
+      allow update: if login() && editor() && request.auth.uid in resource.data.uids && nombreOk() && (
         resource.data.miembros[request.auth.uid] == 'owner'
         || (resource.data.miembros[request.auth.uid] == 'editor'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom', 'rev', 'mod', 'claves'])));
@@ -45,7 +83,7 @@ service cloud.firestore {
         allow read: if login() && (
           rolDe(pid) in ['owner', 'editor', 'viewer']
           || (esVisor(pid) && docId.matches('mapa-incendio(~[0-9]+)?')));
-        allow write: if login() && rolDe(pid) in ['owner', 'editor']
+        allow write: if login() && editor() && rolDe(pid) in ['owner', 'editor']
           && docId.matches('(primer-reporte|segundo-reporte|mapa-incendio|sci-cab|sci(201|202|205|206|207|211)|informe)(~[0-9]+)?')
           && (request.method == 'delete'
               || (request.resource.data.keys().hasOnly(['k', 'n', 'c', 'v']) && request.resource.data.v is string));
@@ -54,7 +92,7 @@ service cloud.firestore {
       // Códigos de invitación: solo el dueño los crea, lee y borra.
       match /invitaciones/{tok} {
         allow read, delete: if esDueno(pid);
-        allow create, update: if esDueno(pid)
+        allow create, update: if esDueno(pid) && editor()
           && request.resource.data.rol == 'visor'
           && request.resource.data.exp is number;
       }

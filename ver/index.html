@@ -949,13 +949,34 @@ var MSG={
   'auth/popup-closed-by-user':'Se cerró la ventana de ingreso antes de terminar.','auth/cancelled-popup-request':'Se canceló el ingreso.','auth/account-exists-with-different-credential':'Ese correo ya tiene cuenta con otro método (Google, contraseña, Microsoft o Apple). Entre con el método que usó al crearla.','auth/web-storage-unsupported':'Este navegador bloquea el almacenamiento necesario para iniciar sesión.',
   'auth/unauthorized-domain':'Este sitio no está autorizado en Firebase (Authentication → Configuración → Dominios autorizados).',
   'auth/operation-not-allowed':'Ese método de ingreso no está activado en Firebase.',
-  'permission-denied':'Sin permiso en la nube. ¿Están publicadas las reglas de Firestore?','unavailable':'No se pudo conectar con la nube. Revise su internet.',
+  'permission-denied':'La nube no permitió esta operación. Si es guardar o compartir, su cuenta puede ser de solo consulta o haber llegado a su límite de proyectos: pida autorización al administrador.','unavailable':'No se pudo conectar con la nube. Revise su internet.',
   'tkabi/sin-internet':'Se necesita internet para usar la nube.','tkabi/conflicto':'Otra persona cambió el proyecto en la nube mientras tanto. Sincronice de nuevo.',
   'tkabi/no-existe':'La copia en la nube ya no existe.'
 };
 function err(e){if(e&&MSG[e.code])return new Error(MSG[e.code]);if(e&&e.code)return new Error('No se pudo completar la operación ('+e.code+').');return new Error(e&&e.message||'No se pudo completar la operación.')}
 function envolver(f){return function(){var a=arguments;return cargar().then(function(){return f.apply(null,a)}).catch(function(e){throw err(e)})}}
 function usuario(){return B()?B().usuario():null}
+/* perfil: 'consulta' (por defecto, sin escribir en la nube), 'editor' (con límite de proyectos) o 'admin'.
+   Las reglas de Firestore son las que de verdad lo hacen cumplir; aquí solo se adelanta el aviso. */
+var ADMINES=['jeancarlobr95@gmail.com'];
+function esAdmin(u){return!!(u&&u.email&&ADMINES.indexOf(u.email.toLowerCase())>=0)}
+var PFC=null;
+function miPerfil(f){
+  var u=usuario();if(!u||u.anonimo)return Promise.resolve(null);
+  if(!f&&PFC&&PFC.uid===u.uid&&Date.now()-PFC.t<600000)return Promise.resolve(PFC.p);
+  var ck='tkabi-perfil:'+u.uid;
+  return cargar().then(function(){return B().perfil(u.uid)}).then(function(p){
+    if(p)return p;
+    return B().crearPerfil(u.uid,{email:u.email||'',nom:u.nombre||'',rol:'consulta',max:3,t:Date.now()}).then(function(){return{email:u.email||'',rol:'consulta',max:3}});
+  }).then(function(p){p=Object.assign({},p);if(esAdmin(u)){p.rol='admin';p.max=99}try{localStorage.setItem(ck,JSON.stringify(p))}catch(e){}PFC={uid:u.uid,t:Date.now(),p:p};return p})
+  .catch(function(){var c=null;try{c=JSON.parse(localStorage.getItem(ck)||'null')}catch(e){}return c||(esAdmin(u)?{rol:'admin',max:99}:null)});
+}
+function exigirEditor(){
+  return miPerfil().then(function(p){
+    if(p&&p.rol==='consulta')throw new Error('Su cuenta es de consulta: guardar en la nube y compartir proyectos requiere la autorización del administrador.');
+    return p;
+  });
+}
 function pedir(){var u=usuario();if(!u)throw new Error('Inicie sesión primero.');return u}
 function idNuevo(){var a=new Uint8Array(15);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return(x%36).toString(36)}).join('')}
 /* datos <-> documentos (cada valor se parte en trozos para no pasar el límite de 1 MiB por documento) */
@@ -991,7 +1012,7 @@ function traerCompleto(cid,intento){
 function rolDe(c,u){return c&&c.miembros&&c.miembros[u.uid]||null}
 function empujar(id){
   var u=pedir(),n=TKP.nube(id),inf=TKP.info(id);if(!n||!inf)return Promise.reject(new Error('El proyecto no está en la nube.'));
-  return B().leer(n.id).then(function(c){
+  return exigirEditor().then(function(){return B().leer(n.id)}).then(function(c){
     if(!c)throw Object.assign(new Error('x'),{code:'tkabi/no-existe'});
     var r=rolDe(c,u);if(r!=='owner'&&r!=='editor')throw new Error('Tiene acceso de solo lectura a este proyecto.');
     if((c.rev||0)!==n.rev)throw Object.assign(new Error('x'),{code:'tkabi/conflicto'});
@@ -1011,9 +1032,19 @@ function traer(id){
 }
 function subirNuevo(id){
   var u=pedir(),inf=TKP.info(id);if(!inf)return Promise.reject(new Error('No existe el proyecto.'));
-  var cid=idNuevo(),t=Date.now(),m={};m[u.uid]='owner';
-  return B().crear(cid,{nom:inf.nom,owner:u.uid,uids:[u.uid],miembros:m,rev:0,mod:t,creado:t,claves:{}}).then(function(){
-    TKP.nubeFijar(id,{id:cid,rev:0,lm:0});return empujar(id);
+  return exigirEditor().then(function(p){
+    var max=p&&p.max!=null?p.max:3;
+    return B().listar(u.uid).then(function(l){
+      var mios=l.filter(function(c){return c.owner===u.uid}),usados={};mios.forEach(function(c){usados[c.id]=1});
+      if(p&&p.rol!=='admin'&&mios.length>=max)throw new Error('Llegó a su límite de '+max+' proyecto'+(max===1?'':'s')+' en la nube. Quite uno de la nube o pida al administrador ampliar su límite.');
+      var k=1;while(usados[u.uid+'_'+k])k++;
+      if(p&&p.rol!=='admin'&&k>max)throw new Error('No hay ranuras libres en la nube. Quite un proyecto de la nube o pida al administrador ampliar su límite.');
+      /* el nombre «uid_k» es lo que permite a las reglas de Firestore limitar los proyectos de cada cuenta */
+      var cid=u.uid+'_'+k,t=Date.now(),m={};m[u.uid]='owner';
+      return B().crear(cid,{nom:inf.nom,owner:u.uid,uids:[u.uid],miembros:m,rev:0,mod:t,creado:t,claves:{}}).then(function(){
+        TKP.nubeFijar(id,{id:cid,rev:0,lm:0});return empujar(id);
+      });
+    });
   });
 }
 function urlVisor(pid,tok){return location.href.split('#')[0].split('?')[0].replace(/index\.html$/,'').replace(/[^\/]*$/,'')+'ver/?p='+pid+'&k='+tok}
@@ -1021,7 +1052,7 @@ function compartir(id){
   var u=pedir(),n=TKP.nube(id);if(!n)return Promise.reject(new Error('Suba primero el proyecto a la nube.'));
   var c=TKP.comp(id),ahora=Date.now();
   if(c&&c.exp-ahora>86400000)return Promise.resolve({url:urlVisor(n.id,c.tok),exp:c.exp});
-  return B().leer(n.id).then(function(p){
+  return exigirEditor().then(function(){return B().leer(n.id)}).then(function(p){
     if(!p||p.owner!==u.uid)throw new Error('Solo el dueño puede compartir el proyecto.');
     var tok=idNuevo()+idNuevo().slice(0,6),exp=ahora+7*86400000;
     return B().crearInvitacion(n.id,tok,{rol:'visor',creado:ahora,exp:exp,por:u.uid}).then(function(){TKP.compFijar(id,{tok:tok,exp:exp});return{url:urlVisor(n.id,tok),exp:exp}});
@@ -1046,6 +1077,9 @@ function visorLeer(pid,revConocida){
 }
 var API={
   cargar:cargar,usuario:usuario,
+  perfil:function(f){return miPerfil(f)},esAdmin:function(){return esAdmin(usuario())},
+  usuarios:envolver(function(){return B().usuarios()}),
+  fijarUsuario:envolver(function(uid,rol,max){return B().fijarUsuario(uid,{rol:rol,max:max})}),
   onUsuario:function(cb){return cargar().then(function(){return B().onUsuario(cb)})},
   entrar:envolver(function(e,p){return B().entrar(e,p)}),
   crearCuenta:envolver(function(e,p){return B().crearCuenta(e,p)}),

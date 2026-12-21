@@ -37,6 +37,13 @@ El visor de mapas compartidos tiene el mismo botón **＋** con: Regla, Buscar c
 - **Líneas nuevas**: *defensa planificada* (punteada) y *personalizada* (nombre, color, forma y grosor a elección; se recuerda la última configuración).
 - **Símbolos nuevos**: Mis puntos (punto de fuego, punto caliente, árboles peligrosos; con nombre, descripción, foto y color) y Recursos (brigada forestal, motosierristas, bomberos estructurales, paramédicos, vehículo 4x4).
 
+## Cuentas: consulta, editor y administrador
+
+- Toda cuenta nueva es de **consulta**: usa todas las herramientas, ve mapas compartidos y guarda proyectos en su dispositivo, pero **no escribe en la nube** (no sube ni comparte proyectos).
+- El **administrador** (`jeancarlobr95@gmail.com`, definido en `firebase/firestore.rules` y en `pwa/nube.js`) abre *Su cuenta → Administrar usuarios* y pasa a «editor» a quien corresponda, fijando para cada persona cuántos proyectos puede tener en la nube (3 por defecto).
+- El límite lo hacen cumplir las **reglas de Firestore**, no solo la app: el proyecto de un editor se guarda con el nombre `uid_1`, `uid_2`… y las reglas solo aceptan tantas ranuras como su límite. Al quitar un proyecto de la nube se libera su ranura.
+- **Publicar las reglas** (cada vez que cambien): Firebase → Firestore Database → pestaña *Reglas* → pegar el contenido de `firebase/firestore.rules` → *Publicar*.
+
 ## Resumen y menú Más
 
 - Botón de arriba a la derecha (**Quemada: … ha**, o **Resumen**): resumen por polígono (hectáreas, perímetro y centro aproximado), puntos GPS, tracks y leyenda. Está en el Mapa y en el visor de mapas compartidos.

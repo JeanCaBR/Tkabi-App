@@ -298,8 +298,8 @@ dialog#qdlg::backdrop{background:#0009}
 html:not(.ses) #pbar,html:not(.ses) #vis-full{display:none}
 html.ses #vis-guest{display:none}
 button.card{width:100%;text-align:left;font:inherit;cursor:pointer;color:var(--ink)}
-dialog#ldlg,dialog#sdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;border:0;border-radius:18px;padding:22px 20px 18px;background:var(--bg);color:var(--ink)}
-dialog#ldlg::backdrop,dialog#sdlg::backdrop{background:#0009}
+dialog#ldlg,dialog#sdlg,dialog#admdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;border:0;border-radius:18px;padding:22px 20px 18px;background:var(--bg);color:var(--ink)}
+dialog#ldlg::backdrop,dialog#sdlg,dialog#admdlg::backdrop{background:#0009}
 #ldlg .lh{display:flex;align-items:center;gap:10px;color:var(--pri);margin-bottom:14px}#ldlg .lh svg{width:40px;height:40px}#ldlg .lh b{font-size:20px;color:var(--ink)}
 #ldlg h2{margin:0 0 4px;font-size:24px}#ldlg .ls{margin:0 0 16px;color:var(--mut);font-size:15px}
 #ldlg .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#1f1f1f;font:600 16px system-ui,sans-serif;cursor:pointer}
@@ -321,6 +321,7 @@ dialog#ldlg::backdrop,dialog#sdlg::backdrop{background:#0009}
 #ldlg .lk{display:block;margin:12px auto 0;border:0;background:none;color:var(--pri);text-decoration:underline;font:15px system-ui,sans-serif;cursor:pointer;min-height:36px}
 #ldlg .lk[hidden]{display:none}
 #lmsg{min-height:22px;margin-top:8px;color:#c92a2a;font-size:14px;text-align:center}#lmsg.ok{color:var(--pri)}
+#admdlg h2{margin:0 0 4px;font-size:22px}#admdlg p{margin:0 0 12px;color:var(--mut);font-size:15px}#admdlg input[type=search],#admdlg input[type=number]{box-sizing:border-box;min-height:44px;padding:0 12px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:10px;background:#fff;color:#111}#admdlg input[type=search]{width:100%;margin-bottom:10px}#admdlg input[type=number]{width:72px}#admdlg select{min-height:44px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:#fff;color:#111}#admdlg button{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer}#admdlg .main{background:var(--pri);color:var(--onpri)}#admdlg .pi{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 8px}#admdlg .pb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}#admdlg .pm{font-size:13px;color:var(--mut)}#admdlg .ok{color:var(--pri)}
 #sdlg h2{margin:0 0 4px;font-size:22px}#sdlg p{margin:0 0 12px;color:var(--mut);font-size:15px}#sdlg h3{margin:16px 0 8px;font-size:16px}
 #sdlg input{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;margin:0 0 10px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;background:#fff;color:#111}
 #sdlg button,#sdlg .pb a{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
@@ -361,11 +362,12 @@ dialog#udlg{width:min(94vw,400px);border:0;border-radius:18px;padding:20px;backg
 <h3>O pegue el enlace</h3><input id="svurl" type="url" inputmode="url" placeholder="https://…/ver/?p=…&k=…"><div class="fr"><button type="button" class="main" id="svgo">Abrir mapa</button></div>
 <div id="svmsg" role="status"></div><div id="svlist"></div>
 <div class="fr" style="margin-top:14px"><button type="button" id="svcls">Cerrar</button></div></dialog>
-<dialog id="udlg"><h2 id="unom">Su cuenta</h2><p id="umail" class="ls"></p>
+<dialog id="udlg"><h2 id="unom">Su cuenta</h2><p id="umail" class="ls"></p><p id="urol" class="ls" style="font-weight:600"></p>
 <h3>Apariencia</h3><div class="seg3" id="utema"><button type="button" data-t="auto">Automático</button><button type="button" data-t="claro">Claro</button><button type="button" data-t="oscuro">Oscuro</button></div>
 <p class="ls" style="margin-top:6px">Automático sigue la configuración de su teléfono.</p>
 <h3>Estilo</h3><div class="seg3 seg2" id="ufx"><button type="button" data-f="1">Con fondo y color</button><button type="button" data-f="0">Sencillo</button></div>
-<button type="button" class="big danger" id="uout">Cerrar sesión</button><button type="button" class="lk" id="ucls">Cerrar</button></dialog>
+<button type="button" class="big" id="uadm" hidden>Administrar usuarios</button><button type="button" class="big danger" id="uout">Cerrar sesión</button><button type="button" class="lk" id="ucls">Cerrar</button></dialog>
+<dialog id="admdlg"><h2>Usuarios</h2><p>Las cuentas nuevas empiezan como «consulta»: pueden usar la app y ver mapas compartidos, pero no guardar ni compartir proyectos en la nube. Pase a «editor» a quien deba hacerlo y fije cuántos proyectos puede tener en la nube.</p><input type="search" id="adq" placeholder="Buscar por correo o nombre" autocomplete="off"><div id="adl"></div><p id="adm" role="status"></p><button type="button" id="adx">Cerrar</button></dialog>
 <dialog id="qdlg"><h2 id="qtit">Compartir el mapa</h2><p>Quien escanee este código verá el mapa del incendio (solo lectura) sin crear cuenta. No verá los formularios ni el registro de víctimas.</p><div class="qr" id="qimg"></div><div class="ql" id="qurl"></div><div id="qinfo" style="font-size:13px;color:var(--mut)"></div>
 <div class="fr"><button type="button" class="main" id="qcopy">Copiar enlace</button><button type="button" id="qshare">Compartir…</button><button type="button" id="qprint">Imprimir</button></div>
 <div class="fr"><button type="button" class="dn" id="qrev">Revocar código y accesos</button><button type="button" id="qcls">Cerrar</button></div><div id="qmsg" role="status"></div></dialog>
@@ -392,13 +394,34 @@ var MSG={
   'auth/popup-closed-by-user':'Se cerró la ventana de ingreso antes de terminar.','auth/cancelled-popup-request':'Se canceló el ingreso.','auth/account-exists-with-different-credential':'Ese correo ya tiene cuenta con otro método (Google, contraseña, Microsoft o Apple). Entre con el método que usó al crearla.','auth/web-storage-unsupported':'Este navegador bloquea el almacenamiento necesario para iniciar sesión.',
   'auth/unauthorized-domain':'Este sitio no está autorizado en Firebase (Authentication → Configuración → Dominios autorizados).',
   'auth/operation-not-allowed':'Ese método de ingreso no está activado en Firebase.',
-  'permission-denied':'Sin permiso en la nube. ¿Están publicadas las reglas de Firestore?','unavailable':'No se pudo conectar con la nube. Revise su internet.',
+  'permission-denied':'La nube no permitió esta operación. Si es guardar o compartir, su cuenta puede ser de solo consulta o haber llegado a su límite de proyectos: pida autorización al administrador.','unavailable':'No se pudo conectar con la nube. Revise su internet.',
   'tkabi/sin-internet':'Se necesita internet para usar la nube.','tkabi/conflicto':'Otra persona cambió el proyecto en la nube mientras tanto. Sincronice de nuevo.',
   'tkabi/no-existe':'La copia en la nube ya no existe.'
 };
 function err(e){if(e&&MSG[e.code])return new Error(MSG[e.code]);if(e&&e.code)return new Error('No se pudo completar la operación ('+e.code+').');return new Error(e&&e.message||'No se pudo completar la operación.')}
 function envolver(f){return function(){var a=arguments;return cargar().then(function(){return f.apply(null,a)}).catch(function(e){throw err(e)})}}
 function usuario(){return B()?B().usuario():null}
+/* perfil: 'consulta' (por defecto, sin escribir en la nube), 'editor' (con límite de proyectos) o 'admin'.
+   Las reglas de Firestore son las que de verdad lo hacen cumplir; aquí solo se adelanta el aviso. */
+var ADMINES=['jeancarlobr95@gmail.com'];
+function esAdmin(u){return!!(u&&u.email&&ADMINES.indexOf(u.email.toLowerCase())>=0)}
+var PFC=null;
+function miPerfil(f){
+  var u=usuario();if(!u||u.anonimo)return Promise.resolve(null);
+  if(!f&&PFC&&PFC.uid===u.uid&&Date.now()-PFC.t<600000)return Promise.resolve(PFC.p);
+  var ck='tkabi-perfil:'+u.uid;
+  return cargar().then(function(){return B().perfil(u.uid)}).then(function(p){
+    if(p)return p;
+    return B().crearPerfil(u.uid,{email:u.email||'',nom:u.nombre||'',rol:'consulta',max:3,t:Date.now()}).then(function(){return{email:u.email||'',rol:'consulta',max:3}});
+  }).then(function(p){p=Object.assign({},p);if(esAdmin(u)){p.rol='admin';p.max=99}try{localStorage.setItem(ck,JSON.stringify(p))}catch(e){}PFC={uid:u.uid,t:Date.now(),p:p};return p})
+  .catch(function(){var c=null;try{c=JSON.parse(localStorage.getItem(ck)||'null')}catch(e){}return c||(esAdmin(u)?{rol:'admin',max:99}:null)});
+}
+function exigirEditor(){
+  return miPerfil().then(function(p){
+    if(p&&p.rol==='consulta')throw new Error('Su cuenta es de consulta: guardar en la nube y compartir proyectos requiere la autorización del administrador.');
+    return p;
+  });
+}
 function pedir(){var u=usuario();if(!u)throw new Error('Inicie sesión primero.');return u}
 function idNuevo(){var a=new Uint8Array(15);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return(x%36).toString(36)}).join('')}
 /* datos <-> documentos (cada valor se parte en trozos para no pasar el límite de 1 MiB por documento) */
@@ -434,7 +457,7 @@ function traerCompleto(cid,intento){
 function rolDe(c,u){return c&&c.miembros&&c.miembros[u.uid]||null}
 function empujar(id){
   var u=pedir(),n=TKP.nube(id),inf=TKP.info(id);if(!n||!inf)return Promise.reject(new Error('El proyecto no está en la nube.'));
-  return B().leer(n.id).then(function(c){
+  return exigirEditor().then(function(){return B().leer(n.id)}).then(function(c){
     if(!c)throw Object.assign(new Error('x'),{code:'tkabi/no-existe'});
     var r=rolDe(c,u);if(r!=='owner'&&r!=='editor')throw new Error('Tiene acceso de solo lectura a este proyecto.');
     if((c.rev||0)!==n.rev)throw Object.assign(new Error('x'),{code:'tkabi/conflicto'});
@@ -454,9 +477,19 @@ function traer(id){
 }
 function subirNuevo(id){
   var u=pedir(),inf=TKP.info(id);if(!inf)return Promise.reject(new Error('No existe el proyecto.'));
-  var cid=idNuevo(),t=Date.now(),m={};m[u.uid]='owner';
-  return B().crear(cid,{nom:inf.nom,owner:u.uid,uids:[u.uid],miembros:m,rev:0,mod:t,creado:t,claves:{}}).then(function(){
-    TKP.nubeFijar(id,{id:cid,rev:0,lm:0});return empujar(id);
+  return exigirEditor().then(function(p){
+    var max=p&&p.max!=null?p.max:3;
+    return B().listar(u.uid).then(function(l){
+      var mios=l.filter(function(c){return c.owner===u.uid}),usados={};mios.forEach(function(c){usados[c.id]=1});
+      if(p&&p.rol!=='admin'&&mios.length>=max)throw new Error('Llegó a su límite de '+max+' proyecto'+(max===1?'':'s')+' en la nube. Quite uno de la nube o pida al administrador ampliar su límite.');
+      var k=1;while(usados[u.uid+'_'+k])k++;
+      if(p&&p.rol!=='admin'&&k>max)throw new Error('No hay ranuras libres en la nube. Quite un proyecto de la nube o pida al administrador ampliar su límite.');
+      /* el nombre «uid_k» es lo que permite a las reglas de Firestore limitar los proyectos de cada cuenta */
+      var cid=u.uid+'_'+k,t=Date.now(),m={};m[u.uid]='owner';
+      return B().crear(cid,{nom:inf.nom,owner:u.uid,uids:[u.uid],miembros:m,rev:0,mod:t,creado:t,claves:{}}).then(function(){
+        TKP.nubeFijar(id,{id:cid,rev:0,lm:0});return empujar(id);
+      });
+    });
   });
 }
 function urlVisor(pid,tok){return location.href.split('#')[0].split('?')[0].replace(/index\.html$/,'').replace(/[^\/]*$/,'')+'ver/?p='+pid+'&k='+tok}
@@ -464,7 +497,7 @@ function compartir(id){
   var u=pedir(),n=TKP.nube(id);if(!n)return Promise.reject(new Error('Suba primero el proyecto a la nube.'));
   var c=TKP.comp(id),ahora=Date.now();
   if(c&&c.exp-ahora>86400000)return Promise.resolve({url:urlVisor(n.id,c.tok),exp:c.exp});
-  return B().leer(n.id).then(function(p){
+  return exigirEditor().then(function(){return B().leer(n.id)}).then(function(p){
     if(!p||p.owner!==u.uid)throw new Error('Solo el dueño puede compartir el proyecto.');
     var tok=idNuevo()+idNuevo().slice(0,6),exp=ahora+7*86400000;
     return B().crearInvitacion(n.id,tok,{rol:'visor',creado:ahora,exp:exp,por:u.uid}).then(function(){TKP.compFijar(id,{tok:tok,exp:exp});return{url:urlVisor(n.id,tok),exp:exp}});
@@ -489,6 +522,9 @@ function visorLeer(pid,revConocida){
 }
 var API={
   cargar:cargar,usuario:usuario,
+  perfil:function(f){return miPerfil(f)},esAdmin:function(){return esAdmin(usuario())},
+  usuarios:envolver(function(){return B().usuarios()}),
+  fijarUsuario:envolver(function(uid,rol,max){return B().fijarUsuario(uid,{rol:rol,max:max})}),
   onUsuario:function(cb){return cargar().then(function(){return B().onUsuario(cb)})},
   entrar:envolver(function(e,p){return B().entrar(e,p)}),
   crearCuenta:envolver(function(e,p){return B().crearCuenta(e,p)}),
@@ -541,7 +577,7 @@ window.TKN=API;
 </script>
 <script>
 (function(){
-var T=window.TKP,N=window.TKN,U=null,EST={},DIS=null,FLAG='tkabi-nube',$=function(s){return document.querySelector(s)},dlg=$('#pdlg');
+var T=window.TKP,N=window.TKN,U=null,PF=undefined,EST={},DIS=null,FLAG='tkabi-nube',$=function(s){return document.querySelector(s)},dlg=$('#pdlg');
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function fecha(t){try{return new Date(t).toLocaleString('es-CR',{dateStyle:'medium',timeStyle:'short'})}catch(e){return''}}
 function msg(t){$('#pmsg').textContent=t||''}
@@ -557,7 +593,8 @@ function pintar(){
   var a=T.act();$('#pnom').textContent=a.nom;
   $('#plist').innerHTML=T.lista().map(function(p){
     var on=p.id===a.id,r=T.resumen(p.id).map(function(k){return T.etiquetas[k]}).join(', '),n=T.nube(p.id);
-    var nb=U?(n?'<button type="button" data-a="sync">Sincronizar</button><button type="button" data-a="shr">Compartir (QR)</button><button type="button" class="dn" data-a="unc">Quitar de la nube</button>':'<button type="button" data-a="up">☁ Subir a la nube</button>'):'';
+    var nube=U&&PF!==undefined&&(!PF||PF.rol!=='consulta');
+    var nb=U?(n?'<button type="button" data-a="sync">Sincronizar</button>'+(nube?'<button type="button" data-a="shr">Compartir (QR)</button><button type="button" class="dn" data-a="unc">Quitar de la nube</button>':''):(nube?'<button type="button" data-a="up">☁ Subir a la nube</button>':'')):'';
     return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on?'<span class="bd">Abierto</span>':'')+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+'<div class="pb">'+(on?'':'<button type="button" class="main" data-a="open">Abrir</button>')+nb+'<button type="button" data-a="ren">Renombrar</button><button type="button" data-a="dup">Duplicar</button><button type="button" data-a="exp">Exportar</button><button type="button" class="dn" data-a="del">Eliminar</button></div></div>';
   }).join('');
   pintarCuenta();pintarDis();
@@ -566,7 +603,8 @@ function pintar(){
 function pintarCuenta(){
   var c=$('#pcta');
   if(!U){c.innerHTML='';return}
-  c.innerHTML='<p class="nt" style="margin:0">☁ La nube guarda el mapa y todos los informes de cada proyecto, incluido el registro de víctimas (SCI-207), que son datos personales: cuide con quién comparte el proyecto. No sube las fotos ni las capas de referencia (se quedan en este dispositivo).</p>';
+  var rol=PF&&PF.rol==='consulta'?'<p class="nt" style="margin:0 0 8px"><b>Su cuenta es de consulta.</b> Puede usar todas las herramientas, ver mapas compartidos y guardar proyectos en este dispositivo. Guardar en la nube y compartir proyectos requiere la autorización del administrador.</p>':PF&&PF.rol==='editor'?'<p class="nt" style="margin:0 0 8px">Puede tener hasta <b>'+PF.max+'</b> proyecto'+(PF.max===1?'':'s')+' en la nube.</p>':'';
+  c.innerHTML=rol+'<p class="nt" style="margin:0">☁ La nube guarda el mapa y todos los informes de cada proyecto, incluido el registro de víctimas (SCI-207), que son datos personales: cuide con quién comparte el proyecto. No sube las fotos ni las capas de referencia (se quedan en este dispositivo).</p>';
 }
 function nombreCorto(x){
   var n=(x&&x.nombre||'').trim().split(/\s+/)[0];
@@ -581,9 +619,32 @@ function saludo(){
 var ud=$('#udlg');
 function pintarTema(){var t=T.tema();[].forEach.call(ud.querySelectorAll('[data-t]'),function(b){b.classList.toggle('on',b.dataset.t===t)})}
 $('#ubtn').onclick=function(){
-  $('#unom').textContent=U?(U.nombre||nombreCorto(U)):'Su cuenta';$('#umail').textContent=U?U.email:'';pintarTema();pintarFx();if(!ud.open)ud.showModal();
+  $('#unom').textContent=U?(U.nombre||nombreCorto(U)):'Su cuenta';$('#umail').textContent=U?U.email:'';pintarRol();pintarTema();pintarFx();if(!ud.open)ud.showModal();
 };
 $('#ucls').onclick=function(){ud.close()};
+function pintarRol(){
+  var t=!U||PF===undefined?'':!PF?'':PF.rol==='admin'?'Administrador':PF.rol==='editor'?'Editor · hasta '+PF.max+' proyecto'+(PF.max===1?'':'s')+' en la nube':'Consulta · sin guardar en la nube';
+  $('#urol').textContent=t;$('#uadm').hidden=!(U&&PF&&PF.rol==='admin');
+}
+/* ---------- administración de usuarios (solo el administrador) ---------- */
+var ad=$('#admdlg'),USR=[];
+function pintarUsr(){
+  var q=($('#adq').value||'').trim().toLowerCase(),l=USR.filter(function(x){return!q||((x.email||'')+' '+(x.nom||'')).toLowerCase().indexOf(q)>=0});
+  l.sort(function(a,b){return(a.rol===b.rol?0:a.rol==='editor'?-1:1)||(a.email||'').localeCompare(b.email||'')});
+  $('#adl').innerHTML=l.length?l.map(function(x){return'<div class="pi" data-uid="'+esc(x.uid)+'"><div class="ph"><b>'+esc(x.email||'(sin correo)')+'</b></div><div class="pm">'+esc(x.nom||'')+(x.t?' · registro '+fecha(x.t):'')+'</div><div class="pb"><select data-f="rol"><option value="consulta"'+(x.rol==='consulta'?' selected':'')+'>Consulta</option><option value="editor"'+(x.rol==='editor'?' selected':'')+'>Editor</option></select><label class="pm">Proyectos en la nube <input type="number" min="0" max="50" data-f="max" value="'+(x.max==null?3:x.max)+'"></label><button type="button" class="main" data-a="sv">Guardar</button></div></div>'}).join(''):'<p>No hay usuarios que coincidan.</p>';
+}
+$('#uadm').onclick=function(){
+  ud.close();$('#adm').textContent='Cargando usuarios…';$('#adm').className='';$('#adl').innerHTML='';$('#adq').value='';if(!ad.open)ad.showModal();
+  N.usuarios().then(function(l){USR=l;$('#adm').textContent=l.length+' cuenta'+(l.length===1?'':'s')+' registrada'+(l.length===1?'':'s')+'.';pintarUsr()}).catch(function(x){$('#adm').textContent=x.message});
+};
+$('#adq').oninput=pintarUsr;$('#adx').onclick=function(){ad.close()};
+$('#adl').onclick=function(e){
+  var b=e.target.closest('button[data-a=sv]');if(!b)return;
+  var f=b.closest('.pi'),uid=f.dataset.uid,rol=f.querySelector('[data-f=rol]').value,mx=parseInt(f.querySelector('[data-f=max]').value,10);
+  if(isNaN(mx)||mx<0||mx>50){$('#adm').textContent='El límite debe ser un número entre 0 y 50.';return}
+  b.disabled=true;$('#adm').textContent='Guardando…';
+  N.fijarUsuario(uid,rol,mx).then(function(){USR.forEach(function(x){if(x.uid===uid){x.rol=rol;x.max=mx}});b.disabled=false;$('#adm').textContent='Guardado.';$('#adm').className='ok'}).catch(function(x){b.disabled=false;$('#adm').className='';$('#adm').textContent=x.message});
+};
 function pintarFx(){var on=document.documentElement.classList.contains('fx');[].forEach.call(ud.querySelectorAll('[data-f]'),function(b){b.classList.toggle('on',(b.dataset.f==='1')===on)})}
 $('#ufx').onclick=function(e){var b=e.target.closest('[data-f]');if(!b)return;var on=b.dataset.f==='1';document.documentElement.classList.toggle('fx',on);try{localStorage.setItem('tkabi-fx',on?'1':'0')}catch(x){}pintarFx()};
 $('#utema').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;T.tema(b.dataset.t);pintarTema()};
@@ -617,7 +678,8 @@ function vista(){document.documentElement.classList.toggle('ses',!!U||sesionGuar
 function sesionGuardada(){try{return localStorage.getItem(FLAG)==='1'}catch(e){return false}}
 function aSesion(u){
   if(u&&u.anonimo)u=null;
-  U=u;EST={};DIS=null;
+  U=u;PF=undefined;EST={};DIS=null;
+  if(u)N.perfil().then(function(p){if(U===u){PF=p;pintar()}});
   try{if(u){localStorage.setItem(FLAG,'1');localStorage.setItem('tkabi-nube-nom',nombreCorto(u))}else{localStorage.removeItem(FLAG);localStorage.removeItem('tkabi-nube-nom')}}catch(e){}
   saludo();if(u&&ld.open){ld.close()}
   vista();pintar();if(u&&dlg.open)refrescar();
