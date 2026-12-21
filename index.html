@@ -274,6 +274,11 @@ dialog#pdlg::backdrop{background:#0009}
 .pi .pm{color:var(--mut);font-size:14px;margin:4px 0 8px}
 .pi .pb{display:flex;gap:6px;flex-wrap:wrap}.pi .pb button{min-height:40px;font-size:14px;padding:0 11px}
 .pi .pb .dn{border-color:#c92a2a;color:#c92a2a}
+.pi button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pi .pp button,.pi .mg button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.pi .ph .tr{margin-left:auto;width:42px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:#c92a2a;color:#c92a2a;border-radius:10px}
+.pi .ph .tr svg{width:22px;height:22px}
+#pdlg .pi .dn,#pdlg .pi .tr{border-color:#c92a2a;color:#c92a2a}#pdlg .pi .tr{background:transparent}
 .pi .pp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}.pi .pp button{width:100%;min-height:48px;font-size:15px}.pi .pp button:only-child{grid-column:1/-1}
 .pi .mas{margin-top:8px;border-top:1px solid var(--line);padding-top:2px}
 .pi .mas summary{list-style:none;cursor:pointer;min-height:42px;display:flex;align-items:center;justify-content:space-between;font:600 14px system-ui,sans-serif;color:var(--mut)}
@@ -600,12 +605,24 @@ function pintar(){
   $('#plist').innerHTML=T.lista().map(function(p){
     var on=p.id===a.id,r=T.resumen(p.id).map(function(k){return T.etiquetas[k]}).join(', '),n=T.nube(p.id);
     var nube=U&&PF!==undefined&&(!PF||PF.rol!=='consulta');
-    var B=function(a,t,c){return'<button type="button"'+(c?' class="'+c+'"':'')+' data-a="'+a+'">'+t+'</button>'};
+    var IC={
+      open:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H8.5a2 2 0 0 0-1.9 1.4L4 18.5V7z"/><path d="M4 18.5 6.6 11.4A2 2 0 0 1 8.5 10H22l-2.6 7.2A2 2 0 0 1 17.5 18.5z"/>',
+      up:'<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5 4 4 0 0 1 17.5 18"/><path d="M12 12v8M9 14.5 12 11.5l3 3"/>',
+      sync:'<path d="M20 11a8 8 0 0 0-14.5-4M4 13a8 8 0 0 0 14.5 4"/><path d="M5.5 3v4h4M18.5 21v-4h-4"/>',
+      shr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+      ren:'<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+      dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+      exp:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/>',
+      unc:'<path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 3-3.7M17.5 18A4 4 0 0 0 18 9.5a6 6 0 0 0-5-3.4"/><path d="m4 4 16 16"/>',
+      del:'<path d="M4 7h16M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/><path d="M6.5 7l.8 12.2A2 2 0 0 0 9.3 21h5.4a2 2 0 0 0 2-1.8L17.5 7"/><path d="M10 11v6M14 11v6"/>'
+    };
+    var B=function(a,t,c){return'<button type="button"'+(c?' class="'+c+'"':'')+' data-a="'+a+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[a]+'</svg>'+t+'</button>'};
     /* acción principal de la nube: «Subir» si aún no está, «Sincronizar» si ya está (las cuentas de consulta no escriben en la nube) */
-    var nubePri=!U||!nube?'':n?B('sync','⟳ Sincronizar'):B('up','☁ Subir a la nube');
+    var nubePri=!U||!nube?'':n?B('sync','Sincronizar'):B('up','Subir a la nube');
     var pri=(on?'':B('open','Abrir','main'))+nubePri;
-    var mas=(U&&nube&&n?B('shr','Compartir (QR)'):'')+B('ren','Renombrar')+B('dup','Duplicar')+B('exp','Exportar')+(U&&nube&&n?B('unc','Quitar de la nube','dn'):'')+B('del','Eliminar proyecto','dn');
-    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on?'<span class="bd">Abierto</span>':'')+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+(pri?'<div class="pp">'+pri+'</div>':'')+'<details class="mas"'+(MAS[p.id]?' open':'')+'><summary>Más acciones</summary><div class="mg">'+mas+'</div></details></div>';
+    var mas=(U&&nube&&n?B('shr','Compartir (QR)'):'')+B('ren','Renombrar')+B('dup','Duplicar')+B('exp','Exportar')+(U&&nube&&n?B('unc','Quitar de la nube','dn'):'');
+    var tr='<button type="button" class="tr" data-a="del" aria-label="Eliminar proyecto" title="Eliminar proyecto"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC.del+'</svg></button>';
+    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on?'<span class="bd">Abierto</span>':'')+tr+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+(pri?'<div class="pp">'+pri+'</div>':'')+'<details class="mas"'+(MAS[p.id]?' open':'')+'><summary>Más acciones</summary><div class="mg">'+mas+'</div></details></div>';
   }).join('');
   pintarCuenta();pintarDis();
 }
@@ -839,12 +856,11 @@ $('#plist').onclick=function(e){
     T.eliminar(id).then(function(){pintar();msg('Proyecto eliminado.')});return;
   }
   if(a==='exp'){
-    var inc=false;
-    if(T.resumen(id).indexOf('sci207')>=0)inc=confirm('Este proyecto tiene registro de víctimas (SCI-207) con datos de personas.\n\nAceptar = incluirlo en el archivo.\nCancelar = exportar sin el registro de víctimas.');
+    var inc=true;
     b.disabled=true;msg('Preparando archivo…');
     T.exportar(id,inc).then(function(bl){
       var u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download=p.nom.replace(/[^\wÁÉÍÓÚÜÑáéíóúüñ .-]+/g,'').trim().replace(/\s+/g,' ')+'.tkabi';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
-      b.disabled=false;msg('Archivo listo: '+l.download+(inc?'':' (sin registro de víctimas)'));
+      b.disabled=false;msg('Archivo listo: '+l.download);
     }).catch(function(){b.disabled=false;msg('No se pudo exportar el proyecto.')});
   }
 };
