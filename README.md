@@ -37,6 +37,11 @@ El visor de mapas compartidos tiene el mismo botón **＋** con: Regla, Buscar c
 - **Líneas nuevas**: *defensa planificada* (punteada) y *personalizada* (nombre, color, forma y grosor a elección; se recuerda la última configuración).
 - **Símbolos nuevos**: Mis puntos (punto de fuego, punto caliente, árboles peligrosos; con nombre, descripción, foto y color) y Recursos (brigada forestal, motosierristas, bomberos estructurales, paramédicos, vehículo 4x4).
 
+## Resumen y menú Más
+
+- Botón de arriba a la derecha (**Quemada: … ha**, o **Resumen**): resumen por polígono (hectáreas, perímetro y centro aproximado), puntos GPS, tracks y leyenda. Está en el Mapa y en el visor de mapas compartidos.
+- Botón **Más** (…): capas de referencia, mapa sin internet y **Descargar y compartir**. *Compartir…* abre el menú del dispositivo (WhatsApp, correo, etc.) con el archivo adjunto; si el dispositivo no lo permite, descarga el archivo y ofrece abrir WhatsApp o el correo para adjuntarlo.
+
 ## Tipos de área en el mapa
 Cada polígono tiene un tipo con su propia simbología: **Área quemada** (por defecto), **Área potencial a quemar**, **Área de amenaza**, **Área a proteger**, **Zona segura** y **Área de trabajo**. Se elige al dibujar y se puede cambiar tocando el polígono. El indicador de la esquina superior derecha suma solo las hectáreas de las áreas quemadas; el resumen muestra el total por tipo. El tipo viaja en KML (estilos), GeoJSON (`clase`), GeoPackage (columna `tipo`), el croquis del SCI-201 y el visor por QR. Los polígonos antiguos sin tipo se consideran quemados.
 

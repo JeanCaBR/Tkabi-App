@@ -784,6 +784,41 @@ const TKG=(()=>{
 })();
 /*FIN-SHARED*/
 
+/* ---------- descargar y compartir (WhatsApp, correo, otras apps) ---------- */
+const TKS=(()=>{
+  const st='min-height:46px;border-radius:10px;border:2px solid var(--pri);font:700 15px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;';
+  const html=(fmts,extra)=>'<h3>Descargar y compartir</h3>'+(extra||'')
+    +'<select id="xf" aria-label="Formato del archivo" style="width:100%;min-height:44px;font:15px system-ui;border-radius:10px;padding:0 8px;margin-bottom:8px">'+fmts.map(f=>'<option value="'+f[0]+'">'+f[1]+'</option>').join('')+'</select>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" data-xa="bajar" style="'+st+'background:var(--pri);color:#fff">Descargar</button><button type="button" data-xa="compartir" style="'+st+'background:transparent;color:var(--pri)">Compartir…</button></div>'
+    +'<p class="m" style="font-size:13px;margin-top:6px">Compartir abre el menú de su dispositivo: elija WhatsApp, correo u otra aplicación.</p>'
+    +'<div id="xsf" hidden><p class="m" style="font-size:13px;margin:6px 0">Este dispositivo no permite enviar el archivo directamente. Ya se descargó; abra uno de estos y adjúntelo:</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><a id="xwa" target="_blank" rel="noopener" style="'+st+'color:var(--pri)">WhatsApp</a><a id="xml" style="'+st+'color:var(--pri)">Correo</a></div></div>';
+  const bajar=(blob,nom)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
+  const TXT={kml:'text/plain',gpx:'text/plain',geojson:'text/plain',json:'text/plain'};
+  async function entregar(blob,nom,acc,tit){
+    if(acc!=='compartir'){bajar(blob,nom);return'bajado'}
+    const ext=(nom.split('.').pop()||'').toLowerCase(),txt='Mapa del incendio «'+tit+'» · Tkabi App';
+    const tipos=[blob.type||'application/octet-stream',TXT[ext]||'application/octet-stream'];
+    if(navigator.share&&navigator.canShare){
+      for(const t of tipos){
+        let f;try{f=new File([blob],nom,{type:t})}catch(e){continue}
+        let ok=false;try{ok=navigator.canShare({files:[f]})}catch(e){}
+        if(!ok)continue;
+        try{await navigator.share({files:[f],title:tit,text:txt});return'compartido'}catch(e){if(e&&e.name==='AbortError')return'cancelado'}
+      }
+    }
+    bajar(blob,nom);
+    const x=document.getElementById('xsf');
+    if(x){
+      const m=txt+'\n\nArchivo: '+nom+' (adjúntelo desde las descargas de su dispositivo).';
+      document.getElementById('xwa').href='https://wa.me/?text='+encodeURIComponent(m);
+      document.getElementById('xml').href='mailto:?subject='+encodeURIComponent(tit)+'&body='+encodeURIComponent(m);
+      x.hidden=false;
+    }
+    return'alterno';
+  }
+  return{html,entregar};
+})();
+
 const LOGO='<svg viewBox="-4 -4 60 62" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="fgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset=".55" stop-color="#c8261b"/><stop offset="1" stop-color="#7d1410"/></linearGradient><linearGradient id="ygl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset=".5" stop-color="#f7bd0a"/><stop offset="1" stop-color="#e08f00"/></linearGradient><linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8f69"/><stop offset="1" stop-color="#17402f"/></linearGradient></defs><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-45) translate(-3 0) scale(1.12)"><path d="M-22-2h9v4h-9z"/><path d="M-13-4v8"/><path d="M-13-3H14c4 0 6.8 2.2 8 6H-13z"/></g><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-135) translate(-5 0) scale(1.12)"><rect x="-7" y="-2.8" width="29" height="5.6" rx="2.8"/><path d="M-3.5 0H18.5" stroke-dasharray="1 1.6"/><rect x="-18" y="-6" width="11" height="12" rx="2.4" fill="url(#ggl)"/><path d="M-18 3.5L-27 -4.5L-13.5 -6"/><path d="M-21 -1.4l3.6 1.6" stroke-width="1.2"/><path d="M-15 6V9.5Q-15 11.5 -13 11.5H-10.5Q-8.5 11.5 -8.5 9.5V6"/><path d="M-15.2-1.6H-9.8M-15.2 1.4H-9.8" stroke-width="1.3" stroke="#fff"/><circle cx="-12.5" cy="3.6" r=".9" fill="currentColor" stroke="none"/></g><path d="M24 11L38 36H10z" style="fill:var(--card,#fff)" stroke="url(#ygl)" stroke-width="2.6"/><path d="M24.6 13.6 12.4 35" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z" fill="url(#fgl)" stroke="#7d1410" stroke-width="1.2"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 16c.9 3.4 4.8 5.2 4.8 9.4a4.8 4.8 0 0 1-9.6 0c0-1.8.9-3 1.9-4 .2 1.7 1 2.5 1.9 2.8C22.6 21.8 22.8 19 24 16z" fill="#ffb27a" fill-opacity=".75" stroke="none"/><path d="M21.4 21.8q.6-2.4 1.8-3.8" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/></svg>'.replace(/\b(fgl|ygl|ggl)\b/g,'$1d');
 const F={"key": "sci202", "pdf": "SCI-202", "prep": "fh", "ph": ["Formulario SCI - 202", "Plan de Acción del Incidente (PAI)"], "imports": [{"id": "r", "l": "Traer del Primer y Segundo reporte y del SCI-201"}], "sections": [{"t": "Datos del periodo", "items": [{"k": "nom", "l": "1. Nombre del incidente", "ty": "t"}, {"k": "fh", "l": "2. Fecha y hora de preparación", "ty": "d", "now": true}, {"k": "po", "l": "3. Periodo operacional No.", "ty": "n"}, {"k": "pini", "l": "4. Fecha y hora de inicio del periodo", "ty": "d", "now": true}, {"k": "pfin", "l": "5. Fecha y hora de fin del periodo", "ty": "d"}]}, {"t": "6 a 10. Objetivos, estrategias y tácticas", "p": "Cada fila es una línea del plan: el objetivo, cómo se logra, con qué recursos y dónde. Agregue las filas que necesite.", "items": [{"tb": "pai", "t": "Plan por objetivo", "cols": [{"k": "obj", "l": "Objetivo(s)", "ty": "a", "n": "6", "full": true, "r": 2}, {"k": "est", "l": "Estrategia(s)", "ty": "a", "n": "7", "full": true, "r": 2}, {"k": "tac", "l": "Táctica(s)", "ty": "a", "n": "8", "full": true, "r": 2}, {"k": "cl", "l": "En el lugar", "ty": "t", "g": "Cantidad y tipo de recursos requeridos", "gn": "9"}, {"k": "cs", "l": "Por solicitar", "ty": "t", "g": "Cantidad y tipo de recursos requeridos"}, {"k": "asig", "l": "Asignación(es) / ubicación", "ty": "a", "n": "10", "full": true, "r": 2}], "min": 6}]}, {"t": "11 y 12. Seguridad y tiempo", "items": [{"k": "seg", "l": "11. Mensaje general de seguridad de acuerdo a la(s) amenaza(s)", "ty": "a", "r": 4}, {"k": "tiempo", "l": "12. Pronóstico del tiempo", "ty": "a", "r": 3}]}, {"t": "13 y 14. Preparación y aprobación", "items": [{"k": "jsp", "l": "13. Preparado por el Jefe de Planificación (nombre)", "ty": "t"}, {"k": "ci", "l": "14. Aprobado por el Comandante del Incidente (nombre)", "ty": "t"}]}], "print": [{"h": ["nom", "fh"], "c": 2}, {"h": ["po", "pini", "pfin"], "c": 3}, {"tb": "pai", "min": 6}, {"box": "seg", "mh": 60}, {"box": "tiempo", "mh": 40}, {"sig": ["jsp", "ci"]}, {"pb": 1}, {"raw": "org"}]};
 const K=F.key,SH=['nom','po','pini','pfin'];

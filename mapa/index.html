@@ -1445,6 +1445,41 @@ const TKG=(()=>{
 })();
 /*FIN-SHARED*/
 
+/* ---------- descargar y compartir (WhatsApp, correo, otras apps) ---------- */
+const TKX=(()=>{
+  const st='min-height:46px;border-radius:10px;border:2px solid var(--pri);font:700 15px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;';
+  const html=(fmts,extra)=>'<h3>Descargar y compartir</h3>'+(extra||'')
+    +'<select id="xf" aria-label="Formato del archivo" style="width:100%;min-height:44px;font:15px system-ui;border-radius:10px;padding:0 8px;margin-bottom:8px">'+fmts.map(f=>'<option value="'+f[0]+'">'+f[1]+'</option>').join('')+'</select>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" data-xa="bajar" style="'+st+'background:var(--pri);color:#fff">Descargar</button><button type="button" data-xa="compartir" style="'+st+'background:transparent;color:var(--pri)">Compartir…</button></div>'
+    +'<p class="m" style="font-size:13px;margin-top:6px">Compartir abre el menú de su dispositivo: elija WhatsApp, correo u otra aplicación.</p>'
+    +'<div id="xsf" hidden><p class="m" style="font-size:13px;margin:6px 0">Este dispositivo no permite enviar el archivo directamente. Ya se descargó; abra uno de estos y adjúntelo:</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><a id="xwa" target="_blank" rel="noopener" style="'+st+'color:var(--pri)">WhatsApp</a><a id="xml" style="'+st+'color:var(--pri)">Correo</a></div></div>';
+  const bajar=(blob,nom)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
+  const TXT={kml:'text/plain',gpx:'text/plain',geojson:'text/plain',json:'text/plain'};
+  async function entregar(blob,nom,acc,tit){
+    if(acc!=='compartir'){bajar(blob,nom);return'bajado'}
+    const ext=(nom.split('.').pop()||'').toLowerCase(),txt='Mapa del incendio «'+tit+'» · Tkabi App';
+    const tipos=[blob.type||'application/octet-stream',TXT[ext]||'application/octet-stream'];
+    if(navigator.share&&navigator.canShare){
+      for(const t of tipos){
+        let f;try{f=new File([blob],nom,{type:t})}catch(e){continue}
+        let ok=false;try{ok=navigator.canShare({files:[f]})}catch(e){}
+        if(!ok)continue;
+        try{await navigator.share({files:[f],title:tit,text:txt});return'compartido'}catch(e){if(e&&e.name==='AbortError')return'cancelado'}
+      }
+    }
+    bajar(blob,nom);
+    const x=document.getElementById('xsf');
+    if(x){
+      const m=txt+'\n\nArchivo: '+nom+' (adjúntelo desde las descargas de su dispositivo).';
+      document.getElementById('xwa').href='https://wa.me/?text='+encodeURIComponent(m);
+      document.getElementById('xml').href='mailto:?subject='+encodeURIComponent(tit)+'&body='+encodeURIComponent(m);
+      x.hidden=false;
+    }
+    return'alterno';
+  }
+  return{html,entregar};
+})();
+
 const map=L.map('map').setView([9.7489,-83.7534],8);
 const base={mapa:L.tileLayer(MCAP.mapa,{maxZoom:19,attribution:'© OpenStreetMap'}),sat:L.tileLayer(MCAP.sat,{maxZoom:19,attribution:'Imágenes © Esri'})};
 const LC=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('tkabi-lc')||'{}')}catch(e){}return Object.assign({n:'',c:'#1c7ed6',f:'s',w:4},o)})();
@@ -2254,7 +2289,7 @@ function panel(){
   $('#btk').classList.toggle('on',!!(REC||TKW));
   if(typeof capasInteractivas==='function')capasInteractivas();
   const qs=M.areas.filter(a=>atipo(a)==='quemada');
-  $('#chip').hidden=!qs.length;if(qs.length)$('#chip').textContent='Quemada: '+f(qs.reduce((t,a)=>t+ha(a.pts),0),1)+' ha';
+  $('#chip').hidden=!(M.areas.length||M.lines.length||M.marks.length||M.tracks.length);$('#chip').textContent=qs.length?'Quemada: '+f(qs.reduce((t,a)=>t+ha(a.pts),0),1)+' ha':'Resumen';
   $('#ctx').hidden=!mode;
   if(mode){
     let p='',lb='';
@@ -2362,7 +2397,7 @@ $('#bg').onclick=()=>{
     map.setView(ll,Math.max(map.getZoom(),16));$('#bg').classList.remove('busy');toast('Ubicación a ±'+Math.round(p.coords.accuracy)+' m',2500);
   },()=>{$('#bg').classList.remove('busy');toast('No se pudo obtener la ubicación. Active el GPS y permita el acceso.',4000)},{enableHighAccuracy:true,timeout:30000,maximumAge:0});
 };
-function abrirSheet(){
+function resumenHTML(){
   let h='<h3>Resumen</h3>';
   if(!M.areas.length)h+='<p class="m">Todavía no hay áreas dibujadas.</p>';
   const tk=Object.keys(AT).filter(k=>M.areas.some(a=>atipo(a)===k));
@@ -2374,9 +2409,16 @@ function abrirSheet(){
   if(M.tracks.length){h+='<h3>Tracks</h3>'+M.tracks.map((t,i)=>'<div class="tl2"><span><b>'+esc(t.nom||'Track')+'</b><br><span class="m" style="font-size:13px">'+fmtD(tdist(t.pts))+' · '+fmtT(tdur(t))+'</span></span><button type="button" data-tk="'+i+'">Ver</button></div>').join('')}
   const lg=leyenda();
   h+='<h3>Leyenda</h3>'+(lg?'<p>'+lg+'</p>':'<p class="m">Aparece al dibujar líneas y colocar símbolos.</p>');
-  h+=capasHTML();
+  return h;
+}
+function abrirResumen(){
+  $('#pn').innerHTML=resumenHTML()+'<div class="row2"><button type="button" id="sx">Cerrar</button></div>';
+  $('#sheet').hidden=false;
+}
+function abrirSheet(){
+  let h=capasHTML();
   h+=offHTML();
-  h+='<h3>Descargar</h3><div class="fmr"><button type="button" data-f="kml">KML</button><button type="button" data-f="kmz">KMZ</button><button type="button" data-f="gpkg">GeoPackage</button><button type="button" data-f="json">GeoJSON</button><button type="button" data-f="gpx">GPX</button></div>';
+  h+=TKX.html([['gpkg','GeoPackage'],['kml','KML'],['kmz','KMZ'],['json','GeoJSON'],['gpx','GPX']]);
   h+='<div class="row2"><button type="button" id="sc" class="dng">Borrar todo</button><button type="button" id="sx">Cerrar</button></div>';
   $('#pn').innerHTML=h;$('#sheet').hidden=false;offInit();
 }
@@ -2411,7 +2453,7 @@ function offInit(){
   };
 }
 $('#bmas').onclick=abrirSheet;
-$('#chip').onclick=abrirSheet;
+$('#chip').onclick=abrirResumen;
 $('#sheet').onclick=e=>{
   const b=e.target.closest('button');
   if(e.target.id==='sheet'||(b&&b.id==='sx')){$('#sheet').hidden=true;return}
@@ -2422,9 +2464,9 @@ $('#sheet').onclick=e=>{
   if(b.id==='cabrir'){$('#cfile').click();return}
   if(b.dataset.cz){const c=CAPAS.find(x=>x.id===b.dataset.cz);if(c)verCapa(c);return}
   if(b.dataset.cd){const c=CAPAS.find(x=>x.id===b.dataset.cd);if(c&&confirm('¿Quitar la capa "'+c.nom+'" de este dispositivo?')){quitarCapa(c.id);CAPAS.splice(CAPAS.indexOf(c),1);cdel(c.id).catch(()=>0);abrirSheet()}return}
-  const k=b.dataset.f;if(!k)return;
+  const xa=b.dataset.xa;if(!xa)return;
   if(!M.areas.length&&!M.lines.length&&!M.marks.length&&!M.tracks.length&&!M.grid&&!M.cuad){alert('Todavía no hay nada dibujado para descargar.');return}
-  EXP[k]();$('#sheet').hidden=true;
+  ACC=xa;EXP[$('#xf').value]();if(xa==='bajar')$('#sheet').hidden=true;
 };
 
 /*EXP*/
@@ -2549,9 +2591,10 @@ async function gpkg(m){
   const out=db.export();db.close();return out;
 }
 /*FIN*/
+let ACC='bajar';
 function bajar(n,d,tp){
-  const u=URL.createObjectURL(new Blob([d],{type:tp})),a=document.createElement('a');
-  a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+  const tit=(document.querySelector('.tt b')||{}).textContent||'Incendio';
+  return TKX.entregar(new Blob([d],{type:tp}),n,ACC,tit).then(r=>{if(r==='bajado')toast('Descargado: '+n,3000);else if(r==='compartido')toast('Archivo compartido',2500)});
 }
 const EXP={
   kml:()=>bajar('incendio.kml',enc.encode(kml()),'application/vnd.google-earth.kml+xml'),
