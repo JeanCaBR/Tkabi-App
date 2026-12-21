@@ -1,9 +1,11 @@
 /* Tkabi App · funciona sin internet. VERSION se cambia en cada publicación. */
-const VERSION='20261221-164921',SHELL='tkabi-app-'+VERSION,TILES='tkabi-tiles';
+const VERSION='20261221-171401',SHELL='tkabi-app-'+VERSION,TILES='tkabi-tiles';
 const PAGES=['./','primer-reporte/','segundo-reporte/','mapa/','ver/','sql-wasm.js','sql-wasm.wasm','mapa/pdf.min.js','mapa/pdf.worker.min.js','ver/pdf.min.js','ver/pdf.worker.min.js','sci-201/','sci-202/','sci-205/','sci-206/','sci-207/','sci-211/','informe-situacion/','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','avisos/'];
-const TILEHOSTS=['tile.openstreetmap.org','server.arcgisonline.com','geos0.snitcr.go.cr','geos1.snitcr.go.cr'];
+const TILEHOSTS=['geos0.snitcr.go.cr','geos1.snitcr.go.cr'],VETADOS=['tile.openstreetmap.org','server.arcgisonline.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>Promise.all(PAGES.map(u=>c.add(u).catch(()=>0)))).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('tkabi-app-')&&n!==SHELL).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});
+/* OpenStreetMap y Esri ya no se guardan sin internet: se borran las teselas que quedaron de versiones anteriores */
+async function limpiarVetados(){try{const c=await caches.open(TILES);for(const r of await c.keys())if(VETADOS.includes(new URL(r.url).hostname))await c.delete(r)}catch(e){}}
+self.addEventListener('activate',e=>{e.waitUntil(limpiarVetados().then(()=>caches.keys()).then(k=>Promise.all(k.filter(n=>n.startsWith('tkabi-app-')&&n!==SHELL).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);

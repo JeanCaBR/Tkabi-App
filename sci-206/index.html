@@ -830,15 +830,15 @@ const TKX=(()=>{
 const OFM={style:'https://tiles.openfreemap.org/styles/liberty',tj:'https://tiles.openfreemap.org/planet',attr:'OpenFreeMap © OpenMapTiles · Datos © OpenStreetMap'};
 const SNIT={
   hojas:{u:'https://geos0.snitcr.go.cr/cgi-bin/web?map=hojas50.map',f:'image/jpeg',attr:'Hojas topográficas 1:50.000 © IGN · SNIT',max:16},
-  orto:{u:'https://geos1.snitcr.go.cr/Ortofoto2017/wms',f:'image/jpeg',attr:'Ortofoto 2017 © IGN · SNIT',max:19}
+  orto:{u:'https://geos1.snitcr.go.cr/Ortofoto2017/wms',f:'image/jpeg',attr:'Ortofoto 2017 © IGN · SNIT',max:19,x:/centro|cobertura|vuelo|trayectoria|punto|eje|indice|índice|limite|límite/i}
 };
 /* Qué capas se pueden guardar para usar sin internet (z = nivel máximo real de cada una, kb = peso medio de una tesela) */
-const OFFL={mapa:{n:'Mapa (OpenStreetMap)',z:19,kb:25},libre:{n:'Mapa libre (OpenFreeMap)',z:14,kb:20},sat:{n:'Satélite (Esri)',z:19,kb:25},orto:{n:'Ortofoto 2017 (SNIT)',z:19,kb:35},hojas:{n:'Hojas 1:50.000 (SNIT)',z:16,kb:30}};
+const OFFL={libre:{n:'Mapa libre (OpenFreeMap)',z:14,kb:20},orto:{n:'Ortofoto 2017 (SNIT)',z:19,kb:35},hojas:{n:'Hojas 1:50.000 (SNIT)',z:16,kb:30}};
 const WMSI={};
 /* Nombre de capa, proyección y formato del WMS: se leen una vez del GetCapabilities y se recuerdan en el dispositivo */
 function wmsInfo(id){
   if(WMSI[id])return WMSI[id];
-  let c=null;try{c=JSON.parse(localStorage.getItem('tkabi-wms:'+id)||'null')}catch(e){}
+  let c=null;try{c=JSON.parse(localStorage.getItem('tkabi-wms2:'+id)||'null')}catch(e){}
   if(c&&c.n)return WMSI[id]=Promise.resolve(c);
   const d=SNIT[id];
   return WMSI[id]=fetch(d.u+(d.u.includes('?')?'&':'?')+'SERVICE=WMS&VERSION=1.1.1&REQUEST=GetCapabilities').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(t=>{
@@ -846,12 +846,15 @@ function wmsInfo(id){
     if(!raiz)throw new Error('respuesta no válida');
     const nm=e=>{const n=[...e.children].find(k=>k.tagName==='Name');return n?n.textContent.trim():''};
     let n=nm(raiz);
-    if(!n)n=[...x.querySelectorAll('Capability Layer')].filter(e=>nm(e)&&![...e.children].some(k=>k.tagName==='Layer')).map(nm).slice(0,12).join(',');
+    const hoja=[...x.querySelectorAll('Capability Layer')].filter(e=>nm(e)&&![...e.children].some(k=>k.tagName==='Layer'));
+    /* si el servicio mezcla la imagen con capas de apoyo (p. ej. los centros de foto, que se ven como puntos azules), se piden solo las capas de imagen */
+    if(d.x&&hoja.length){const ok=hoja.filter(e=>!d.x.test(nm(e))&&!d.x.test((e.querySelector(':scope > Title')||{}).textContent||''));if(ok.length)n=ok.map(nm).slice(0,12).join(',')}
+    else if(!n)n=hoja.map(nm).slice(0,12).join(',');
     if(!n)throw new Error('el servicio no declara capas');
     const srs=[...x.querySelectorAll('Capability > Layer > SRS, Capability > Layer > CRS')].map(e=>e.textContent).join(' ').split(/\s+/);
     const fm=[...x.querySelectorAll('GetMap > Format')].map(e=>e.textContent.trim());
     const o={n,s:srs.includes('EPSG:3857')?'EPSG:3857':'EPSG:900913',f:fm.includes(d.f)?d.f:(fm.includes('image/png')?'image/png':d.f)};
-    try{localStorage.setItem('tkabi-wms:'+id,JSON.stringify(o))}catch(e){}
+    try{localStorage.setItem('tkabi-wms2:'+id,JSON.stringify(o))}catch(e){}
     return o;
   }).catch(e=>{delete WMSI[id];throw e});
 }

@@ -103,7 +103,7 @@ El dueño de un proyecto en la nube toca **Compartir (QR)** y obtiene un código
 
 En el mapa (y en el visor), el botón **Tipo de mapa** abre una lista: Mapa (OpenStreetMap), **Mapa libre (OpenFreeMap)**, Satélite (Esri), **Ortofoto 2017 (SNIT)**, **Hojas topográficas 1:50.000 (SNIT)** y Topográfico (OpenTopoMap, solo con internet).
 
-**Mapa sin internet** (menú *Más*) guarda en el dispositivo la zona elegida (lo que se ve en pantalla, el área de la cuadrícula CRTM05 o la de la grilla de sectores) para las capas marcadas. Límites: 2.500 teselas por descarga; el mapa libre respeta los límites de OpenFreeMap (máx. 3.000 teselas y 50 MB por descarga, 4 solicitudes en paralelo, nivel máximo 14). Conviene probar con el dispositivo en modo avión después de descargar.
+**Mapa sin internet** (menú *Más*) guarda en el dispositivo la zona elegida (lo que se ve en pantalla, el área de la cuadrícula CRTM05 o la de la grilla de sectores) para las capas marcadas (mapa libre, ortofoto 2017 y hojas 1:50.000; OpenStreetMap, Esri y OpenTopoMap solo funcionan con internet). Límites: 2.500 teselas por descarga; el mapa libre respeta los límites de OpenFreeMap (máx. 3.000 teselas y 50 MB por descarga, 4 solicitudes en paralelo, nivel máximo 14). Conviene probar con el dispositivo en modo avión después de descargar.
 
 El mapa libre usa MapLibre GL JS, que se descarga solo cuando se elige esa capa. Los servicios WMS del SNIT se leen una vez (`GetCapabilities`) para conocer el nombre de la capa y se recuerdan en el dispositivo. Página de comprobación de servicios: `diagnostico-mapas/`.
 
