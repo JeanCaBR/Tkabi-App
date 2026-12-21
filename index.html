@@ -274,6 +274,12 @@ dialog#pdlg::backdrop{background:#0009}
 .pi .pm{color:var(--mut);font-size:14px;margin:4px 0 8px}
 .pi .pb{display:flex;gap:6px;flex-wrap:wrap}.pi .pb button{min-height:40px;font-size:14px;padding:0 11px}
 .pi .pb .dn{border-color:#c92a2a;color:#c92a2a}
+.pi .pp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}.pi .pp button{width:100%;min-height:48px;font-size:15px}.pi .pp button:only-child{grid-column:1/-1}
+.pi .mas{margin-top:8px;border-top:1px solid var(--line);padding-top:2px}
+.pi .mas summary{list-style:none;cursor:pointer;min-height:42px;display:flex;align-items:center;justify-content:space-between;font:600 14px system-ui,sans-serif;color:var(--mut)}
+.pi .mas summary::-webkit-details-marker{display:none}.pi .mas summary::after{content:'▾';font-size:16px;transition:transform .15s}.pi .mas[open] summary::after{transform:rotate(180deg)}
+.pi .mas summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+.pi .mg{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px 0 4px}.pi .mg button{width:100%;min-height:44px;font-size:14px;padding:0 8px}.pi .mg .dn{grid-column:1/-1}
 #pmsg{min-height:22px;color:var(--acc);font-size:15px;margin:6px 0 0}
 #pcta{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px}
 #pcta .nt{color:var(--mut);font-size:13px;margin:6px 0 0}
@@ -577,7 +583,7 @@ window.TKN=API;
 </script>
 <script>
 (function(){
-var T=window.TKP,N=window.TKN,U=null,PF=undefined,EST={},DIS=null,FLAG='tkabi-nube',$=function(s){return document.querySelector(s)},dlg=$('#pdlg');
+var T=window.TKP,N=window.TKN,U=null,PF=undefined,MAS={},EST={},DIS=null,FLAG='tkabi-nube',$=function(s){return document.querySelector(s)},dlg=$('#pdlg');
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function fecha(t){try{return new Date(t).toLocaleString('es-CR',{dateStyle:'medium',timeStyle:'short'})}catch(e){return''}}
 function msg(t){$('#pmsg').textContent=t||''}
@@ -594,8 +600,12 @@ function pintar(){
   $('#plist').innerHTML=T.lista().map(function(p){
     var on=p.id===a.id,r=T.resumen(p.id).map(function(k){return T.etiquetas[k]}).join(', '),n=T.nube(p.id);
     var nube=U&&PF!==undefined&&(!PF||PF.rol!=='consulta');
-    var nb=U?(n?'<button type="button" data-a="sync">Sincronizar</button>'+(nube?'<button type="button" data-a="shr">Compartir (QR)</button><button type="button" class="dn" data-a="unc">Quitar de la nube</button>':''):(nube?'<button type="button" data-a="up">☁ Subir a la nube</button>':'')):'';
-    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on?'<span class="bd">Abierto</span>':'')+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+'<div class="pb">'+(on?'':'<button type="button" class="main" data-a="open">Abrir</button>')+nb+'<button type="button" data-a="ren">Renombrar</button><button type="button" data-a="dup">Duplicar</button><button type="button" data-a="exp">Exportar</button><button type="button" class="dn" data-a="del">Eliminar</button></div></div>';
+    var B=function(a,t,c){return'<button type="button"'+(c?' class="'+c+'"':'')+' data-a="'+a+'">'+t+'</button>'};
+    /* acción principal de la nube: «Subir» si aún no está, «Sincronizar» si ya está (las cuentas de consulta no escriben en la nube) */
+    var nubePri=!U||!nube?'':n?B('sync','⟳ Sincronizar'):B('up','☁ Subir a la nube');
+    var pri=(on?'':B('open','Abrir','main'))+nubePri;
+    var mas=(U&&nube&&n?B('shr','Compartir (QR)'):'')+B('ren','Renombrar')+B('dup','Duplicar')+B('exp','Exportar')+(U&&nube&&n?B('unc','Quitar de la nube','dn'):'')+B('del','Eliminar proyecto','dn');
+    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on?'<span class="bd">Abierto</span>':'')+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+(pri?'<div class="pp">'+pri+'</div>':'')+'<details class="mas"'+(MAS[p.id]?' open':'')+'><summary>Más acciones</summary><div class="mg">'+mas+'</div></details></div>';
   }).join('');
   pintarCuenta();pintarDis();
 }
@@ -810,6 +820,7 @@ $('#pfile').onchange=function(){
   var fr=new FileReader();fr.onload=function(){T.importar(fr.result).then(function(id){T.abrir(id);pintar();msg('Proyecto importado y abierto.')}).catch(function(e){msg(e.message||'No se pudo importar el archivo.')})};
   fr.onerror=function(){msg('No se pudo leer el archivo.')};fr.readAsText(f);
 };
+$('#plist').addEventListener('toggle',function(e){var d=e.target;if(d.classList&&d.classList.contains('mas'))MAS[d.closest('.pi').dataset.id]=d.open},true);
 $('#plist').onclick=function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;
   var id=b.closest('.pi').dataset.id,a=b.dataset.a,p=T.lista().filter(function(x){return x.id===id})[0];if(!p)return;
