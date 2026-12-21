@@ -977,6 +977,28 @@ function exigirEditor(){
     return p;
   });
 }
+/* buzón de sugerencias: máx. 3 mensajes al día (día de Costa Rica); las reglas de Firestore lo hacen cumplir */
+function diaCR(){var d=new Date(Date.now()-21600000);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()}
+function msgKey(u){return'tkabi-msg:'+u.uid+':'+diaCR()}
+function enviadosHoy(){var u=usuario();if(!u)return 0;try{return parseInt(localStorage.getItem(msgKey(u))||'0',10)||0}catch(e){return 0}}
+function enviarMensaje(tipo,txt){
+  var u=usuario();if(!u||u.anonimo)return Promise.reject(new Error('Inicie sesión para enviar mensajes.'));
+  txt=String(txt||'').trim();
+  if(txt.length<5)return Promise.reject(new Error('Escriba un mensaje un poco más largo.'));
+  if(txt.length>300)return Promise.reject(new Error('El mensaje no puede pasar de 300 caracteres.'));
+  var n=enviadosHoy(),dia=diaCR();
+  if(n>=3)return Promise.reject(new Error('Ya envió los 3 mensajes de hoy. Podrá escribir de nuevo mañana.'));
+  function intento(k){
+    return B().enviarMensaje(u.uid+'_'+dia+'_'+k,{uid:u.uid,email:u.email||'',nom:String(u.nombre||'').slice(0,60),tipo:tipo,txt:txt,leido:false}).then(function(){try{localStorage.setItem(msgKey(u),String(k))}catch(e){}return k}).catch(function(e){
+      if(e&&e.code==='permission-denied'){
+        if(k<3)return intento(k+1);
+        throw new Error('No se pudo enviar. Es posible que ya haya enviado 3 mensajes hoy (se reinicia a medianoche) o que la fecha de su dispositivo sea incorrecta.');
+      }
+      throw err(e);
+    });
+  }
+  return cargar().then(function(){return intento(n+1)});
+}
 function pedir(){var u=usuario();if(!u)throw new Error('Inicie sesión primero.');return u}
 function idNuevo(){var a=new Uint8Array(15);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return(x%36).toString(36)}).join('')}
 /* datos <-> documentos (cada valor se parte en trozos para no pasar el límite de 1 MiB por documento) */
@@ -1078,6 +1100,8 @@ function visorLeer(pid,revConocida){
 var API={
   cargar:cargar,usuario:usuario,
   perfil:function(f){return miPerfil(f)},esAdmin:function(){return esAdmin(usuario())},
+  enviarMensaje:enviarMensaje,enviadosHoy:enviadosHoy,
+  mensajes:envolver(function(){return B().mensajes()}),leerMensaje:envolver(function(id){return B().leerMensaje(id)}),borrarMensaje:envolver(function(id){return B().borrarMensaje(id)}),
   usuarios:envolver(function(){return B().usuarios()}),
   fijarUsuario:envolver(function(uid,rol,max){return B().fijarUsuario(uid,{rol:rol,max:max})}),
   onUsuario:function(cb){return cargar().then(function(){return B().onUsuario(cb)})},

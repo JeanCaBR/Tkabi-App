@@ -41,6 +41,7 @@ El visor de mapas compartidos tiene el mismo botón **＋** con: Regla, Buscar c
 
 - Toda cuenta nueva es de **consulta**: usa todas las herramientas, ve mapas compartidos y guarda proyectos en su dispositivo, pero **no escribe en la nube** (no sube ni comparte proyectos).
 - El **administrador** (`jeancarlobr95@gmail.com`, definido en `firebase/firestore.rules` y en `pwa/nube.js`) abre *Su cuenta → Administrar usuarios* y pasa a «editor» a quien corresponda, fijando para cada persona cuántos proyectos puede tener en la nube (3 por defecto).
+- En *Su cuenta* (botón «Hola, nombre») el icono **ⓘ** explica el tipo de cuenta y qué guarda la nube. Allí mismo está **Sugerencias y soporte**: un mensaje corto (máx. 300 caracteres) al administrador para pedir ser editor, informar un problema, pedir ayuda o sugerir algo. Cada persona puede enviar **3 mensajes por día** (día de Costa Rica); las reglas lo hacen cumplir con identificadores `uid_AAAAMMDD_n` (n = 1 a 3) que no se pueden modificar. El administrador los lee en *Mensajes recibidos* (leído, hacer editor, responder por correo, borrar); conviene borrar los ya atendidos para ahorrar espacio.
 - El límite lo hacen cumplir las **reglas de Firestore**, no solo la app: el proyecto de un editor se guarda con el nombre `uid_1`, `uid_2`… y las reglas solo aceptan tantas ranuras como su límite. Al quitar un proyecto de la nube se libera su ranura.
 - **Publicar las reglas** (cada vez que cambien): Firebase → Firestore Database → pestaña *Reglas* → pegar el contenido de `firebase/firestore.rules` → *Publicar*.
 
