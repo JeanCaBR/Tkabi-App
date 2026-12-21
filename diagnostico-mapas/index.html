@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagnóstico de mapas · Tkabi App</title>
+<style>
+:root{color-scheme:light dark;--pri:#1f4d3a;--line:#c9d1c3;--bg:#eef1ea;--card:#fff;--ink:#16221b;--mut:#55655a;--ok:#1b7a3a;--mal:#b3261e;--av:#a15c00}
+@media(prefers-color-scheme:dark){:root{--bg:#121a15;--card:#1c2620;--ink:#e8efe9;--mut:#9fb0a4;--line:#34443a;--pri:#7fc29b;--ok:#6fd08f;--mal:#ff8a80;--av:#ffc470}}
+body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:16px;max-width:760px;margin-inline:auto}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:22px 0 8px}p{margin:0 0 10px;color:var(--mut)}
+button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer}
+button.m{background:var(--pri);color:var(--bg)}button:disabled{opacity:.55}
+input[type=url]{width:100%;box-sizing:border-box;min-height:46px;font:16px system-ui,sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin:0 0 8px}
+.r{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.r b{display:block}.ok{color:var(--ok)}.mal{color:var(--mal)}.av{color:var(--av)}.d{font-size:13px;color:var(--mut);overflow-wrap:anywhere;white-space:pre-wrap}
+.ly{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0;font-size:14px}.ly code{overflow-wrap:anywhere}
+.ly button{min-height:36px;padding:0 10px;font-size:14px;flex:none}
+img.t{width:128px;height:128px;border:1px solid var(--line);background:repeating-conic-gradient(#8883 0 25%,#0000 0 50%) 0 0/16px 16px;margin:4px 6px 0 0}
+.fr{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+</style></head><body>
+<h1>Diagnóstico de mapas</h1>
+<p>Prueba, desde <b>este dispositivo y esta conexión</b>, si cada servicio de mapas responde y si permite guardar sus imágenes para usarlas sin internet. No guarda ni envía nada.</p>
+<div class="fr"><button class="m" id="go">Probar servicios actuales y OpenFreeMap</button><button id="cp">Copiar resultado</button></div>
+<div id="res"></div>
+<h2>Servicios del SNIT (WMS)</h2>
+<p>Pegue la dirección del servicio WMS que aparece en la página de servicios OGC del SNIT (la que termina en <code>…?</code> o <code>GetCapabilities</code>). La página lista sus capas, muestra lo que el servicio declara sobre licencia y prueba una imagen de Liberia.</p>
+<input id="u" type="url" placeholder="https://servidor/…?SERVICE=WMS&REQUEST=GetCapabilities">
+<div class="fr"><button class="m" id="wgo">Revisar servicio</button></div>
+<div class="fr" id="pre"></div>
+<div id="wres"></div>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)},LOG=[],LAT=10.63,LNG=-85.43;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function tile(z){var n=Math.pow(2,z),q=Math.sin(LAT*Math.PI/180);return{z:z,x:Math.floor((LNG+180)/360*n),y:Math.floor((0.5-Math.log((1+q)/(1-q))/(4*Math.PI))*n)}}
+function fmt(t,c){return t.replace('{z}',c.z).replace('{x}',c.x).replace('{y}',c.y)}
+function card(box,cls,tit,det){var d=document.createElement('div');d.className='r';d.innerHTML='<b class="'+cls+'">'+({ok:'✔ ',mal:'✖ ',av:'⚠ '}[cls]||'')+esc(tit)+'</b><div class="d">'+esc(det||'')+'</div>';box.appendChild(d);LOG.push((({ok:'[OK] ',mal:'[FALLA] ',av:'[AVISO] '})[cls]||'')+tit+(det?'\n    '+det.replace(/\n/g,'\n    '):''));return d}
+function conTiempo(u,o,ms){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||15000);o=o||{};o.signal=c.signal;return fetch(u,o).finally(function(){clearTimeout(t)})}
+/* ¿responde, y deja leer el contenido (CORS)? */
+function probar(u){
+  var t0=Date.now();
+  return conTiempo(u,{mode:'cors'}).then(function(r){return r.blob().then(function(b){return{ok:r.ok,st:r.status,cors:true,tipo:r.headers.get('content-type')||'',kb:Math.round(b.size/1024*10)/10,ms:Date.now()-t0,cc:r.headers.get('cache-control')||''}})})
+  .catch(function(e){
+    return conTiempo(u,{mode:'no-cors'}).then(function(){return{ok:true,cors:false,ms:Date.now()-t0}}).catch(function(e2){return{ok:false,err:(location.protocol==='https:'&&/^http:/.test(u))?'bloqueado: la dirección es http y esta página es https':'no responde ('+(e2&&e2.name==='AbortError'?'tiempo agotado':'sin conexión o bloqueado')+')'}});
+  });
+}
+function informe(box,nom,u,r,nota){
+  if(!r.ok&&r.err)return card(box,'mal',nom,r.err+'\n'+u);
+  if(!r.cors)return card(box,'av',nom+': responde, pero NO permite guardar sus imágenes de forma normal (sin CORS)','Al guardarlas para uso sin internet se guardan como «opacas», que en algunos navegadores ocupan mucho más espacio del real y pueden fallar.\n'+u+(nota?'\n'+nota:''));
+  if(r.st&&r.st>=400)return card(box,'mal',nom+': respondió '+r.st,u);
+  return card(box,'ok',nom+': responde y permite leer ('+r.kb+' KB, '+r.ms+' ms)','Tipo: '+r.tipo+(r.cc?'\nCache-Control: '+r.cc:'')+(nota?'\n'+nota:''));
+}
+function actuales(){
+  var box=$('#res');box.innerHTML='';LOG=[];var z=tile(8),z2=tile(12);
+  var L=[
+   ['OpenStreetMap (tile.openstreetmap.org)','https://tile.openstreetmap.org/{z}/{x}/{y}.png','Su política prohíbe la descarga para uso sin internet.'],
+   ['Esri World Imagery','https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Esri solo permite el uso sin internet con sus propios paquetes.'],
+   ['OpenTopoMap','https://tile.opentopomap.org/{z}/{x}/{y}.png','Solo en línea.']];
+  var p=Promise.resolve();
+  L.forEach(function(a){p=p.then(function(){return probar(fmt(a[1],z2)).then(function(r){informe(box,a[0],fmt(a[1],z2),r,a[2])})})});
+  p=p.then(function(){return conTiempo('https://tiles.openfreemap.org/planet',{mode:'cors'}).then(function(r){return r.json()}).then(function(j){
+      card(box,'ok','OpenFreeMap: TileJSON disponible','Plantilla: '+(j.tiles&&j.tiles[0])+'\nZoom máx.: '+j.maxzoom+' · Atribución: '+String(j.attribution||'').replace(/<[^>]+>/g,''));
+      var u=fmt((j.tiles&&j.tiles[0])||'',tile(6));return probar(u).then(function(r){informe(box,'OpenFreeMap: tesela vectorial (z6)',u,r)});
+    }).catch(function(e){card(box,'mal','OpenFreeMap: no se pudo leer','https://tiles.openfreemap.org/planet\n'+(e&&e.message||e))})});
+  p=p.then(function(){return probar('https://tiles.openfreemap.org/styles/liberty').then(function(r){informe(box,'OpenFreeMap: estilo «liberty»','https://tiles.openfreemap.org/styles/liberty',r)})});
+  return p;
+}
+/* ---- WMS ---- */
+var PRE=[['SNIT hojas 1:50.000 (https)','https://geos0.snitcr.go.cr/cgi-bin/web?map=hojas50.map&SERVICE=WMS&version=1.1.1&request=GetCapabilities'],['SNIT hojas 1:50.000 (http)','http://geos0.snitcr.go.cr/cgi-bin/web?map=hojas50.map&SERVICE=WMS&version=1.1.1&request=GetCapabilities'],['SNIT cartografía (www, 2014)','https://www.snitcr.go.cr/servicios/cartografia/wms?']];
+PRE.forEach(function(a){var b=document.createElement('button');b.textContent=a[0];b.onclick=function(){$('#u').value=a[1];revisar()};$('#pre').appendChild(b)});
+function norm(u){try{var x=new URL(u);var k={};x.searchParams.forEach(function(v,n){k[n.toLowerCase()]=1});if(!k.service)x.searchParams.set('SERVICE','WMS');if(!k.request)x.searchParams.set('REQUEST','GetCapabilities');if(!k.version)x.searchParams.set('VERSION','1.1.1');return x}catch(e){return null}}
+function txt(n,q){var e=n&&n.querySelector(q);return e?e.textContent.trim():''}
+function revisar(){
+  var box=$('#wres');box.innerHTML='';var x=norm($('#u').value.trim());
+  if(!x){card(box,'mal','Dirección no válida','Pegue la dirección completa del servicio.');return}
+  card(box,'av','Consultando…',x.href);
+  conTiempo(x.href,{mode:'cors'},20000).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(function(t){
+    box.innerHTML='';var d=new DOMParser().parseFromString(t,'text/xml');
+    if(d.querySelector('parsererror')||!d.querySelector('Capability')){card(box,'mal','La respuesta no es un WMS válido',t.slice(0,300));return}
+    var s=d.querySelector('Service');
+    var info=card(box,'ok','Servicio: '+(txt(s,'Title')||'(sin título)'),'Derechos de acceso (AccessConstraints): '+(txt(s,'AccessConstraints')||'no declara')+'\nCosto (Fees): '+(txt(s,'Fees')||'no declara')+'\nResumen: '+txt(s,'Abstract').slice(0,300));
+    var srs=[].map.call(d.querySelectorAll('Capability > Layer > SRS, Capability > Layer > CRS'),function(n){return n.textContent.trim()}).join(' ').split(/\s+/);
+    var proj=srs.indexOf('EPSG:3857')>=0?'EPSG:3857':srs.indexOf('EPSG:900913')>=0?'EPSG:900913':null;
+    var fm=[].map.call(d.querySelectorAll('GetMap > Format'),function(n){return n.textContent.trim()});var f=fm.indexOf('image/png')>=0?'image/png':fm[0]||'image/png';
+    var cap=d.querySelectorAll('Capability Layer Layer');var ls=[].filter.call(cap.length?cap:d.querySelectorAll('Capability Layer'),function(n){return txt(n,':scope > Name')});
+    card(box,proj?'ok':'av',proj?'Admite proyección de mapa web ('+proj+'): se puede usar como teselas':'No declara EPSG:3857 ni 900913','Proyecciones: '+srs.filter(Boolean).slice(0,10).join(', ')+'\nFormato de imagen que se usará: '+f);
+    var url=x.origin+x.pathname;var base=new URLSearchParams(x.search);['request','service','version','width','height','bbox','layers','srs','crs','format'].forEach(function(k){[].slice.call(base.keys()).forEach(function(n){if(n.toLowerCase()===k)base.delete(n)})});
+    var cont=document.createElement('div');cont.className='r';cont.innerHTML='<b>Capas ('+ls.length+')</b>';box.appendChild(cont);
+    ls.slice(0,60).forEach(function(l){
+      var nom=txt(l,':scope > Name'),tit=txt(l,':scope > Title'),row=document.createElement('div');row.className='ly';
+      row.innerHTML='<span><code>'+esc(nom)+'</code><br>'+esc(tit)+'</span><button type="button">Probar</button>';
+      row.querySelector('button').onclick=function(){
+        var b=this;b.disabled=true;var out=document.createElement('div');row.after(out);out.innerHTML='';
+        [12,15].forEach(function(z){
+          var c=tile(z),n=Math.pow(2,z),W=40075016.6856,tw=W/n,mnx=-W/2+c.x*tw,mxy=W/2-c.y*tw;
+          var q=new URLSearchParams(base);q.set('SERVICE','WMS');q.set('VERSION','1.1.1');q.set('REQUEST','GetMap');q.set('LAYERS',nom);q.set('STYLES','');q.set('SRS',proj||'EPSG:3857');q.set('BBOX',[mnx,mxy-tw,mnx+tw,mxy].join(','));q.set('WIDTH','256');q.set('HEIGHT','256');q.set('FORMAT',f);q.set('TRANSPARENT','TRUE');
+          var u=url+'?'+q.toString(),im=new Image();im.className='t';im.alt='nivel '+z;im.title='Zoom '+z;im.src=u;out.appendChild(im);
+          probar(u).then(function(r){informe(out,nom+' · zoom '+z,u,r)});
+        });b.disabled=false;
+      };
+      cont.appendChild(row);
+    });
+  }).catch(function(e){box.innerHTML='';var r=location.protocol==='https:'&&x.protocol==='http:';card(box,'mal','No se pudo leer el servicio',(r?'La dirección es http y esta página es https: el navegador la bloquea. Pruebe con https:// al inicio.\n':'Puede estar caído, bloqueado o no permitir su lectura desde otra página (CORS).\n')+x.href+'\n'+(e&&e.message||''))});
+}
+$('#go').onclick=function(){var b=this;b.disabled=true;actuales().then(function(){b.disabled=false})};
+$('#wgo').onclick=revisar;
+$('#cp').onclick=function(){var t='Diagnóstico de mapas Tkabi App · '+new Date().toISOString()+'\n'+navigator.userAgent+'\n\n'+LOG.join('\n\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$('#cp').textContent='Copiado ✔'}).catch(function(){var a=document.createElement('textarea');a.value=t;a.style.cssText='width:100%;height:200px';$('#res').prepend(a);a.select()})};
+})();
+</script></body></html>
