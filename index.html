@@ -310,8 +310,8 @@ dialog#qdlg::backdrop{background:#0009}
 html:not(.ses) #pbar,html:not(.ses) #vis-full{display:none}
 html.ses #vis-guest{display:none}
 button.card{width:100%;text-align:left;font:inherit;cursor:pointer;color:var(--ink)}
-dialog#ldlg,dialog#sdlg,dialog#admdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;border:0;border-radius:18px;padding:22px 20px 18px;background:var(--bg);color:var(--ink)}
-dialog#ldlg::backdrop,dialog#sdlg,dialog#admdlg::backdrop{background:#0009}
+dialog#ldlg,dialog#sdlg,dialog#admdlg,dialog#pfdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;border:0;border-radius:18px;padding:22px 20px 18px;background:var(--bg);color:var(--ink)}
+dialog#ldlg::backdrop,dialog#sdlg::backdrop,dialog#admdlg::backdrop,dialog#pfdlg::backdrop{background:#0009}
 #ldlg .lh{display:flex;align-items:center;gap:10px;color:var(--pri);margin-bottom:14px}#ldlg .lh svg{width:40px;height:40px}#ldlg .lh b{font-size:20px;color:var(--ink)}
 #ldlg h2{margin:0 0 4px;font-size:24px}#ldlg .ls{margin:0 0 16px;color:var(--mut);font-size:15px}
 #ldlg .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#1f1f1f;font:600 16px system-ui,sans-serif;cursor:pointer}
@@ -323,7 +323,13 @@ dialog#ldlg::backdrop,dialog#sdlg,dialog#admdlg::backdrop{background:#0009}
 #ldlg .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:3px;margin-bottom:14px}
 #ldlg .seg button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 15px system-ui,sans-serif;cursor:pointer}
 #ldlg .seg button.on{background:var(--pri);color:var(--onpri)}
-#ldlg label{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
+#ldlg label,#pfdlg label{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
+#pfdlg h2{margin:0 0 4px;font-size:22px}#pfdlg p{margin:0 0 12px;color:var(--mut);font-size:15px}
+#pfdlg input{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;margin:0 0 12px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;background:#fff;color:#111}
+#pfdlg button{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer}#pfdlg .main{background:var(--pri);color:var(--onpri)}#pfdlg .fr{display:flex;gap:8px;flex-wrap:wrap}
+#pfmsg{min-height:20px;color:var(--acc);font-size:14px;margin-top:8px}#pfmsg.ok{color:var(--pri)}
+#ldlg #lreg{border-top:1px solid var(--line);margin:4px 0 12px;padding-top:12px}#ldlg #lreg p{margin:0 0 10px;color:var(--mut);font-size:13px}
+#admdlg .pf,#msgdlg .pf{font-size:13px;color:var(--mut);margin:2px 0 0}
 #ldlg input{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;margin:0 0 12px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;background:#fff;color:#111}
 #ldlg input:focus,#sdlg input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--pri)}
 #ldlg .pw{position:relative}#ldlg .pw input{padding-right:84px}
@@ -379,6 +385,7 @@ dialog#sgdlg,dialog#msgdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;b
 <div class="seg"><button type="button" id="ltab1" class="on">Entrar</button><button type="button" id="ltab2">Crear cuenta</button></div>
 <label for="lem">Correo electrónico</label><input id="lem" type="email" autocomplete="email" inputmode="email" placeholder="nombre@correo.com">
 <label for="lpw">Contraseña</label><div class="pw"><input id="lpw" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres"><button type="button" id="lver">Ver</button></div>
+<div id="lreg" hidden><p>Estos datos solo los ve el administrador, para decidir quién recibe permiso de editor.</p><label for="lrnom">Nombre completo</label><input id="lrnom" type="text" maxlength="100" autocomplete="name" placeholder="Nombre y apellidos"><label for="lrciu">Ciudad y país</label><input id="lrciu" type="text" maxlength="80" autocomplete="address-level2" placeholder="Ej.: Liberia, Costa Rica"><label for="lrpro">Profesión u ocupación</label><input id="lrpro" type="text" maxlength="80" placeholder="Ej.: Bombero forestal, ingeniero forestal"><label for="lrorg">Organización o institución</label><input id="lrorg" type="text" maxlength="100" placeholder="Ej.: SINAC, bomberos, brigada comunal"></div>
 <button type="button" class="big" id="lok">Entrar</button>
 <button type="button" class="lk" id="lol">Olvidé mi contraseña</button>
 <div id="lmsg" role="status"></div>
@@ -394,13 +401,14 @@ dialog#sgdlg,dialog#msgdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;b
 <h3>Apariencia</h3><div class="seg3" id="utema"><button type="button" data-t="auto">Automático</button><button type="button" data-t="claro">Claro</button><button type="button" data-t="oscuro">Oscuro</button></div>
 <p class="ls" style="margin-top:6px">Automático sigue la configuración de su teléfono.</p>
 <h3>Estilo</h3><div class="seg3 seg2" id="ufx"><button type="button" data-f="1">Con fondo y color</button><button type="button" data-f="0">Sencillo</button></div>
-<button type="button" class="big sec" id="usg" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Sugerencias y soporte</button><button type="button" class="big sec" id="umsg" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="m4 7 8 6 8-6"/></svg>Mensajes recibidos</button><button type="button" class="big sec" id="uadm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 8h5M19.5 5.5v5"/></svg>Administrar usuarios</button><button type="button" class="big danger" id="uout">Cerrar sesión</button><button type="button" class="lk" id="ucls">Cerrar</button></dialog>
+<button type="button" class="big sec" id="upf" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Mis datos</button><button type="button" class="big sec" id="usg" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Sugerencias y soporte</button><button type="button" class="big sec" id="umsg" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="m4 7 8 6 8-6"/></svg>Mensajes recibidos</button><button type="button" class="big sec" id="uadm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 8h5M19.5 5.5v5"/></svg>Administrar usuarios</button><button type="button" class="big danger" id="uout">Cerrar sesión</button><button type="button" class="lk" id="ucls">Cerrar</button></dialog>
+<dialog id="pfdlg"><h2 id="pft">Sus datos</h2><p id="pfp">Estos datos solo los ve el administrador, para decidir quién recibe permiso de editor.</p><label for="pfnom">Nombre completo</label><input id="pfnom" type="text" maxlength="100" autocomplete="name" placeholder="Nombre y apellidos"><label for="pfciu">Ciudad y país</label><input id="pfciu" type="text" maxlength="80" autocomplete="address-level2" placeholder="Ej.: Liberia, Costa Rica"><label for="pfpro">Profesión u ocupación</label><input id="pfpro" type="text" maxlength="80" placeholder="Ej.: Bombero forestal, ingeniero forestal"><label for="pforg">Organización o institución</label><input id="pforg" type="text" maxlength="100" placeholder="Ej.: SINAC, bomberos, brigada comunal"><div class="fr"><button type="button" class="main" id="pfok">Guardar</button><button type="button" id="pfno">Cerrar</button></div><div id="pfmsg" role="status"></div></dialog>
 <dialog id="sgdlg"><h2>Sugerencias y soporte</h2><p>Escriba un mensaje corto al administrador: pedir permiso de editor, informar un problema, solicitar ayuda o dar una idea. Puede enviar hasta 3 mensajes por día.</p>
 <label for="sgtipo" class="pm" style="font-size:14px;color:var(--mut)">Motivo</label><select id="sgtipo"><option value="permiso">Solicitar permiso de editor</option><option value="problema">Informar un problema</option><option value="soporte">Pedir soporte</option><option value="sugerencia">Sugerencia o idea</option><option value="otro">Otro</option></select>
 <textarea id="sgtxt" maxlength="300" placeholder="Escriba su mensaje (máximo 300 caracteres)"></textarea><div class="cn"><span id="sgn">0</span>/300 · <span id="sghoy"></span></div>
 <div class="fr"><button type="button" class="main" id="sgenv">Enviar</button><button type="button" id="sgx">Cerrar</button></div><div id="sgmsg" role="status"></div></dialog>
 <dialog id="msgdlg"><h2>Mensajes recibidos</h2><p id="msgt">Cargando…</p><div id="msgl"></div><div id="msgm" role="status"></div><div class="fr"><button type="button" id="msgx">Cerrar</button></div></dialog>
-<dialog id="admdlg"><h2>Usuarios</h2><p>Las cuentas nuevas empiezan como «consulta»: pueden usar la app y ver mapas compartidos, pero no guardar ni compartir proyectos en la nube. Pase a «editor» a quien deba hacerlo y fije cuántos proyectos puede tener en la nube.</p><input type="search" id="adq" placeholder="Buscar por correo o nombre" autocomplete="off"><div id="adl"></div><p id="adm" role="status"></p><button type="button" id="adx">Cerrar</button></dialog>
+<dialog id="admdlg"><h2>Usuarios</h2><p>Las cuentas nuevas empiezan como «consulta»: pueden usar la app y ver mapas compartidos, pero no guardar ni compartir proyectos en la nube. Pase a «editor» a quien deba hacerlo y fije cuántos proyectos puede tener en la nube.</p><input type="search" id="adq" placeholder="Buscar por nombre, correo, organización…" autocomplete="off"><div id="adl"></div><p id="adm" role="status"></p><button type="button" id="adx">Cerrar</button></dialog>
 <dialog id="qdlg"><h2 id="qtit">Compartir el mapa</h2><p>Quien escanee este código verá el mapa del incendio (solo lectura) sin crear cuenta. No verá los formularios ni el registro de víctimas.</p><div class="qr" id="qimg"></div><div class="ql" id="qurl"></div><div id="qinfo" style="font-size:13px;color:var(--mut)"></div>
 <div class="fr"><button type="button" class="main" id="qcopy">Copiar enlace</button><button type="button" id="qshare">Compartir…</button><button type="button" id="qprint">Imprimir</button></div>
 <div class="fr"><button type="button" class="dn" id="qrev">Revocar código y accesos</button><button type="button" id="qcls">Cerrar</button></div><div id="qmsg" role="status"></div></dialog>
@@ -438,14 +446,15 @@ function usuario(){return B()?B().usuario():null}
    Las reglas de Firestore son las que de verdad lo hacen cumplir; aquí solo se adelanta el aviso. */
 var ADMINES=['jeancarlobr95@gmail.com'];
 function esAdmin(u){return!!(u&&u.email&&ADMINES.indexOf(u.email.toLowerCase())>=0)}
-var PFC=null;
+var PFC=null,PEND=null;
 function miPerfil(f){
   var u=usuario();if(!u||u.anonimo)return Promise.resolve(null);
   if(!f&&PFC&&PFC.uid===u.uid&&Date.now()-PFC.t<600000)return Promise.resolve(PFC.p);
   var ck='tkabi-perfil:'+u.uid;
   return cargar().then(function(){return B().perfil(u.uid)}).then(function(p){
     if(p)return p;
-    return B().crearPerfil(u.uid,{email:u.email||'',nom:u.nombre||'',rol:'consulta',max:3,t:Date.now()}).then(function(){return{email:u.email||'',rol:'consulta',max:3}});
+    var nuevo=Object.assign({email:u.email||'',nom:u.nombre||'',rol:'consulta',max:3,t:Date.now()},PEND||{});PEND=null;
+    return B().crearPerfil(u.uid,nuevo).then(function(){return nuevo});
   }).then(function(p){p=Object.assign({},p);if(esAdmin(u)){p.rol='admin';p.max=99}try{localStorage.setItem(ck,JSON.stringify(p))}catch(e){}PFC={uid:u.uid,t:Date.now(),p:p};return p})
   .catch(function(){var c=null;try{c=JSON.parse(localStorage.getItem(ck)||'null')}catch(e){}return c||(esAdmin(u)?{rol:'admin',max:99}:null)});
 }
@@ -578,6 +587,12 @@ function visorLeer(pid,revConocida){
 var API={
   cargar:cargar,usuario:usuario,
   perfil:function(f){return miPerfil(f)},esAdmin:function(){return esAdmin(usuario())},
+  datosRegistro:function(d){PEND={nom:d.nom,ciu:d.ciu,pro:d.pro,org:d.org}},
+  guardarDatos:function(d){
+    var u=usuario();if(!u||u.anonimo)return Promise.reject(new Error('Inicie sesión primero.'));
+    d={nom:String(d.nom||'').slice(0,100),ciu:String(d.ciu||'').slice(0,80),pro:String(d.pro||'').slice(0,80),org:String(d.org||'').slice(0,100)};
+    return cargar().then(function(){return B().fijarUsuario(u.uid,d)}).then(function(){return miPerfil(true)}).catch(function(e){throw err(e)});
+  },
   enviarMensaje:enviarMensaje,enviadosHoy:enviadosHoy,
   mensajes:envolver(function(){return B().mensajes()}),leerMensaje:envolver(function(id){return B().leerMensaje(id)}),borrarMensaje:envolver(function(id){return B().borrarMensaje(id)}),
   usuarios:envolver(function(){return B().usuarios()}),
@@ -680,24 +695,45 @@ function nombreCorto(x){
   return n?n.charAt(0).toUpperCase()+n.slice(1):'';
 }
 function saludo(){
-  var n='';try{n=U?nombreCorto(U):(localStorage.getItem('tkabi-nube-nom')||'')}catch(e){}
+  var n='';try{n=U?nombreCorto(PF&&PF.nom?{nombre:PF.nom}:U):(localStorage.getItem('tkabi-nube-nom')||'')}catch(e){}
   $('#ugr').textContent=n?'Hola, '+n:'Hola';
 }
 /* ---------- menú de la persona: apariencia y cerrar sesión ---------- */
 var ud=$('#udlg');
 function pintarTema(){var t=T.tema();[].forEach.call(ud.querySelectorAll('[data-t]'),function(b){b.classList.toggle('on',b.dataset.t===t)})}
 $('#ubtn').onclick=function(){
-  $('#unom').textContent=U?(U.nombre||nombreCorto(U)):'Su cuenta';$('#umail').textContent=U?U.email:'';pintarRol();pintarTema();pintarFx();if(!ud.open)ud.showModal();
+  $('#unom').textContent=U?((PF&&PF.nom)||U.nombre||nombreCorto(U)):'Su cuenta';$('#umail').textContent=U?U.email:'';pintarRol();pintarTema();pintarFx();if(!ud.open)ud.showModal();
 };
 $('#ucls').onclick=function(){ud.close()};
 function pintarRol(){
   var t=!U||PF===undefined?'':!PF?'':PF.rol==='admin'?'Administrador':PF.rol==='editor'?'Editor · hasta '+PF.max+' proyecto'+(PF.max===1?'':'s')+' en la nube':'Consulta · sin guardar en la nube';
-  $('#urol').textContent=t;$('#uadm').hidden=$('#umsg').hidden=!(U&&PF&&PF.rol==='admin');$('#usg').hidden=!U;
+  $('#urol').textContent=t;$('#uadm').hidden=$('#umsg').hidden=!(U&&PF&&PF.rol==='admin');$('#usg').hidden=$('#upf').hidden=!U;
   var r=!PF?'':PF.rol==='consulta'?'<p><b>Su cuenta es de consulta.</b> Puede usar todas las herramientas, ver mapas compartidos y guardar proyectos en este dispositivo. Guardar en la nube y compartir proyectos requiere la autorización del administrador: puede pedirla en «Sugerencias y soporte».</p>':PF.rol==='editor'?'<p><b>Su cuenta es de editor.</b> Puede tener hasta <b>'+PF.max+'</b> proyecto'+(PF.max===1?'':'s')+' en la nube y compartirlos con un código QR.</p>':'<p><b>Administrador.</b> Puede cambiar el rol y el límite de proyectos de cada cuenta y leer los mensajes recibidos.</p>';
   var inf=$('#uinfo');inf.innerHTML=r+'<p>☁ La nube guarda el mapa y todos los informes de cada proyecto, incluido el registro de víctimas (SCI-207), que son datos personales: cuide con quién comparte el proyecto. No sube las fotos ni las capas de referencia (se quedan en este dispositivo).</p>';
   $('#uinf').hidden=!U||!PF;if(!U||!PF)inf.hidden=true;
 }
 $('#uinf').onclick=function(){var h=$('#uinfo').hidden;$('#uinfo').hidden=!h;this.setAttribute('aria-expanded',h?'true':'false')};
+/* ---------- datos de la persona (nombre, ciudad, profesión, organización) ---------- */
+var pf=$('#pfdlg');
+function datosCompletos(p){return!!(p&&p.nom&&p.ciu&&p.pro&&p.org)}
+function abrirDatos(pedido){
+  ['nom','ciu','pro','org'].forEach(function(k){$('#pf'+k).value=(PF&&PF[k])||(k==='nom'&&U&&U.nombre)||''});
+  $('#pft').textContent=pedido?'Complete sus datos':'Sus datos';$('#pfno').textContent=pedido?'Ahora no':'Cerrar';
+  $('#pfmsg').textContent='';$('#pfmsg').className='';if(!pf.open)pf.showModal();
+}
+function pedirDatos(){
+  if(!U||!PF||PF.rol==='admin'||datosCompletos(PF)||pf.open||ld.open)return;
+  try{if(sessionStorage.getItem('tkabi-pf-ask')==='1')return;sessionStorage.setItem('tkabi-pf-ask','1')}catch(e){}
+  abrirDatos(true);
+}
+$('#upf').onclick=function(){ud.close();abrirDatos(false)};
+$('#pfno').onclick=function(){pf.close()};
+$('#pfok').onclick=function(){
+  var d=leer('pf'),m=$('#pfmsg');m.className='';
+  if(!d){m.textContent='Complete los cuatro datos.';return}
+  m.textContent='Guardando…';this.disabled=true;var b=this;
+  N.guardarDatos(d).then(function(p){b.disabled=false;PF=p||Object.assign({},PF,d);saludo();m.className='ok';m.textContent='Datos guardados.';setTimeout(function(){if(pf.open)pf.close()},700)}).catch(function(x){b.disabled=false;m.textContent=x.message});
+};
 /* ---------- buzón de sugerencias y soporte ---------- */
 var sg=$('#sgdlg');
 function sgHoy(){var n=N.enviadosHoy();$('#sghoy').textContent='Hoy: '+n+' de 3 enviados';$('#sgenv').disabled=n>=3}
@@ -709,18 +745,18 @@ $('#sgenv').onclick=function(){
   N.enviarMensaje($('#sgtipo').value,$('#sgtxt').value).then(function(){m.className='ok';m.textContent='Mensaje enviado. El administrador lo revisará.';$('#sgtxt').value='';$('#sgn').textContent='0';sgHoy()}).catch(function(x){m.className='';m.textContent=x.message;sgHoy()});
 };
 /* bandeja del administrador */
-var mg=$('#msgdlg'),MSG=[],TIPOS={permiso:'Permiso de editor',problema:'Problema',soporte:'Soporte',sugerencia:'Sugerencia',otro:'Otro'};
+var mg=$('#msgdlg'),MSG=[],AF={},TIPOS={permiso:'Permiso de editor',problema:'Problema',soporte:'Soporte',sugerencia:'Sugerencia',otro:'Otro'};
 function pintarMsg(){
   var nl=MSG.filter(function(x){return!x.leido}).length;
   $('#msgt').textContent=MSG.length?MSG.length+' mensaje'+(MSG.length===1?'':'s')+' ('+nl+' sin leer). Se muestran los 60 más recientes. Borre los que ya atendió para ahorrar espacio.':'No hay mensajes.';
   $('#msgl').innerHTML=MSG.map(function(x){
     var asunto=encodeURIComponent('Tkabi App · '+(TIPOS[x.tipo]||'Mensaje'));
-    return'<div class="pi'+(x.leido?'':' nl')+'" data-id="'+esc(x.id)+'" data-uid="'+esc(x.uid)+'"><div class="ph"><b>'+esc(x.email||'')+'</b><span class="tg">'+esc(TIPOS[x.tipo]||x.tipo)+'</span></div><div class="pm">'+esc(x.nom||'')+(x.t?' · '+fecha(x.t):'')+'</div><div class="tx">'+esc(x.txt)+'</div><div class="fr">'+(x.tipo==='permiso'?'<button type="button" data-a="ed">Hacer editor</button>':'')+(x.leido?'':'<button type="button" data-a="lei">Marcar leído</button>')+'<a class="bt" href="mailto:'+esc(x.email||'')+'?subject='+asunto+'">Responder</a><button type="button" class="dn" data-a="bor">Borrar</button></div></div>';
+    return'<div class="pi'+(x.leido?'':' nl')+'" data-id="'+esc(x.id)+'" data-uid="'+esc(x.uid)+'"><div class="ph"><b>'+esc(x.email||'')+'</b><span class="tg">'+esc(TIPOS[x.tipo]||x.tipo)+'</span></div><div class="pm">'+esc(x.nom||'')+(x.t?' · '+fecha(x.t):'')+'</div>'+afil(AF[x.uid]||{})+'<div class="tx">'+esc(x.txt)+'</div><div class="fr">'+(x.tipo==='permiso'?'<button type="button" data-a="ed">Hacer editor</button>':'')+(x.leido?'':'<button type="button" data-a="lei">Marcar leído</button>')+'<a class="bt" href="mailto:'+esc(x.email||'')+'?subject='+asunto+'">Responder</a><button type="button" class="dn" data-a="bor">Borrar</button></div></div>';
   }).join('');
 }
 $('#umsg').onclick=function(){
   ud.close();$('#msgt').textContent='Cargando mensajes…';$('#msgl').innerHTML='';$('#msgm').textContent='';if(!mg.open)mg.showModal();
-  N.mensajes().then(function(l){MSG=l;pintarMsg()}).catch(function(x){$('#msgt').textContent=x.message});
+  N.mensajes().then(function(l){MSG=l;pintarMsg();return N.usuarios().then(function(u){AF={};u.forEach(function(x){AF[x.uid]=x});pintarMsg()}).catch(function(){})}).catch(function(x){$('#msgt').textContent=x.message});
 };
 $('#msgx').onclick=function(){mg.close()};
 $('#msgl').onclick=function(e){
@@ -733,10 +769,11 @@ $('#msgl').onclick=function(e){
 };
 /* ---------- administración de usuarios (solo el administrador) ---------- */
 var ad=$('#admdlg'),USR=[];
+function afil(x){var l=[x.org,x.pro,x.ciu].filter(Boolean).map(esc);return l.length?'<div class="pf">'+l.join(' · ')+'</div>':'<div class="pf">Sin datos de perfil</div>'}
 function pintarUsr(){
-  var q=($('#adq').value||'').trim().toLowerCase(),l=USR.filter(function(x){return!q||((x.email||'')+' '+(x.nom||'')).toLowerCase().indexOf(q)>=0});
+  var q=($('#adq').value||'').trim().toLowerCase(),l=USR.filter(function(x){return!q||((x.email||'')+' '+(x.nom||'')+' '+(x.ciu||'')+' '+(x.pro||'')+' '+(x.org||'')).toLowerCase().indexOf(q)>=0});
   l.sort(function(a,b){return(a.rol===b.rol?0:a.rol==='editor'?-1:1)||(a.email||'').localeCompare(b.email||'')});
-  $('#adl').innerHTML=l.length?l.map(function(x){return'<div class="pi" data-uid="'+esc(x.uid)+'"><div class="ph"><b>'+esc(x.email||'(sin correo)')+'</b></div><div class="pm">'+esc(x.nom||'')+(x.t?' · registro '+fecha(x.t):'')+'</div><div class="pb"><select data-f="rol"><option value="consulta"'+(x.rol==='consulta'?' selected':'')+'>Consulta</option><option value="editor"'+(x.rol==='editor'?' selected':'')+'>Editor</option></select><label class="pm">Proyectos en la nube <input type="number" min="0" max="50" data-f="max" value="'+(x.max==null?3:x.max)+'"></label><button type="button" class="main" data-a="sv">Guardar</button></div></div>'}).join(''):'<p>No hay usuarios que coincidan.</p>';
+  $('#adl').innerHTML=l.length?l.map(function(x){return'<div class="pi" data-uid="'+esc(x.uid)+'"><div class="ph"><b>'+esc(x.email||'(sin correo)')+'</b></div><div class="pm">'+esc(x.nom||'')+(x.t?' · registro '+fecha(x.t):'')+'</div>'+afil(x)+'<div class="pb"><select data-f="rol"><option value="consulta"'+(x.rol==='consulta'?' selected':'')+'>Consulta</option><option value="editor"'+(x.rol==='editor'?' selected':'')+'>Editor</option></select><label class="pm">Proyectos en la nube <input type="number" min="0" max="50" data-f="max" value="'+(x.max==null?3:x.max)+'"></label><button type="button" class="main" data-a="sv">Guardar</button></div></div>'}).join(''):'<p>No hay usuarios que coincidan.</p>';
 }
 $('#uadm').onclick=function(){
   ud.close();$('#adm').textContent='Cargando usuarios…';$('#adm').className='';$('#adl').innerHTML='';$('#adq').value='';if(!ad.open)ad.showModal();
@@ -760,15 +797,20 @@ $('#uout').onclick=function(){
 /* ---------- ventana de ingreso ---------- */
 var ld=$('#ldlg'),MODO='in';
 function lmsg(t,bad){var m=$('#lmsg');m.textContent=t||'';m.className=bad===false?'ok':''}
-function modo(m){MODO=m;$('#ltab1').classList.toggle('on',m==='in');$('#ltab2').classList.toggle('on',m==='new');$('#lok').textContent=m==='in'?'Entrar':'Crear cuenta';$('#lol').hidden=m!=='in';$('#lpw').autocomplete=m==='in'?'current-password':'new-password';lmsg('')}
+function modo(m){MODO=m;$('#ltab1').classList.toggle('on',m==='in');$('#ltab2').classList.toggle('on',m==='new');$('#lok').textContent=m==='in'?'Entrar':'Crear cuenta';$('#lol').hidden=m!=='in';$('#lreg').hidden=m!=='new';$('#lpw').autocomplete=m==='in'?'current-password':'new-password';lmsg('')}
 function abrirLogin(){modo('in');lmsg('');if(!ld.open)ld.showModal();N.cargar().then(conectar).catch(function(x){lmsg(x.message)})}
 $('#ltab1').onclick=function(){modo('in')};$('#ltab2').onclick=function(){modo('new')};
 $('#lcl').onclick=function(){ld.close()};
 $('#lver').onclick=function(){var i=$('#lpw');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Ver':'Ocultar'};
+function leer(pre){var d={},ok=true;['nom','ciu','pro','org'].forEach(function(k){var v=($('#'+pre+k).value||'').replace(/\s+/g,' ').trim();d[k]=v;if(!v)ok=false});return ok?d:null}
 function ocupado(b,t){['#lok','#lgo','#lol'].forEach(function(q){$(q).disabled=b});if(t)lmsg(t,false)}
 $('#lok').onclick=function(){
   var em=$('#lem').value.trim(),pw=$('#lpw').value;
   if(!em||!pw){lmsg('Escriba su correo y su contraseña.');return}
+  if(MODO==='new'){
+    var d=leer('lr');if(!d){lmsg('Complete su nombre, ciudad, profesión y organización.');return}
+    N.datosRegistro(d);
+  }
   ocupado(true,MODO==='in'?'Entrando…':'Creando cuenta…');
   (MODO==='in'?N.entrar(em,pw):N.crearCuenta(em,pw)).then(function(){ocupado(false);lmsg('')}).catch(function(x){ocupado(false);lmsg(x.message)});
 };
@@ -784,7 +826,7 @@ function sesionGuardada(){try{return localStorage.getItem(FLAG)==='1'}catch(e){r
 function aSesion(u){
   if(u&&u.anonimo)u=null;
   U=u;PF=undefined;EST={};DIS=null;
-  if(u)N.perfil().then(function(p){if(U===u){PF=p;pintar()}});
+  if(u)N.perfil().then(function(p){if(U===u){PF=p;saludo();pintar();pedirDatos()}});
   try{if(u){localStorage.setItem(FLAG,'1');localStorage.setItem('tkabi-nube-nom',nombreCorto(u))}else{localStorage.removeItem(FLAG);localStorage.removeItem('tkabi-nube-nom')}}catch(e){}
   saludo();if(u&&ld.open){ld.close()}
   vista();pintar();if(u&&dlg.open)refrescar();

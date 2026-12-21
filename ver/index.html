@@ -960,14 +960,15 @@ function usuario(){return B()?B().usuario():null}
    Las reglas de Firestore son las que de verdad lo hacen cumplir; aquí solo se adelanta el aviso. */
 var ADMINES=['jeancarlobr95@gmail.com'];
 function esAdmin(u){return!!(u&&u.email&&ADMINES.indexOf(u.email.toLowerCase())>=0)}
-var PFC=null;
+var PFC=null,PEND=null;
 function miPerfil(f){
   var u=usuario();if(!u||u.anonimo)return Promise.resolve(null);
   if(!f&&PFC&&PFC.uid===u.uid&&Date.now()-PFC.t<600000)return Promise.resolve(PFC.p);
   var ck='tkabi-perfil:'+u.uid;
   return cargar().then(function(){return B().perfil(u.uid)}).then(function(p){
     if(p)return p;
-    return B().crearPerfil(u.uid,{email:u.email||'',nom:u.nombre||'',rol:'consulta',max:3,t:Date.now()}).then(function(){return{email:u.email||'',rol:'consulta',max:3}});
+    var nuevo=Object.assign({email:u.email||'',nom:u.nombre||'',rol:'consulta',max:3,t:Date.now()},PEND||{});PEND=null;
+    return B().crearPerfil(u.uid,nuevo).then(function(){return nuevo});
   }).then(function(p){p=Object.assign({},p);if(esAdmin(u)){p.rol='admin';p.max=99}try{localStorage.setItem(ck,JSON.stringify(p))}catch(e){}PFC={uid:u.uid,t:Date.now(),p:p};return p})
   .catch(function(){var c=null;try{c=JSON.parse(localStorage.getItem(ck)||'null')}catch(e){}return c||(esAdmin(u)?{rol:'admin',max:99}:null)});
 }
@@ -1100,6 +1101,12 @@ function visorLeer(pid,revConocida){
 var API={
   cargar:cargar,usuario:usuario,
   perfil:function(f){return miPerfil(f)},esAdmin:function(){return esAdmin(usuario())},
+  datosRegistro:function(d){PEND={nom:d.nom,ciu:d.ciu,pro:d.pro,org:d.org}},
+  guardarDatos:function(d){
+    var u=usuario();if(!u||u.anonimo)return Promise.reject(new Error('Inicie sesión primero.'));
+    d={nom:String(d.nom||'').slice(0,100),ciu:String(d.ciu||'').slice(0,80),pro:String(d.pro||'').slice(0,80),org:String(d.org||'').slice(0,100)};
+    return cargar().then(function(){return B().fijarUsuario(u.uid,d)}).then(function(){return miPerfil(true)}).catch(function(e){throw err(e)});
+  },
   enviarMensaje:enviarMensaje,enviadosHoy:enviadosHoy,
   mensajes:envolver(function(){return B().mensajes()}),leerMensaje:envolver(function(id){return B().leerMensaje(id)}),borrarMensaje:envolver(function(id){return B().borrarMensaje(id)}),
   usuarios:envolver(function(){return B().usuarios()}),
