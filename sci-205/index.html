@@ -394,7 +394,9 @@ const ICON={
 const icoH=(k,z)=>'<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[SY[k][4]]+'</svg>';
 const icoG=(k,x,y,z)=>'<g transform="translate('+(x-z/2)+' '+(y-z/2)+') scale('+(z/24)+')" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICON[SY[k][4]]+'</g>';
 const migrar=m=>{(m.marks||[]).forEach(k=>{if(k.k==='ARV')k.k='ACV'});return m};
-const MCAP={mapa:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'};
+const MCAP={mapa:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',topo:'https://tile.opentopomap.org/{z}/{x}/{y}.png'};
+const MORD=['mapa','sat','topo'],MNOM={mapa:'Vista de mapa',sat:'Vista satelital',topo:'Vista topográfica (curvas de nivel y relieve)'};
+const mkTopo=()=>L.tileLayer(MCAP.topo,{maxNativeZoom:17,maxZoom:19,attribution:'© OpenTopoMap (CC-BY-SA) · © OpenStreetMap'});
 /* grilla de 6 sectores (3 columnas x 2 filas). g={lat,lng,w,h,a}: centro, ancho y alto en metros, giro en grados.
    Numeración en lazo, como en el ejemplo del SCI-201: fila inferior 3-2-1 (de izquierda a derecha), fila superior 4-5-6. */
 const gridP=g=>{
@@ -785,7 +787,7 @@ const TKG=(()=>{
 /*FIN-SHARED*/
 
 /* ---------- descargar y compartir (WhatsApp, correo, otras apps) ---------- */
-const TKS=(()=>{
+const TKX=(()=>{
   const st='min-height:46px;border-radius:10px;border:2px solid var(--pri);font:700 15px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;';
   const html=(fmts,extra)=>'<h3>Descargar y compartir</h3>'+(extra||'')
     +'<select id="xf" aria-label="Formato del archivo" style="width:100%;min-height:44px;font:15px system-ui;border-radius:10px;padding:0 8px;margin-bottom:8px">'+fmts.map(f=>'<option value="'+f[0]+'">'+f[1]+'</option>').join('')+'</select>'
@@ -805,6 +807,11 @@ const TKS=(()=>{
         if(!ok)continue;
         try{await navigator.share({files:[f],title:tit,text:txt});return'compartido'}catch(e){if(e&&e.name==='AbortError')return'cancelado'}
       }
+    }
+    if(navigator.share&&navigator.canShare&&['kml','gpx','geojson'].includes(ext)){
+      try{const f=new File([blob],nom+'.txt',{type:'text/plain'});
+        if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:tit,text:txt+'\n\nEl archivo llega con ".txt" al final: quítelo para abrirlo en Google Earth, QGIS, etc.'});return'compartido-txt'}
+      }catch(e){if(e&&e.name==='AbortError')return'cancelado'}
     }
     bajar(blob,nom);
     const x=document.getElementById('xsf');

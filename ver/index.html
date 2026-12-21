@@ -902,7 +902,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 <div id="ftools" hidden>
 <button type="button" id="breg" aria-label="Regla: medir distancia" title="Regla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5 15.5 3 21 8.5 8.5 21z"/><path d="m7 12 2.5 2.5M10 9l2.5 2.5M13 6l2.5 2.5"/></svg></button>
 <button type="button" id="bv" aria-label="Ver todo el mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-<button type="button" id="bcap" aria-label="Cambiar entre mapa y satélite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
+<button type="button" id="bcap" aria-label="Cambiar tipo de mapa: mapa, satélite o topográfico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
 <button type="button" id="bca" aria-label="Abrir archivos KML, KMZ o GeoPDF" title="Abrir archivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v5M9.5 12.5h5"/></svg></button>
 </div>
 </div>
@@ -1169,7 +1169,9 @@ const ICON={
 const icoH=(k,z)=>'<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[SY[k][4]]+'</svg>';
 const icoG=(k,x,y,z)=>'<g transform="translate('+(x-z/2)+' '+(y-z/2)+') scale('+(z/24)+')" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICON[SY[k][4]]+'</g>';
 const migrar=m=>{(m.marks||[]).forEach(k=>{if(k.k==='ARV')k.k='ACV'});return m};
-const MCAP={mapa:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'};
+const MCAP={mapa:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',topo:'https://tile.opentopomap.org/{z}/{x}/{y}.png'};
+const MORD=['mapa','sat','topo'],MNOM={mapa:'Vista de mapa',sat:'Vista satelital',topo:'Vista topográfica (curvas de nivel y relieve)'};
+const mkTopo=()=>L.tileLayer(MCAP.topo,{maxNativeZoom:17,maxZoom:19,attribution:'© OpenTopoMap (CC-BY-SA) · © OpenStreetMap'});
 /* grilla de 6 sectores (3 columnas x 2 filas). g={lat,lng,w,h,a}: centro, ancho y alto en metros, giro en grados.
    Numeración en lazo, como en el ejemplo del SCI-201: fila inferior 3-2-1 (de izquierda a derecha), fila superior 4-5-6. */
 const gridP=g=>{
@@ -1581,6 +1583,11 @@ const TKX=(()=>{
         try{await navigator.share({files:[f],title:tit,text:txt});return'compartido'}catch(e){if(e&&e.name==='AbortError')return'cancelado'}
       }
     }
+    if(navigator.share&&navigator.canShare&&['kml','gpx','geojson'].includes(ext)){
+      try{const f=new File([blob],nom+'.txt',{type:'text/plain'});
+        if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:tit,text:txt+'\n\nEl archivo llega con ".txt" al final: quítelo para abrirlo en Google Earth, QGIS, etc.'});return'compartido-txt'}
+      }catch(e){if(e&&e.name==='AbortError')return'cancelado'}
+    }
     bajar(blob,nom);
     const x=document.getElementById('xsf');
     if(x){
@@ -1601,7 +1608,7 @@ const jl=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return 
 const js=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const p2=n=>String(n).padStart(2,'0'),hora=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const map=L.map('map').setView([9.7489,-83.7534],8);
-const base={mapa:L.tileLayer(MCAP.mapa,{maxZoom:19,attribution:'© OpenStreetMap'}),sat:L.tileLayer(MCAP.sat,{maxZoom:19,attribution:'Imágenes © Esri'})};
+const base={mapa:L.tileLayer(MCAP.mapa,{maxZoom:19,attribution:'© OpenStreetMap'}),sat:L.tileLayer(MCAP.sat,{maxZoom:19,attribution:'Imágenes © Esri'}),topo:mkTopo()};
 let capa='mapa';base.mapa.addTo(map);
 const G=L.layerGroup().addTo(map),GN=L.layerGroup().addTo(map),YO=L.layerGroup().addTo(map);
 let hintT;const toast=(t,ms)=>{const h=$('#hint');h.textContent=t;h.hidden=false;clearTimeout(hintT);if(ms)hintT=setTimeout(()=>{h.hidden=true},ms)};
@@ -1787,7 +1794,7 @@ $('#bpt').onclick=()=>{
   },()=>{$('#bpt').classList.remove('busy');toast('No se pudo obtener su ubicación. Active el GPS y permita el acceso.',4000)},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 };
 /* ---------- botones ---------- */
-$('#bcap').onclick=()=>{map.removeLayer(base[capa]);capa=capa==='mapa'?'sat':'mapa';base[capa].addTo(map);};
+$('#bcap').onclick=()=>{map.removeLayer(base[capa]);capa=MORD[(MORD.indexOf(capa)+1)%MORD.length];base[capa].addTo(map);toast(MNOM[capa],2000)};
 let yoC=null;
 $('#bloc').onclick=()=>{
   if(!navigator.geolocation){toast('Este navegador no tiene GPS',3000);return}
@@ -1826,7 +1833,7 @@ $('#sheet').onclick=async e=>{
   let a;try{a=await armar($('#xf').value,$('#xq').value)}catch(er){alert(er.message);return}
   if(a.vacio){alert(a.vacio);return}
   const r=await TKX.entregar(a.blob,a.nom,b.dataset.xa,$('#tn').textContent||'Incendio');
-  if(r==='bajado')toast('Descargado: '+a.nom,3500);else if(r==='compartido')toast('Archivo compartido',2500);
+  if(r==='bajado')toast('Descargado: '+a.nom,3500);else if(r==='compartido')toast('Archivo compartido',2500);else if(r==='compartido-txt')toast('Compartido como .txt: al recibirlo quite el ".txt" del nombre',5000);
 };
 /* ---------- descargar y compartir ---------- */
 AT.obs=['Área observada (mía)','#7048e8',null,.2,'OBSERVADA'];
@@ -2388,7 +2395,7 @@ $('#sheet').addEventListener('change',e=>{
   if(t.dataset.cv){const c=CAPAS.find(x=>x.id===t.dataset.cv),y=c&&CLY[c.id];if(!c||!y)return;c.vis=t.checked;if(t.checked){y.lg.addTo(map);refrescarCapa(c)}else map.removeLayer(y.lg)}
 });
 $('#sheet').addEventListener('input',e=>{const t=e.target;if(!t.dataset.co)return;const c=CAPAS.find(x=>x.id===t.dataset.co),y=c&&CLY[c.id];if(!c||!y)return;c.op=t.value/100;y.ov.forEach(o=>o.setOpacity(c.op))});
-{const ft=$('#ftools'),T={breg:'Regla',bcoord:'Buscar coordenadas',bv:'Ver todo',bcap:'Satélite / mapa',bca:'Abrir archivo'};
+{const ft=$('#ftools'),T={breg:'Regla',bcoord:'Buscar coordenadas',bv:'Ver todo',bcap:'Tipo de mapa',bca:'Abrir archivo'};
  ['breg','bcoord','bv','bcap','bca'].forEach(id=>{const b=$('#'+id);if(b){b.dataset.t=T[id];ft.appendChild(b)}});
  const cerrar=()=>{ft.hidden=true;$('#bher').setAttribute('aria-expanded','false')};
  $('#bher').onclick=()=>{ft.hidden=!ft.hidden;$('#bher').setAttribute('aria-expanded',String(!ft.hidden))};
