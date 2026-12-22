@@ -933,7 +933,9 @@ var API={
   /* estado de un proyecto frente a la nube: {estado, rol} */
   estado:envolver(function(id){
     var u=pedir(),n=TKP.nube(id);if(!n)return{estado:'local'};
-    return B().leer(n.id).then(function(c){
+    /* si la copia pertenece a otra cuenta (o ya no existe) la nube responde «sin permiso»: se trata como «sin acceso» */
+    return B().leer(n.id).catch(function(e){if(e&&e.code==='permission-denied')return'sin';throw e}).then(function(c){
+      if(c==='sin')return{estado:'sinacceso'};
       if(!c)return{estado:'perdido'};
       var rol=rolDe(c,u);if(!rol)return{estado:'sinacceso'};
       var l=TKP.info(id).mod>n.lm,r=(c.rev||0)>n.rev;
@@ -1014,7 +1016,7 @@ function nubeTxt(p){
   var n=T.nube(p.id);if(!n)return'';
   if(!U)return'<div class="nb">☁ En la nube · inicie sesión para sincronizar</div>';
   var e=EST[p.id];if(!e)return'<div class="nb">☁ En la nube · comprobando…</div>';
-  var m={aldia:'☁ En la nube · al día',local:'☁ En la nube · hay cambios sin subir',nube:'☁ En la nube · hay cambios nuevos en la nube',conflicto:'☁ Cambios en este dispositivo y en la nube a la vez',perdido:'☁ La copia en la nube ya no existe',sinacceso:'☁ Ya no tiene acceso a la copia en la nube',error:'☁ No se pudo comprobar la nube'};
+  var m={aldia:'☁ En la nube · al día',local:'☁ En la nube · hay cambios sin subir',nube:'☁ En la nube · hay cambios nuevos en la nube',conflicto:'☁ Cambios en este dispositivo y en la nube a la vez',perdido:'☁ La copia en la nube ya no existe',sinacceso:'☁ La copia en la nube es de otra cuenta o ya no existe: pulse Sincronizar',error:'☁ No se pudo comprobar la nube'};
   var rol=e.rol==='viewer'?' (solo lectura)':e.rol==='editor'?' (editor)':'';
   return'<div class="nb'+(/aldia/.test(e.estado)?'':' w')+'">'+(m[e.estado]||'')+rol+'</div>';
 }
@@ -1458,7 +1460,11 @@ function sincronizar(id,b){
       if(confirm('La copia en la nube ya no existe. ¿Subir este proyecto de nuevo como proyecto nuevo en la nube?')){N.desvincular(id);return N.subir(id).then(function(){fin('Proyecto subido a la nube.')})}
       return fin('No se cambió nada.');
     }
-    if(s==='sinacceso'){N.desvincular(id);return fin('Ya no tiene acceso a esa copia; el proyecto quedó solo en este dispositivo.')}
+    if(s==='sinacceso'){
+      N.desvincular(id);
+      if(confirm('Este proyecto estaba ligado a una copia en la nube que es de otra cuenta (por ejemplo, se creó con otro usuario en este mismo dispositivo) o que ya no existe.\n\n¿Subirlo ahora como proyecto nuevo a la nube de esta cuenta?'))return N.subir(id).then(function(){fin('Proyecto subido a la nube.')});
+      return fin('El proyecto quedó solo en este dispositivo.');
+    }
     fin('');
   }).catch(falla);
 }

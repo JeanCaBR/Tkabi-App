@@ -1424,7 +1424,9 @@ var API={
   /* estado de un proyecto frente a la nube: {estado, rol} */
   estado:envolver(function(id){
     var u=pedir(),n=TKP.nube(id);if(!n)return{estado:'local'};
-    return B().leer(n.id).then(function(c){
+    /* si la copia pertenece a otra cuenta (o ya no existe) la nube responde «sin permiso»: se trata como «sin acceso» */
+    return B().leer(n.id).catch(function(e){if(e&&e.code==='permission-denied')return'sin';throw e}).then(function(c){
+      if(c==='sin')return{estado:'sinacceso'};
       if(!c)return{estado:'perdido'};
       var rol=rolDe(c,u);if(!rol)return{estado:'sinacceso'};
       var l=TKP.info(id).mod>n.lm,r=(c.rev||0)>n.rev;
