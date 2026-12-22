@@ -1203,7 +1203,7 @@ function visorLeer(pid,revConocida){
     return Promise.all(Array.apply(null,Array(n)).map(function(_,i){return B().leerDato(pid,i?'mapa-incendio~'+i:'mapa-incendio')})).then(function(ps){
       if(ps.some(function(x){return!x}))throw new Error('El mapa aún se está subiendo. Intente de nuevo en un momento.');
       var M=null;try{M=JSON.parse(ps.map(function(x){return x.v}).join(''))}catch(e){}
-      return{rev:rev,nom:c.nom,mod:c.mod,M:M};
+      return{rev:rev,nom:c.nom,mod:c.mod,M:M,raw:ps.map(function(x){return x.v}).join('')};
     });
   });
 }
@@ -1247,6 +1247,10 @@ function asignar(id,form,o){
   }).then(function(dest){
     var datos=TKP.leerDatos(id),ctx={};
     (CTXF[form]||[]).forEach(function(k){if(datos[k]!=null)ctx[k]=datos[k]});
+    /* si el formulario lee el mapa, también lleva el enlace del mapa compartido del proyecto para poder actualizarlo después */
+    var pm=(CTXF[form]||[]).indexOf('mapa-incendio')>=0?compartir(id).then(function(r){var q=new URL(r.url).searchParams;return{p:q.get('p'),k:q.get('k')}}).catch(function(){return null}):Promise.resolve(null);
+    return pm.then(function(ref){
+    if(ref)ctx.__mapa=JSON.stringify(ref);
     var pay=chunksDe('p',datos[form]||''),cx=chunksDe('x',JSON.stringify(ctx)),t=Date.now();
     var tok=o.enlace?idNuevo()+idNuevo().slice(0,6):null,exp=o.enlace?t+7*86400000:0;
     var cab={pid:n.id,form:form,nomP:String(inf.nom).slice(0,80),owner:u.uid,ownerEmail:u.email||'',to:dest.to,toEmail:dest.toEmail,modo:o.enlace?'enlace':'correo',estado:'pendiente',rev:0,n:pay.n,nx:cx.n,t:t,mod:t};
@@ -1254,6 +1258,7 @@ function asignar(id,form,o){
       var lk=TKP.lk(id);lk[form]={e:'pendiente',a:dest.toEmail,m:cab.modo,r:-1};if(tok){lk[form].tok=tok;lk[form].exp=exp}
       TKP.lkFijar(id,lk);
       return{aid:aid,url:tok?urlAsig(aid,tok):'',exp:exp};
+    });
     });
   });
 }
@@ -1298,13 +1303,23 @@ function descargarAsig(aid){
     if(!a||a.to!==u.uid)throw new Error('Esta asignación ya no existe o no es suya.');
     return Promise.all([leerChunks(aid,'p',a.n),leerChunks(aid,'x',a.nx)]).then(function(r){
       var ctx={};try{ctx=JSON.parse(r[1])||{}}catch(e){}
-      var datos={};Object.keys(ctx).forEach(function(k){if(typeof ctx[k]==='string')datos[k]=ctx[k]});
+      var datos={},ref=null;Object.keys(ctx).forEach(function(k){if(typeof ctx[k]==='string'&&k!=='__mapa')datos[k]=ctx[k]});
+      try{ref=ctx.__mapa?JSON.parse(ctx.__mapa):null}catch(e){}
       if(r[0]!=='')datos[a.form]=r[0];
       var ws=TKP.wsDe(aid);
       if(ws){TKP.wsAplicar(ws,datos,a.rev||0)}
       else ws=TKP.wsCrear({aid:aid,key:a.form,pid:a.pid,nomP:a.nomP,por:a.ownerEmail,rev:a.rev||0},etiquetaWS(a),datos);
+      if(ref&&ref.p&&ref.k)TKP.wsFijar(ws,{mapa:ref});
       return{ws:ws,a:a};
     });
+  });
+}
+/* trae el mapa más reciente del proyecto del dueño (mismo mecanismo del visor por QR) y lo deja en el formulario recibido */
+function actualizarMapaAsig(aid){
+  var ws=TKP.wsDe(aid),i=ws&&TKP.wsInfo(ws);
+  if(!i||!i.mapa)return Promise.resolve(false);
+  return visorEntrar(i.mapa.p,i.mapa.k).then(function(){return visorLeer(i.mapa.p,null)}).then(function(r){
+    if(!r.raw)return false;TKP.escribirForm(ws,'mapa-incendio',r.raw);return true;
   });
 }
 function normAsig(a){return{id:a.id,pid:a.pid,form:a.form,nomP:a.nomP,por:a.ownerEmail,estado:a.estado,rev:a.rev||0,mod:a.mod||a.t||0,modo:a.modo}}
@@ -1375,7 +1390,7 @@ var API={
     return cargar().then(function(){return B().fijarUsuario(u.uid,o)}).then(function(){return miPerfil(true)}).catch(function(e){throw err(e)});
   },
   asignar:envolver(asignar),asignadasDe:envolver(asignadasDe),revocarAsig:envolver(revocarAsig),nuevoEnlace:envolver(nuevoEnlace),
-  misAsig:envolver(misAsig),aceptarAsig:envolver(aceptarAsig),sincAsig:envolver(sincAsig),terminarAsig:envolver(terminarAsig),rechazarAsig:envolver(rechazarAsig),reclamarAsig:envolver(reclamarAsig),descargarAsig:envolver(descargarAsig),
+  actualizarMapaAsig:envolver(actualizarMapaAsig),misAsig:envolver(misAsig),aceptarAsig:envolver(aceptarAsig),sincAsig:envolver(sincAsig),terminarAsig:envolver(terminarAsig),rechazarAsig:envolver(rechazarAsig),reclamarAsig:envolver(reclamarAsig),descargarAsig:envolver(descargarAsig),
   infoAsig:envolver(function(aid){return B().asigLeer(aid).then(function(a){return a?normAsig(a):null})}),
   formularios:FORMS,rutas:RUTAF,
   urlEnlace:function(id,form){var n=TKP.nube(id),l=TKP.lk(id)[form];return n&&l&&l.tok&&l.exp>Date.now()?urlAsig(n.id+'__'+form,l.tok):''},

@@ -139,7 +139,7 @@ service cloud.firestore {
         || (a == 'terminada' && b == 'aceptada');
     }
     match /asignaciones/{aid} {
-      allow get: if login() && (resource.data.owner == request.auth.uid || resource.data.to == request.auth.uid || resource.data.to == '');
+      allow get: if login() && (resource == null || resource.data.owner == request.auth.uid || resource.data.to == request.auth.uid || resource.data.to == '');
       allow list: if login() && (resource.data.owner == request.auth.uid || resource.data.to == request.auth.uid);
 
       allow create: if login() && editor()
