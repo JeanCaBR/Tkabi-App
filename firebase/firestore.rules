@@ -114,6 +114,110 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // ---- Formularios asignados ----
+    // Directorio de editores: lo mantiene el administrador (un documento por correo, en minúsculas) para que quien asigna
+    // pueda comprobar que la otra cuenta es de editor sin leer perfiles ajenos. Solo se puede consultar un correo concreto.
+    match /editores/{em} {
+      allow get: if login() && request.auth.token.get('email', '') != '';
+      allow list: if admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['uid', 't'])
+        && request.resource.data.uid is string && request.resource.data.t is number;
+      allow delete: if admin();
+    }
+
+    // Una asignación por formulario y proyecto: «{proyecto}__{formulario}». La crea el dueño del proyecto (con su contenido
+    // actual) y desde ese momento solo la persona asignada puede escribir el formulario; el dueño solo lo lee, y puede revocarla.
+    function formOk(f) {
+      return f in ['primer-reporte', 'segundo-reporte', 'sci201', 'sci202', 'sci205', 'sci206', 'sci207', 'sci211', 'informe'];
+    }
+    function asigDoc(aid) { return /databases/$(database)/documents/asignaciones/$(aid); }
+    function estadoOk(a, b) {
+      return a == b
+        || (a == 'pendiente' && b in ['aceptada', 'rechazada'])
+        || (a == 'aceptada' && b in ['terminada', 'rechazada'])
+        || (a == 'terminada' && b == 'aceptada');
+    }
+    match /asignaciones/{aid} {
+      allow get: if login() && (resource.data.owner == request.auth.uid || resource.data.to == request.auth.uid || resource.data.to == '');
+      allow list: if login() && (resource.data.owner == request.auth.uid || resource.data.to == request.auth.uid);
+
+      allow create: if login() && editor()
+        && request.resource.data.keys().hasOnly(['pid', 'form', 'nomP', 'owner', 'ownerEmail', 'to', 'toEmail', 'modo', 'estado', 'rev', 'n', 'nx', 't', 'mod'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.ownerEmail == request.auth.token.get('email', '')
+        && request.resource.data.pid is string && request.resource.data.form is string
+        && aid == request.resource.data.pid + '__' + request.resource.data.form
+        && formOk(request.resource.data.form)
+        && esDueno(request.resource.data.pid)
+        && request.resource.data.nomP is string && request.resource.data.nomP.size() <= 80
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.rev == 0
+        && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 12
+        && request.resource.data.nx is int && request.resource.data.nx >= 0 && request.resource.data.nx <= 12
+        && request.resource.data.t is number && request.resource.data.mod is number
+        && ((request.resource.data.modo == 'correo'
+              && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+              && request.resource.data.toEmail is string && request.resource.data.toEmail.size() <= 120
+              && exists(/databases/$(database)/documents/editores/$(request.resource.data.toEmail))
+              && get(/databases/$(database)/documents/editores/$(request.resource.data.toEmail)).data.uid == request.resource.data.to)
+            || (request.resource.data.modo == 'enlace'
+              && request.resource.data.to == '' && request.resource.data.toEmail == ''));
+
+      // La persona asignada acepta, rechaza, marca como terminado o sube una nueva revisión de su trabajo.
+      allow update: if login() && editor() && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'rev', 'mod', 'n'])
+        && estadoOk(resource.data.estado, request.resource.data.estado)
+        && (request.resource.data.rev == resource.data.rev
+            || (resource.data.estado == 'aceptada' && request.resource.data.estado == 'aceptada'
+                && request.resource.data.rev == resource.data.rev + 1))
+        && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 12;
+
+      // Quien abre el enlace de una asignación abierta (y es editor) se queda con ella.
+      allow update: if login() && editor() && resource.data.to == ''
+        && request.auth.uid != resource.data.owner
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['to', 'toEmail', 'estado'])
+        && request.resource.data.to == request.auth.uid
+        && request.resource.data.toEmail == request.auth.token.get('email', '')
+        && request.resource.data.estado == 'aceptada'
+        && exists(/databases/$(database)/documents/asignaciones/$(aid)/reclamos/$(request.auth.uid));
+
+      allow delete: if login() && resource.data.owner == request.auth.uid;
+
+      // Contenido: «p», «p~1»… es el formulario (lo escribe la persona asignada); «x», «x~1»… es el contexto de solo lectura
+      // (cabecera, mapa…) que el dueño deja al crear la asignación.
+      match /datos/{docId} {
+        allow read: if login() && (get(asigDoc(aid)).data.owner == request.auth.uid || get(asigDoc(aid)).data.to == request.auth.uid);
+        allow create, update: if login() && editor() && !exists(asigDoc(aid))
+          && getAfter(asigDoc(aid)).data.owner == request.auth.uid
+          && docId.matches('[px](~[0-9]+)?')
+          && request.resource.data.keys().hasOnly(['k', 'n', 'c', 'v']) && request.resource.data.v is string;
+        allow create, update: if login() && editor() && docId.matches('p(~[0-9]+)?')
+          && get(asigDoc(aid)).data.to == request.auth.uid && get(asigDoc(aid)).data.estado == 'aceptada'
+          && request.resource.data.keys().hasOnly(['k', 'n', 'c', 'v']) && request.resource.data.v is string;
+        allow delete: if login() && (get(asigDoc(aid)).data.owner == request.auth.uid
+          || (docId.matches('p(~[0-9]+)?') && get(asigDoc(aid)).data.to == request.auth.uid && get(asigDoc(aid)).data.estado == 'aceptada'));
+      }
+
+      // Enlaces de asignación: los crea el dueño (junto con la asignación o después); duran 7 días.
+      match /claves/{tok} {
+        allow read, delete: if login() && get(asigDoc(aid)).data.owner == request.auth.uid;
+        allow create, update: if login() && getAfter(asigDoc(aid)).data.owner == request.auth.uid
+          && request.resource.data.keys().hasOnly(['exp']) && request.resource.data.exp is number;
+      }
+      // Quien abre el enlace deja aquí su reclamo (solo si el enlace existe, no venció y la asignación sigue abierta).
+      match /reclamos/{uid} {
+        allow read: if login() && (request.auth.uid == uid || get(asigDoc(aid)).data.owner == request.auth.uid);
+        allow delete: if login() && (request.auth.uid == uid || get(asigDoc(aid)).data.owner == request.auth.uid);
+        allow create: if login() && request.auth.uid == uid && editor()
+          && request.resource.data.keys().hasOnly(['token', 't'])
+          && request.resource.data.token is string
+          && get(asigDoc(aid)).data.to == ''
+          && exists(/databases/$(database)/documents/asignaciones/$(aid)/claves/$(request.resource.data.token))
+          && request.time.toMillis() < get(/databases/$(database)/documents/asignaciones/$(aid)/claves/$(request.resource.data.token)).data.exp;
+      }
+    }
+
     match /proyectos/{pid} {
 
       // Ven el proyecto sus miembros y quienes entraron con el QR (visores).

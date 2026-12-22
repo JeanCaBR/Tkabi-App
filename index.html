@@ -17,9 +17,12 @@ var act=get(R.act)||R.list[0];if(R.act!==act.id){R.act=act.id;guardarReg()}
 function pk(p,k){return p.legacy?k:'p:'+p.id+':'+k}
 var tm=null;function tocar(){act.mod=Date.now();clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
 addEventListener('pagehide',function(){if(tm){clearTimeout(tm);guardarReg()}});
+/* Claves que no se pueden escribir en el proyecto abierto: un formulario asignado a otra persona (en el proyecto del dueño)
+   o todo lo que no sea el formulario asignado y la cabecera (en el espacio de trabajo de quien lo recibió). */
+function veda(k){if(act.ws)return k!==act.ws.key&&k!=='sci-cab';return!!(act.lk&&act.lk[k])}
 P.getItem=function(k){return gi.call(this,this===LS&&SC.test(k)?pk(act,k):k)};
-P.setItem=function(k,v){if(this===LS&&SC.test(k)){tocar();return si.call(this,pk(act,k),v)}return si.call(this,k,v)};
-P.removeItem=function(k){if(this===LS&&SC.test(k)){tocar();return ri.call(this,pk(act,k))}return ri.call(this,k)};
+P.setItem=function(k,v){if(this===LS&&SC.test(k)){if(veda(k))return;tocar();return si.call(this,pk(act,k),v)}return si.call(this,k,v)};
+P.removeItem=function(k){if(this===LS&&SC.test(k)){if(veda(k))return;tocar();return ri.call(this,pk(act,k))}return ri.call(this,k)};
 function dbOf(p){return p.legacy?'tkabi-mapa':'tkabi-mapa-'+p.id}
 function abrirDB(n){return new Promise(function(ok,no){var r=indexedDB.open(n,2);r.onupgradeneeded=function(){var d=r.result;['fotos','capas'].forEach(function(s){if(!d.objectStoreNames.contains(s))d.createObjectStore(s)})};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}
 function todo(d,s){return new Promise(function(ok,no){var t=d.transaction(s),st=t.objectStore(s),K=st.getAllKeys(),V=st.getAll();t.oncomplete=function(){ok(K.result.map(function(k,i){return[k,V.result[i]]}))};t.onerror=function(){no(t.error)}})}
@@ -49,8 +52,8 @@ function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return p.nom==
 function crear(nom,extra){var t=Date.now(),p={id:nuevoId(),nom:nom,t:t,mod:t};R.list.push(p);guardarReg();return p}
 function bytesB64(b){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(f.result)};f.onerror=function(){no(f.error)};f.readAsDataURL(b)})}
 window.TKP={
-  act:function(){return{id:act.id,nom:act.nom}},
-  lista:function(){return R.list.map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
+  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws}},
+  lista:function(){return R.list.filter(function(p){return!p.ws}).map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
   db:function(){return dbOf(act)},
   etiquetas:LAB,
   resumen:function(id){
@@ -62,6 +65,44 @@ window.TKP={
   },
   abrir:function(id){var p=get(id);if(p){R.act=id;act=p;guardarReg()}},
   renombrar:function(id,nom){var p=get(id);nom=(nom||'').trim();if(p&&nom){p.nom=nom;p.mod=Date.now();guardarReg()}},
+  /* ---- formularios asignados ---- */
+  /* en el proyecto del dueño: formulario -> {e:estado, a:correo, m:modo, r:revisión traída, tok, exp} */
+  lk:function(id){var p=get(id);return p&&p.lk?JSON.parse(JSON.stringify(p.lk)):{}},
+  lkFijar:function(id,m){var p=get(id);if(!p)return;if(m&&Object.keys(m).length)p.lk=m;else delete p.lk;guardarReg()},
+  bloqueo:function(key){return act.lk&&act.lk[key]?JSON.parse(JSON.stringify(act.lk[key])):null},
+  leerForm:function(id,key){var p=get(id);return p?raw(pk(p,key)):null},
+  escribirForm:function(id,key,v){var p=get(id);if(!p||!SC.test(key))return;if(v==null||v==='')rawDel(pk(p,key));else rawSet(pk(p,key),v);p.mod=Date.now();guardarReg()},
+  /* espacio de trabajo de quien recibe un formulario: un proyecto oculto con solo ese formulario y su contexto de lectura */
+  wsDe:function(aid){for(var i=0;i<R.list.length;i++)if(R.list[i].ws&&R.list[i].ws.aid===aid)return R.list[i].id;return null},
+  wsLista:function(){return R.list.filter(function(p){return p.ws}).map(function(p){return{id:p.id,aid:p.ws.aid}})},
+  wsInfo:function(id){var p=get(id);return p&&p.ws?Object.assign({id:p.id,mod:p.mod},p.ws):null},
+  wsCrear:function(info,nom,datos){
+    var p=crear(String(nom).slice(0,90));p.ws={aid:info.aid,key:info.key,pid:info.pid,nomP:info.nomP,por:info.por,rev:info.rev||0,lm:0};
+    Object.keys(datos).forEach(function(k){if(SC.test(k)&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
+    p.ws.lm=p.mod;guardarReg();return p.id;
+  },
+  wsAplicar:function(id,datos,rev){
+    var p=get(id);if(!p||!p.ws)return;
+    claves(p).forEach(function(c){rawDel(c[1])});
+    Object.keys(datos).forEach(function(k){if(SC.test(k)&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
+    p.ws.rev=rev||0;p.mod=Date.now();p.ws.lm=p.mod;guardarReg();
+  },
+  wsFijar:function(id,o){var p=get(id);if(p&&p.ws){Object.assign(p.ws,o);guardarReg()}},
+  wsQuitar:function(id){
+    var p=get(id);if(!p||!p.ws)return;
+    claves(p).forEach(function(c){rawDel(c[1])});
+    R.list.splice(R.list.indexOf(p),1);
+    if(R.act===id){var v=R.list.filter(function(x){return!x.ws}),q=get(R.prev);if(!q||q.ws)q=v[0]||crear('Proyecto 1');R.act=q.id;act=q}
+    guardarReg();
+  },
+  entrarWS:function(id){var p=get(id);if(!p||!p.ws)return;if(!act.ws)R.prev=act.id;R.act=id;act=p;guardarReg()},
+  /* al volver al inicio se deja el espacio de trabajo y se retoma el proyecto que estaba abierto */
+  salirWS:function(){
+    if(!act.ws)return false;
+    var q=get(R.prev);if(!q||q.ws)q=R.list.filter(function(x){return!x.ws})[0];
+    if(!q){q=crear('Proyecto 1')}
+    R.act=q.id;act=q;guardarReg();return true;
+  },
   /* ---- enlace con la nube ---- */
   nube:function(id){var p=get(id);return p&&p.nube?{id:p.nube.id,rev:p.nube.rev,lm:p.nube.lm}:null},
   nubeFijar:function(id,info){var p=get(id);if(p){if(info)p.nube=info;else delete p.nube;guardarReg()}},
@@ -73,6 +114,7 @@ window.TKP={
     var p=get(id);if(!p)return;
     claves(p).forEach(function(c){if(!(c[0] in datos))rawDel(c[1])});
     Object.keys(datos).forEach(function(k){if(SC.test(k)&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
+    if(p.lk)Object.keys(p.lk).forEach(function(k){p.lk[k].r=-1});
     if(nom)p.nom=nom;p.mod=Date.now();guardarReg();return p.mod;
   },
   crearDesdeNube:function(nom,datos,nube){
@@ -90,8 +132,9 @@ window.TKP={
     var p=get(id);if(!p)return Promise.resolve();
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
-    if(!R.list.length){var q=crear('Proyecto 1');R.act=q.id}
-    else if(R.act===id)R.act=R.list[0].id;act=get(R.act);
+    var vis=R.list.filter(function(x){return!x.ws});
+    if(!vis.length){var q=crear('Proyecto 1');R.act=q.id}
+    else if(R.act===id)R.act=vis[0].id;act=get(R.act);
     guardarReg();
     return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(dbOf(p));r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}});
   },
@@ -149,6 +192,28 @@ function pastilla(){
   if(tt&&!document.getElementById('tn')&&!tt.dataset.tkp){tt.dataset.tkp=1;var tb=tt.querySelector('b'),sp=tt.querySelector('span');if(tb)tb.textContent=nom;if(sp)sp.remove();tt.style.cursor='pointer';tt.title='Proyecto abierto: '+nom+' (toque para cambiar)';tt.onclick=function(){location.href='../?proyectos'}}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pastilla);else pastilla();
+/* formularios asignados: aviso en la página y modo solo lectura */
+var RUTAS={'primer-reporte':'primer-reporte','segundo-reporte':'segundo-reporte','sci-201':'sci201','sci-202':'sci202','sci-205':'sci205','sci-206':'sci206','sci-207':'sci207','sci-211':'sci211','informe-situacion':'informe'};
+function asigPagina(){
+  var seg=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'').split('/').pop(),key=RUTAS[seg];if(!key)return;
+  var ro=false,txt='',enl='../',lab='Inicio';
+  if(act.ws){
+    if(act.ws.key===key){txt='Formulario asignado por '+act.ws.por+' · proyecto «'+act.ws.nomP+'». Se guarda en este dispositivo; para subirlo a la nube use «Sincronizar» en Formularios asignados.';enl='../?asignados';lab='Formularios asignados'}
+    else{ro=true;txt='Solo lectura: este no es el formulario que le asignaron.';enl='../?asignados';lab='Formularios asignados'}
+  }else if(act.lk&&act.lk[key]){
+    var l=act.lk[key];ro=true;txt='🔒 Asignado a '+(l.a||'otra persona')+' ('+({pendiente:'pendiente de aceptar',aceptada:'lo está llenando',terminada:'terminado'}[l.e]||l.e)+'). Solo lectura: usted lo puede ver pero no editar. Para llenarlo usted, revoque la asignación en Inicio.';lab='Inicio';
+  }
+  if(!txt)return;
+  var st=document.createElement('style');st.textContent='#tk-asg{position:sticky;top:0;z-index:2147483000;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#92400e;color:#fff;padding:8px 12px;font:600 14px/1.3 system-ui,sans-serif}#tk-asg a{color:#fff;background:#0004;border-radius:8px;padding:6px 10px;text-decoration:none;white-space:nowrap}@media print{#tk-asg{display:none!important}}';
+  document.head.appendChild(st);
+  var b=document.createElement('div');b.id='tk-asg';var sp=document.createElement('span');sp.textContent=txt;var a=document.createElement('a');a.href=enl;a.textContent=lab;b.appendChild(sp);b.appendChild(a);
+  document.body.insertBefore(b,document.body.firstChild);
+  if(!ro)return;
+  var OK=/^(pdf|cp|rad)$/;
+  function dis(){var es=document.querySelectorAll('input,select,textarea,button');for(var i=0;i<es.length;i++){var e=es[i];if(e.closest('#tk-asg')||e.closest('.sw')||OK.test(e.id))continue;if(!e.disabled)e.disabled=true}}
+  var tm=null;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(dis,0)}).observe(document.body,{childList:true,subtree:true});dis();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',asigPagina);else asigPagina();
 })();
 </script>
 <meta charset="utf-8">
@@ -296,6 +361,24 @@ dialog#pdlg::backdrop{background:#0009}
 .pi .nb{font-size:14px;margin:0 0 8px}
 .pi .nb.w{color:#a15c00}
 #pdis h3{margin:14px 0 8px;font-size:17px}
+.rw{display:flex;align-items:center;gap:6px}.rw .row{flex:1;min-width:0}
+.rw .asb{flex:none;min-height:38px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);font:600 14px system-ui,sans-serif;padding:0 10px;cursor:pointer}
+.rw .asb.on{background:#92400e;border-color:#92400e;color:#fff}
+.ach{display:block;margin:0 0 4px 52px;font-size:13px;font-weight:600;color:#92400e}
+.ach.r{color:#c92a2a}
+dialog#asdlg,dialog#fadlg{width:min(94vw,480px);max-height:94vh;overflow:auto;border:0;border-radius:18px;padding:20px;background:var(--bg);color:var(--ink)}
+dialog#asdlg::backdrop,dialog#fadlg::backdrop{background:#0009}
+#asdlg h2,#fadlg h2{margin:0 0 6px;font-size:21px}#asdlg p,#fadlg p{margin:0 0 10px;color:var(--mut);font-size:15px}
+#asdlg input[type=email],#asdlg input[type=text]{width:100%;box-sizing:border-box;min-height:46px;border:2px solid var(--line);border-radius:10px;padding:0 12px;font:16px system-ui,sans-serif;background:var(--card);color:var(--ink);margin:0 0 10px}
+#asdlg button,#fadlg button{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer;margin:0 6px 8px 0}
+#asdlg button.main,#fadlg button.main{background:var(--pri);color:var(--onpri)}
+#asdlg button.dn,#fadlg button.dn{border-color:#c92a2a;color:#c92a2a}
+#asdlg .est{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:15px}
+#asdlg .urlb{word-break:break-all;font-size:13px;background:var(--card);border:2px dashed var(--line);border-radius:10px;padding:8px;margin:0 0 10px;user-select:all}
+#asmsg,#famsg{min-height:20px;font-size:14px;color:#c92a2a}#asmsg.ok,#famsg.ok{color:#2b8a3e}
+#fadlg .pi{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
+#fadlg .pi b{display:block;font-size:17px}#fadlg .pi .pm{font-size:13px;color:var(--mut);margin:2px 0 8px}#fadlg .pi .bdg{display:inline-block;background:#92400e;color:#fff;border-radius:99px;font-size:12px;padding:1px 8px;margin-left:6px}
+.grp .nbd{background:#c92a2a;color:#fff;border-radius:99px;font-size:13px;padding:1px 8px;margin-left:8px;vertical-align:middle}
 dialog#qdlg{width:min(94vw,420px);border:0;border-radius:16px;padding:16px;background:var(--bg);color:var(--ink);text-align:center}
 dialog#qdlg::backdrop{background:#0009}
 #qdlg h2{margin:0 0 4px;font-size:20px}#qdlg p{margin:0 0 10px;color:var(--mut);font-size:14px}
@@ -412,6 +495,8 @@ dialog#sgdlg,dialog#msgdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;b
 <div class="fr"><button type="button" class="main" id="sgenv">Enviar</button><button type="button" id="sgx">Cerrar</button></div><div id="sgmsg" role="status"></div></dialog>
 <dialog id="msgdlg"><h2>Mensajes recibidos</h2><p id="msgt">Cargando…</p><div id="msgl"></div><div id="msgm" role="status"></div><div class="fr"><button type="button" id="msgx">Cerrar</button></div></dialog>
 <dialog id="admdlg"><h2>Usuarios</h2><p>Las cuentas nuevas empiezan como «consulta»: pueden usar la app y ver mapas compartidos, pero no guardar ni compartir proyectos en la nube. Pase a «editor» a quien deba hacerlo y fije cuántos proyectos puede tener en la nube.</p><input type="search" id="adq" placeholder="Buscar por nombre, correo, organización…" autocomplete="off"><div id="adl"></div><p id="adm" role="status"></p><button type="button" id="adx">Cerrar</button></dialog>
+<dialog id="asdlg"><h2 id="astit">Asignar formulario</h2><p id="assub"></p><div id="asbody"></div><div id="asmsg" role="status"></div><div><button type="button" id="ascls">Cerrar</button></div></dialog>
+<dialog id="fadlg"><h2>Formularios asignados</h2><p>Formularios de otros proyectos que le pidieron llenar. Mientras usted los tiene, su dueño solo puede verlos. Sincronícelos con la nube para que el dueño vea sus avances.</p><div id="falist"></div><div id="famsg" role="status"></div><div><button type="button" id="facls">Cerrar</button></div></dialog>
 <dialog id="qdlg"><h2 id="qtit">Compartir el mapa</h2><p>Quien escanee este código verá el mapa del incendio (solo lectura) sin crear cuenta. No verá los formularios ni el registro de víctimas.</p><div class="qr" id="qimg"></div><div class="ql" id="qurl"></div><div id="qinfo" style="font-size:13px;color:var(--mut)"></div>
 <div class="fr"><button type="button" class="main" id="qcopy">Copiar enlace</button><button type="button" id="qshare">Compartir…</button><button type="button" id="qprint">Imprimir</button></div>
 <div class="fr"><button type="button" class="dn" id="qrev">Revocar código y accesos</button><button type="button" id="qcls">Cerrar</button></div><div id="qmsg" role="status"></div></dialog>
@@ -483,9 +568,10 @@ var MSG={
   'auth/operation-not-allowed':'Ese método de ingreso no está activado en Firebase.',
   'permission-denied':'La nube no permitió esta operación. Si es guardar o compartir, su cuenta puede ser de solo consulta o haber llegado a su límite de proyectos: pida autorización al administrador.','unavailable':'No se pudo conectar con la nube. Revise su internet.',
   'tkabi/sin-internet':'Se necesita internet para usar la nube.','tkabi/conflicto':'Otra persona cambió el proyecto en la nube mientras tanto. Sincronice de nuevo.',
-  'tkabi/no-existe':'La copia en la nube ya no existe.'
+  'tkabi/no-existe':'La copia en la nube ya no existe.',
+  'tkabi/estado':'Ese formulario ya no está en un estado que permita subir cambios (puede haber sido terminado, rechazado o revocado).'
 };
-function err(e){if(e&&MSG[e.code])return new Error(MSG[e.code]);if(e&&e.code)return new Error('No se pudo completar la operación ('+e.code+').');return new Error(e&&e.message||'No se pudo completar la operación.')}
+function err(e){var x;if(e&&MSG[e.code])x=new Error(MSG[e.code]);else if(e&&e.code)x=new Error('No se pudo completar la operación ('+e.code+').');else x=new Error(e&&e.message||'No se pudo completar la operación.');if(e&&e.code)x.code=e.code;return x}
 function envolver(f){return function(){var a=arguments;return cargar().then(function(){return f.apply(null,a)}).catch(function(e){throw err(e)})}}
 function usuario(){return B()?B().usuario():null}
 /* perfil: 'consulta' (por defecto, sin escribir en la nube), 'editor' (con límite de proyectos) o 'admin'.
@@ -630,6 +716,162 @@ function visorLeer(pid,revConocida){
     });
   });
 }
+/* ---------- formularios asignados ---------- */
+var FORMS={'primer-reporte':'Primer reporte','segundo-reporte':'Segundo reporte','sci201':'SCI-201 · Resumen del incidente','sci202':'SCI-202 · Plan de acción','sci205':'SCI-205 · Plan de comunicaciones','sci206':'SCI-206 · Plan médico','sci207':'SCI-207 · Registro de víctimas','sci211':'SCI-211 · Registro de recursos','informe':'Informe de situación'};
+var RUTAF={'primer-reporte':'primer-reporte/','segundo-reporte':'segundo-reporte/','sci201':'sci-201/','sci202':'sci-202/','sci205':'sci-205/','sci206':'sci-206/','sci207':'sci-207/','sci211':'sci-211/','informe':'informe-situacion/'};
+/* contexto de solo lectura que acompaña a cada formulario (lo que ese formulario lee de otros) */
+var CTXF={'primer-reporte':[],'segundo-reporte':[],sci201:['sci-cab','sci211','mapa-incendio','primer-reporte'],sci202:['sci-cab','sci201','primer-reporte'],sci205:['sci-cab','sci201','primer-reporte'],sci206:['sci-cab','sci201','primer-reporte'],sci207:['sci-cab','sci201','primer-reporte'],sci211:['sci-cab'],informe:['sci-cab','sci201','mapa-incendio','primer-reporte']};
+function chunksDe(pref,str){
+  var n=Math.max(1,Math.ceil(str.length/TAM)),docs=[];
+  for(var i=0;i<n;i++)docs.push([i?pref+'~'+i:pref,{k:pref,n:i,c:n,v:str.slice(i*TAM,(i+1)*TAM)}]);
+  return{docs:docs,n:n};
+}
+function idsChunks(pref,n){var o=[];for(var i=0;i<n;i++)o.push(i?pref+'~'+i:pref);return o}
+function leerChunks(aid,pref,n){
+  return Promise.all(idsChunks(pref,n).map(function(d){return B().asigDato(aid,d)})).then(function(ps){
+    if(ps.some(function(x){return!x}))throw new Error('Faltan datos de la asignación. Intente de nuevo en un momento.');
+    return ps.map(function(x){return x.v}).join('');
+  });
+}
+function urlAsig(aid,tok){return location.href.split('#')[0].split('?')[0].replace(/index\.html$/,'').replace(/[^\/]*$/,'')+'?asig='+encodeURIComponent(aid)+'&k='+encodeURIComponent(tok)}
+function asignar(id,form,o){
+  var u=pedir(),n=TKP.nube(id),inf=TKP.info(id);
+  if(!FORMS[form])return Promise.reject(new Error('Ese formulario no se puede asignar.'));
+  if(!n||!inf)return Promise.reject(new Error('Suba primero el proyecto a la nube.'));
+  var em=o&&o.correo?String(o.correo).trim().toLowerCase():'';
+  if(!o||(!o.enlace&&!em))return Promise.reject(new Error('Escriba el correo de la persona o cree un enlace.'));
+  if(em&&!/^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/.test(em))return Promise.reject(new Error('Escriba un correo válido.'));
+  if(em&&em===String(u.email||'').toLowerCase())return Promise.reject(new Error('No puede asignarse un formulario a usted mismo: llénelo directamente.'));
+  var aid=n.id+'__'+form;
+  return exigirEditor().then(function(){return B().leer(n.id)}).then(function(c){
+    if(!c||c.owner!==u.uid)throw new Error('Solo el dueño del proyecto puede asignar formularios. Sincronice el proyecto en la nube primero.');
+    return B().asigLeer(aid);
+  }).then(function(ya){
+    if(ya)throw new Error('Este formulario ya está asignado. Revóquelo primero si quiere asignarlo de nuevo.');
+    if(!em)return{to:'',toEmail:''};
+    return B().editorPorCorreo(em).then(function(ed){
+      if(!ed)throw new Error('Ese correo no pertenece a un usuario editor registrado. Solo se puede asignar a cuentas de editor (nunca de consulta).');
+      return{to:ed.uid,toEmail:em};
+    });
+  }).then(function(dest){
+    var datos=TKP.leerDatos(id),ctx={};
+    (CTXF[form]||[]).forEach(function(k){if(datos[k]!=null)ctx[k]=datos[k]});
+    var pay=chunksDe('p',datos[form]||''),cx=chunksDe('x',JSON.stringify(ctx)),t=Date.now();
+    var tok=o.enlace?idNuevo()+idNuevo().slice(0,6):null,exp=o.enlace?t+7*86400000:0;
+    var cab={pid:n.id,form:form,nomP:String(inf.nom).slice(0,80),owner:u.uid,ownerEmail:u.email||'',to:dest.to,toEmail:dest.toEmail,modo:o.enlace?'enlace':'correo',estado:'pendiente',rev:0,n:pay.n,nx:cx.n,t:t,mod:t};
+    return B().asigCrear(aid,cab,pay.docs.concat(cx.docs),tok?{tok:tok,exp:exp}:null).then(function(){
+      var lk=TKP.lk(id);lk[form]={e:'pendiente',a:dest.toEmail,m:cab.modo,r:-1};if(tok){lk[form].tok=tok;lk[form].exp=exp}
+      TKP.lkFijar(id,lk);
+      return{aid:aid,url:tok?urlAsig(aid,tok):'',exp:exp};
+    });
+  });
+}
+/* estado de las asignaciones de un proyecto; trae lo último que llena cada persona para que el dueño lo observe */
+function asignadasDe(id){
+  var u=pedir(),n=TKP.nube(id);if(!n){TKP.lkFijar(id,null);return Promise.resolve([])}
+  return B().asigDeProyecto(u.uid,n.id).then(function(l){
+    var prev=TKP.lk(id),lk={};
+    l.forEach(function(a){
+      if(a.estado==='rechazada')return;
+      var q=prev[a.form]||{};
+      lk[a.form]={e:a.estado,a:a.toEmail||'',m:a.modo,r:q.r!=null?q.r:-1};if(a.modo==='enlace'&&!a.to&&q.tok){lk[a.form].tok=q.tok;lk[a.form].exp=q.exp}
+    });
+    TKP.lkFijar(id,lk);
+    var nuevas=l.filter(function(a){return(a.estado==='aceptada'||a.estado==='terminada')&&(a.rev||0)>lk[a.form].r});
+    return Promise.all(nuevas.map(function(a){
+      return leerChunks(a.id,'p',a.n).then(function(v){TKP.escribirForm(id,a.form,v);lk[a.form].r=a.rev||0});
+    })).then(function(){TKP.lkFijar(id,lk);return l});
+  });
+}
+function revocarAsig(id,form,traer){
+  var u=pedir(),n=TKP.nube(id);if(!n)return Promise.reject(new Error('El proyecto no está en la nube.'));
+  var aid=n.id+'__'+form;
+  return B().asigLeer(aid).then(function(a){
+    var fin=function(){var lk=TKP.lk(id);delete lk[form];TKP.lkFijar(id,lk)};
+    if(!a){fin();return}
+    if(a.owner!==u.uid)throw new Error('Solo el dueño puede revocar la asignación.');
+    var pr=traer&&(a.estado==='aceptada'||a.estado==='terminada')?leerChunks(aid,'p',a.n).then(function(v){TKP.escribirForm(id,form,v)}):Promise.resolve();
+    return pr.then(function(){return B().asigBorrar(aid,idsChunks('p',a.n+1).concat(idsChunks('x',a.nx)))}).then(fin);
+  });
+}
+function nuevoEnlace(id,form){
+  var u=pedir(),n=TKP.nube(id);if(!n)return Promise.reject(new Error('El proyecto no está en la nube.'));
+  var aid=n.id+'__'+form,tok=idNuevo()+idNuevo().slice(0,6),exp=Date.now()+7*86400000;
+  return B().asigNuevaClave(aid,tok,exp).then(function(){var lk=TKP.lk(id);if(lk[form]){lk[form].tok=tok;lk[form].exp=exp;TKP.lkFijar(id,lk)}return{url:urlAsig(aid,tok),exp:exp}});
+}
+/* ---- lado de la persona que recibe ---- */
+function etiquetaWS(a){return'Asignado: '+a.nomP+' · '+(FORMS[a.form]||a.form)}
+function descargarAsig(aid){
+  var u=pedir();
+  return B().asigLeer(aid).then(function(a){
+    if(!a||a.to!==u.uid)throw new Error('Esta asignación ya no existe o no es suya.');
+    return Promise.all([leerChunks(aid,'p',a.n),leerChunks(aid,'x',a.nx)]).then(function(r){
+      var ctx={};try{ctx=JSON.parse(r[1])||{}}catch(e){}
+      var datos={};Object.keys(ctx).forEach(function(k){if(typeof ctx[k]==='string')datos[k]=ctx[k]});
+      if(r[0]!=='')datos[a.form]=r[0];
+      var ws=TKP.wsDe(aid);
+      if(ws){TKP.wsAplicar(ws,datos,a.rev||0)}
+      else ws=TKP.wsCrear({aid:aid,key:a.form,pid:a.pid,nomP:a.nomP,por:a.ownerEmail,rev:a.rev||0},etiquetaWS(a),datos);
+      return{ws:ws,a:a};
+    });
+  });
+}
+function normAsig(a){return{id:a.id,pid:a.pid,form:a.form,nomP:a.nomP,por:a.ownerEmail,estado:a.estado,rev:a.rev||0,mod:a.mod||a.t||0,modo:a.modo}}
+function misAsig(){
+  var u=pedir(),ck='tkabi-asig:'+u.uid;
+  return B().asigMias(u.uid).then(function(l){var o=l.map(normAsig);try{localStorage.setItem(ck,JSON.stringify(o))}catch(e){}TKP.wsLista().forEach(function(w){if(!o.some(function(x){return x.id===w.aid&&x.estado!=='rechazada'}))TKP.wsQuitar(w.id)});return{lista:o,enLinea:true}})
+  .catch(function(e){var c=[];try{c=JSON.parse(localStorage.getItem(ck)||'[]')}catch(x){}return{lista:c,enLinea:false}});
+}
+function aceptarAsig(aid){
+  var u=pedir();
+  return exigirEditor().then(function(){return B().asigLeer(aid)}).then(function(a){
+    if(!a||a.to!==u.uid)throw new Error('Esta asignación ya no existe.');
+    if(a.estado==='pendiente')return B().asigEstado(aid,{estado:'aceptada'});
+    if(a.estado==='rechazada')throw new Error('Rechazó esta asignación.');
+  }).then(function(){return descargarAsig(aid)});
+}
+function sincAsig(aid,forzar){
+  var u=pedir(),ws=TKP.wsDe(aid);if(!ws)return Promise.reject(new Error('Primero acepte el formulario.'));
+  var info=TKP.wsInfo(ws);
+  return B().asigLeer(aid).then(function(a){
+    if(!a||a.to!==u.uid)throw Object.assign(new Error('x'),{code:'tkabi/no-existe'});
+    if(a.estado!=='aceptada')throw Object.assign(new Error('x'),{code:'tkabi/estado'});
+    var base=forzar?(a.rev||0):info.rev;
+    var pay=chunksDe('p',TKP.leerForm(ws,info.key)||''),borrar=idsChunks('p',Math.max(a.n,pay.n)).filter(function(d){return pay.docs.every(function(x){return x[0]!==d})});
+    return B().asigSubir(aid,base,{docs:pay.docs,borrar:borrar,n:pay.n}).then(function(rev){TKP.wsFijar(ws,{rev:rev,lm:TKP.info(ws).mod});return rev});
+  });
+}
+function terminarAsig(aid,si){
+  var ws=TKP.wsDe(aid);
+  var pr=si&&ws?sincAsig(aid,false).catch(function(e){if(e&&e.code==='tkabi/conflicto')throw e;throw e}):Promise.resolve();
+  return pr.then(function(){return B().asigEstado(aid,{estado:si?'terminada':'aceptada'})});
+}
+function rechazarAsig(aid){
+  return B().asigEstado(aid,{estado:'rechazada'}).then(function(){var ws=TKP.wsDe(aid);if(ws)TKP.wsQuitar(ws)});
+}
+function reclamarAsig(aid,tok){
+  var u=pedir();
+  return exigirEditor().then(function(){return B().asigLeer(aid)}).then(function(a){
+    if(!a)throw new Error('Este enlace ya no es válido: la asignación fue revocada.');
+    if(a.owner===u.uid)throw new Error('Este enlace es suyo: se comparte con otra persona, no con usted.');
+    if(a.to&&a.to!==u.uid)throw new Error('Este formulario ya fue tomado por otra persona.');
+    if(a.to===u.uid)return descargarAsig(aid);
+    return B().asigReclamar(aid,tok,u.uid,u.email||'').catch(function(e){
+      if(e&&e.code==='permission-denied')throw new Error('Este enlace venció, fue revocado o la cuenta no es de editor.');throw e;
+    }).then(function(){return descargarAsig(aid)});
+  });
+}
+/* el administrador mantiene el directorio de editores (para que se pueda comprobar un correo sin leer perfiles ajenos) */
+function sincEditores(us){
+  var want={};
+  us.forEach(function(x){var em=String(x.email||'').toLowerCase();if(em&&(x.rol==='editor'||ADMINES.indexOf(em)>=0))want[em]=x.uid});
+  return B().listaEditores().then(function(ex){
+    var have={};ex.forEach(function(e){have[e.em]=e.uid});var ops=[];
+    Object.keys(want).forEach(function(em){if(have[em]!==want[em])ops.push(B().ponerEditor(em,want[em]))});
+    Object.keys(have).forEach(function(em){if(!want[em])ops.push(B().quitarEditor(em))});
+    return Promise.all(ops);
+  });
+}
 var API={
   cargar:cargar,usuario:usuario,
   perfil:function(f){return miPerfil(f)},esAdmin:function(){return esAdmin(usuario())},
@@ -641,10 +883,20 @@ var API={
     if(d.tv>0){o.tv=Math.floor(d.tv);o.ta=Math.floor(d.ta||Date.now())}
     return cargar().then(function(){return B().fijarUsuario(u.uid,o)}).then(function(){return miPerfil(true)}).catch(function(e){throw err(e)});
   },
+  asignar:envolver(asignar),asignadasDe:envolver(asignadasDe),revocarAsig:envolver(revocarAsig),nuevoEnlace:envolver(nuevoEnlace),
+  misAsig:envolver(misAsig),aceptarAsig:envolver(aceptarAsig),sincAsig:envolver(sincAsig),terminarAsig:envolver(terminarAsig),rechazarAsig:envolver(rechazarAsig),reclamarAsig:envolver(reclamarAsig),descargarAsig:envolver(descargarAsig),
+  infoAsig:envolver(function(aid){return B().asigLeer(aid).then(function(a){return a?normAsig(a):null})}),
+  formularios:FORMS,rutas:RUTAF,
+  urlEnlace:function(id,form){var n=TKP.nube(id),l=TKP.lk(id)[form];return n&&l&&l.tok&&l.exp>Date.now()?urlAsig(n.id+'__'+form,l.tok):''},
   enviarMensaje:enviarMensaje,enviadosHoy:enviadosHoy,
   mensajes:envolver(function(){return B().mensajes()}),leerMensaje:envolver(function(id){return B().leerMensaje(id)}),borrarMensaje:envolver(function(id){return B().borrarMensaje(id)}),
-  usuarios:envolver(function(){return B().usuarios()}),
-  fijarUsuario:envolver(function(uid,rol,max){return B().fijarUsuario(uid,{rol:rol,max:max})}),
+  usuarios:envolver(function(){return B().usuarios().then(function(l){sincEditores(l).catch(function(){});return l})}),
+  fijarUsuario:envolver(function(uid,rol,max,email){
+    return B().fijarUsuario(uid,{rol:rol,max:max}).then(function(){
+      var em=String(email||'').toLowerCase();if(!em)return;
+      return rol==='editor'?B().ponerEditor(em,uid):B().quitarEditor(em);
+    });
+  }),
   onUsuario:function(cb){return cargar().then(function(){return B().onUsuario(cb)})},
   entrar:envolver(function(e,p){return B().entrar(e,p)}),
   crearCuenta:envolver(function(e,p){return B().crearCuenta(e,p)}),
@@ -680,8 +932,11 @@ var API={
     var u=pedir(),n=TKP.nube(id);if(!n)return;
     return B().leer(n.id).then(function(c){
       if(c&&c.owner!==u.uid)throw new Error('Solo el dueño puede borrar la copia en la nube.');
-      return c?B().borrar(n.id,idsDe(c.claves)):0;
-    }).then(function(){TKP.nubeFijar(id,null)});
+      if(!c)return 0;
+      return B().asigDeProyecto(u.uid,n.id).catch(function(){return[]}).then(function(l){
+        return Promise.all(l.map(function(a){return B().asigBorrar(a.id,idsChunks('p',a.n+1).concat(idsChunks('x',a.nx)))}))
+      }).then(function(){return B().borrar(n.id,idsDe(c.claves))});
+    }).then(function(){TKP.lkFijar(id,null);TKP.nubeFijar(id,null)});
   }),
   /* proyectos de la cuenta que aún no están en este dispositivo */
   disponibles:envolver(function(){
@@ -843,7 +1098,7 @@ $('#msgl').onclick=function(e){
   var fin=function(t){b.disabled=false;m.className='ok';m.textContent=t},er=function(x){b.disabled=false;m.className='';m.textContent=x.message};
   if(a==='lei')N.leerMensaje(id).then(function(){MSG.forEach(function(x){if(x.id===id)x.leido=true});pintarMsg()}).catch(er);
   else if(a==='bor')N.borrarMensaje(id).then(function(){MSG=MSG.filter(function(x){return x.id!==id});pintarMsg()}).catch(er);
-  else if(a==='ed')N.fijarUsuario(f.dataset.uid,'editor',3).then(function(){return N.leerMensaje(id)}).then(function(){MSG.forEach(function(x){if(x.id===id)x.leido=true});pintarMsg();m.className='ok';m.textContent='Cuenta pasada a editor (3 proyectos). Puede cambiar el límite en «Administrar usuarios».'}).catch(er);
+  else if(a==='ed')N.fijarUsuario(f.dataset.uid,'editor',3,((MSG.filter(function(x){return x.id===id})[0])||{}).email).then(function(){return N.leerMensaje(id)}).then(function(){MSG.forEach(function(x){if(x.id===id)x.leido=true});pintarMsg();m.className='ok';m.textContent='Cuenta pasada a editor (3 proyectos). Puede cambiar el límite en «Administrar usuarios».'}).catch(er);
 };
 /* ---------- administración de usuarios (solo el administrador) ---------- */
 var ad=$('#admdlg'),USR=[];
@@ -867,7 +1122,7 @@ $('#adl').onclick=function(e){
   var f=b.closest('.pi'),uid=f.dataset.uid,rol=f.querySelector('[data-f=rol]').value,mx=parseInt(f.querySelector('[data-f=max]').value,10);
   if(isNaN(mx)||mx<0||mx>50){$('#adm').textContent='El límite debe ser un número entre 0 y 50.';return}
   b.disabled=true;$('#adm').textContent='Guardando…';
-  N.fijarUsuario(uid,rol,mx).then(function(){USR.forEach(function(x){if(x.uid===uid){x.rol=rol;x.max=mx}});b.disabled=false;$('#adm').textContent='Guardado.';$('#adm').className='ok'}).catch(function(x){b.disabled=false;$('#adm').className='';$('#adm').textContent=x.message});
+  N.fijarUsuario(uid,rol,mx,(USR.filter(function(x){return x.uid===uid})[0]||{}).email).then(function(){USR.forEach(function(x){if(x.uid===uid){x.rol=rol;x.max=mx}});b.disabled=false;$('#adm').textContent='Guardado.';$('#adm').className='ok'}).catch(function(x){b.disabled=false;$('#adm').className='';$('#adm').textContent=x.message});
 };
 function pintarFx(){var on=document.documentElement.classList.contains('fx');[].forEach.call(ud.querySelectorAll('[data-f]'),function(b){b.classList.toggle('on',(b.dataset.f==='1')===on)})}
 $('#ufx').onclick=function(e){var b=e.target.closest('[data-f]');if(!b)return;var on=b.dataset.f==='1';document.documentElement.classList.toggle('fx',on);try{localStorage.setItem('tkabi-fx',on?'1':'0')}catch(x){}pintarFx()};
@@ -914,10 +1169,10 @@ function sesionGuardada(){try{return localStorage.getItem(FLAG)==='1'}catch(e){r
 function aSesion(u){
   if(u&&u.anonimo)u=null;
   U=u;PF=undefined;EST={};DIS=null;
-  if(u)N.perfil().then(function(p){if(U===u){PF=p;saludo();pintar();pedirDatos()}});
+  if(u)N.perfil().then(function(p){if(U===u){PF=p;saludo();pintar();pedirDatos();cargarAsig();revisarEnlace()}});
   try{if(u){localStorage.setItem(FLAG,'1');localStorage.setItem('tkabi-nube-nom',nombreCorto(u))}else{localStorage.removeItem(FLAG);localStorage.removeItem('tkabi-nube-nom')}}catch(e){}
   saludo();if(u&&ld.open){ld.close()}
-  vista();pintar();if(u&&dlg.open)refrescar();
+  vista();pintar();pintarAsig();if(u&&dlg.open)refrescar();
 }
 /* ---------- mapas compartidos (solo vista) ---------- */
 var sd=$('#sdlg');
@@ -942,6 +1197,153 @@ $('#svlist').onclick=function(e){
   try{localStorage.setItem('tkabi-visor',JSON.stringify(visores().filter(function(x){return x.p!==p})));localStorage.removeItem('tkabi-visor-cache:'+p);localStorage.removeItem('tkabi-visor-notas:'+p);localStorage.removeItem('tkabi-visor-mio:'+p)}catch(x){}
   pintarVis();
 };
+
+/* ---------- formularios asignados ---------- */
+var ASG=[],FKEY={'primer-reporte/':'primer-reporte','segundo-reporte/':'segundo-reporte','sci-201/':'sci201','sci-202/':'sci202','sci-205/':'sci205','sci-206/':'sci206','sci-207/':'sci207','sci-211/':'sci211','informe-situacion/':'informe'};
+var ENL={},asd=$('#asdlg'),fad=$('#fadlg'),ASF=null;
+function esEd(){return!!(U&&PF&&(PF.rol==='editor'||PF.rol==='admin'))}
+function etq(k){return(N.formularios&&N.formularios[k])||k}
+var EST_T={pendiente:'pendiente de aceptar',aceptada:'lo está llenando',terminada:'terminado',rechazada:'rechazado'};
+function ginfRows(){
+  var g=$('#ginf');if(!g)return;
+  [].forEach.call(g.querySelectorAll('a.row'),function(a){
+    if(a.parentNode.classList.contains('rw'))return;
+    var h=a.getAttribute('href'),k=FKEY[h];if(!k)return;
+    var w=document.createElement('div');w.className='rw';w.dataset.k=k;a.parentNode.insertBefore(w,a);w.appendChild(a);
+    var b=document.createElement('button');b.type='button';b.className='asb';b.textContent='Asignar';b.hidden=true;b.setAttribute('aria-label','Asignar '+etq(k));w.appendChild(b);
+    var c=document.createElement('span');c.className='ach';c.hidden=true;w.parentNode.insertBefore(c,w.nextSibling);
+  });
+}
+function pintarAsig(){
+  ginfRows();
+  var ed=esEd(),lk=T.act().ws?{}:(T.lk?T.lk(T.act().id):{});
+  [].forEach.call(document.querySelectorAll('#ginf .rw'),function(w){
+    var k=w.dataset.k,b=w.querySelector('.asb'),c=w.nextSibling,a=ASG.filter(function(x){return x.form===k})[0],l=lk[k];
+    b.hidden=!ed;b.classList.toggle('on',!!(l||a));b.textContent=l||(a&&a.estado!=='rechazada')?'Asignado':'Asignar';
+    var t='',r=false;
+    if(a&&a.estado==='rechazada'){t='✖ '+(a.toEmail||'La persona')+' rechazó la asignación';r=true}
+    else if(l||a){var e=(a&&a.estado)||l.e;t='🔒 Asignado'+((a&&a.toEmail)||l&&l.a?' a '+((a&&a.toEmail)||l.a):' (enlace sin tomar)')+' · '+(EST_T[e]||e)}
+    if(c&&c.classList.contains('ach')){c.hidden=!t;c.textContent=t;c.classList.toggle('r',r)}
+  });
+  var h=$('#hasg');if(h)h.hidden=!ed;
+}
+function cargarAsig(){
+  if(!esEd())return Promise.resolve();
+  var a=T.act();
+  var p1=!a.ws&&T.nube(a.id)?N.asignadasDe(a.id).then(function(l){ASG=l;pintarAsig()}).catch(function(){pintarAsig()}):(ASG=[],pintarAsig(),Promise.resolve());
+  var p2=N.misAsig().then(function(r){var n=r.lista.filter(function(x){return x.estado==='pendiente'}).length;var h=$('#hasg');if(h){var s=h.querySelector('.nbd');if(s)s.remove();if(n){s=document.createElement('span');s.className='nbd';s.textContent=n+' pendiente'+(n===1?'':'s');h.querySelector('.gt b').appendChild(s)}}}).catch(function(){});
+  return Promise.all([p1,p2]);
+}
+(function(){
+  var g=$('#ginf');if(!g||$('#hasg'))return;
+  var b=document.createElement('button');b.type='button';b.className='grp lnk';b.id='hasg';b.hidden=true;
+  b.innerHTML='<span class="gi">📥</span><span class="gt"><b>Formularios asignados</b><small>Formularios que otra persona le pidió llenar.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  g.parentNode.insertBefore(b,g.nextSibling);b.onclick=abrirFA;
+})();
+function amsg(t,ok){var m=$('#asmsg');m.textContent=t||'';m.className=ok?'ok':''}
+function copiar(t){return(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){return true},function(){return false})}
+function pintarAS(){
+  var k=ASF,a=T.act(),l=T.lk(a.id)[k],x=ASG.filter(function(y){return y.form===k})[0],B=$('#asbody');
+  $('#astit').textContent='Asignar: '+etq(k);
+  $('#assub').textContent='Proyecto «'+a.nom+'». Solo se puede asignar a otra cuenta de editor (nunca de consulta). Mientras esté asignado usted no podrá llenarlo, solo verlo.';
+  var h='';
+  if(x&&x.estado==='rechazada'){
+    h='<div class="est"><b>'+esc(x.toEmail||'La persona')+'</b> rechazó la asignación. Puede asignarlo a otra persona o llenarlo usted.</div><button type="button" class="main" data-a="ent">Entendido</button>';
+  }else if(l||x){
+    var e=(x&&x.estado)||l.e,em=(x&&x.toEmail)||(l&&l.a)||'';
+    h='<div class="est">'+(em?'Asignado a <b>'+esc(em)+'</b>':'<b>Enlace creado</b>: aún nadie lo ha tomado')+'<br>Estado: '+(EST_T[e]||e)+'.</div>';
+    if(!em&&l&&l.tok){h+='<div class="urlb" id="asurl"></div><button type="button" class="main" data-a="cop">Copiar enlace</button>'+(navigator.share?'<button type="button" data-a="sh">Compartir</button>':'')}
+    if(!em)h+='<button type="button" data-a="nev">Crear enlace nuevo</button>';
+    if(e==='terminada')h+='<button type="button" class="main" data-a="rec">Recibir en mi proyecto</button>';
+    else if(e==='aceptada')h+='<button type="button" data-a="rec">Traer lo último y quitar la asignación</button>';
+    h+='<button type="button" class="dn" data-a="rev">Revocar asignación</button>';
+  }else{
+    h='<label for="asem" style="font-size:14px;color:var(--mut)">Correo de la persona (debe ser editor)</label><input id="asem" type="email" maxlength="120" autocomplete="off" placeholder="nombre@correo.com"><button type="button" class="main" data-a="mail">Asignar por correo</button><p style="margin:6px 0">O cree un enlace: quien lo abra con una cuenta de editor recibirá el formulario (vale 7 días).</p><button type="button" data-a="lnk">Crear enlace</button>';
+  }
+  B.innerHTML=h;
+  var ub=$('#asurl');if(ub)ub.textContent=ENL[k]||N.urlEnlace(a.id,k)||'';
+}
+function abrirAS(k){
+  var a=T.act();ASF=k;amsg('');
+  if(a.ws){return}
+  if(!T.nube(a.id)){alert('Para asignar un formulario el proyecto debe estar en la nube.\n\nAbra «Mis proyectos» y use «Subir a la nube».');return}
+  pintarAS();if(!asd.open)asd.showModal();
+  amsg('Comprobando…');
+  N.asignadasDe(a.id).then(function(l){ASG=l;amsg('');pintarAS();pintarAsig()}).catch(function(x){amsg(x.message)});
+}
+$('#ascls').onclick=function(){asd.close()};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#ginf .asb');if(!b)return;e.preventDefault();abrirAS(b.parentNode.dataset.k)});
+$('#asbody').onclick=function(e){
+  var b=e.target.closest('button[data-a]');if(!b)return;var a=b.dataset.a,id=T.act().id,k=ASF;
+  var fin=function(t){b.disabled=false;return N.asignadasDe(id).then(function(l){ASG=l;pintarAS();pintarAsig();amsg(t||'',!!t)})},er=function(x){b.disabled=false;amsg(x.message)};
+  if(a==='mail'){var em=($('#asem').value||'').trim();b.disabled=true;amsg('Asignando…');N.asignar(id,k,{correo:em}).then(function(){return fin('Formulario asignado a '+em+'.')}).catch(er);return}
+  if(a==='lnk'||a==='nev'){b.disabled=true;amsg('Creando enlace…');
+    var pr=a==='lnk'?N.asignar(id,k,{enlace:true}):N.nuevoEnlace(id,k);
+    pr.then(function(r){ENL[k]=r.url;return fin('Enlace creado. Cópielo o compártalo.').then(function(){var u=$('#asurl');if(u)u.textContent=r.url})}).catch(er);return}
+  if(a==='cop'){var u=ENL[k]||N.urlEnlace(T.act().id,k);if(!u){amsg('Cree un enlace nuevo para poder copiarlo.');return}copiar(u).then(function(ok){amsg(ok?'Enlace copiado.':'Seleccione el enlace y cópielo.',ok)});return}
+  if(a==='sh'){var u2=ENL[k]||N.urlEnlace(T.act().id,k);if(!u2){amsg('Cree un enlace nuevo para compartirlo.');return}navigator.share({title:'Tkabi · formulario asignado',text:'Le asignaron un formulario en Tkabi App',url:u2}).catch(function(){});return}
+  if(a==='ent'){b.disabled=true;N.revocarAsig(id,k,false).then(function(){return fin('')}).catch(er);return}
+  if(a==='rev'||a==='rec'){
+    var tr=a==='rec';
+    if(!confirm(tr?'Se traerá a su proyecto lo último que llenó la otra persona y la asignación terminará. ¿Continuar?':'¿Revocar la asignación?\n\nLa otra persona deja de poder llenarlo. Usted podrá llenarlo; se conserva en su proyecto lo último que ella sincronizó.'))return;
+    b.disabled=true;amsg('Procesando…');
+    N.revocarAsig(id,k,true).then(function(){return fin('Asignación terminada. Ya puede llenar el formulario.')}).catch(er);return;
+  }
+};
+/* ---- lado de quien recibe ---- */
+function abrirFA(){$('#famsg').textContent='';pintarFA(null);if(!fad.open)fad.showModal();cargarFA()}
+var FAL=[];
+function cargarFA(){
+  $('#falist').innerHTML='<p>Cargando…</p>';
+  return N.misAsig().then(function(r){FAL=r.lista.filter(function(x){return x.estado!=='rechazada'});pintarFA(r.enLinea)}).catch(function(x){$('#falist').innerHTML='';$('#famsg').textContent=x.message})
+}
+function pintarFA(en){
+  var L=$('#falist');if(!L)return;
+  if(en===null){return}
+  if(!FAL.length){L.innerHTML='<p>No tiene formularios asignados.</p>'+(en?'':'<p>Sin internet: no se pudo comprobar si hay nuevos.</p>');return}
+  L.innerHTML=(en?'':'<p>Sin internet: se muestra lo último que se vio.</p>')+FAL.map(function(x){
+    var ws=T.wsDe(x.id),bt='';
+    if(x.estado==='pendiente')bt='<button type="button" class="main" data-a="ac">Aceptar</button><button type="button" class="dn" data-a="rz">Rechazar</button>';
+    else if(x.estado==='aceptada')bt='<button type="button" class="main" data-a="ab">'+(ws?'Abrir y llenar':'Descargar y abrir')+'</button>'+(ws?'<button type="button" data-a="sy">Sincronizar</button>':'')+(ws?'<button type="button" data-a="bj">Traer de la nube</button>':'')+'<button type="button" data-a="tm">Marcar terminado</button><button type="button" class="dn" data-a="rz">Rechazar</button>';
+    else if(x.estado==='terminada')bt=(ws?'<button type="button" data-a="ab">Ver</button>':'')+'<button type="button" data-a="ro">Volver a abrirlo</button>';
+    return'<div class="pi" data-id="'+esc(x.id)+'"><b>'+esc(etq(x.form))+(x.estado==='pendiente'?'<span class="bdg">Nuevo</span>':'')+'</b><div class="pm">Proyecto «'+esc(x.pid&&x.nomP)+'» · de '+esc(x.por||'')+' · '+(EST_T[x.estado]||x.estado)+'</div>'+bt+'</div>';
+  }).join('');
+}
+function fmsg(t,ok){var m=$('#famsg');m.textContent=t||'';m.className=ok?'ok':''}
+$('#facls').onclick=function(){fad.close()};
+$('#falist').onclick=function(e){
+  var b=e.target.closest('button[data-a]');if(!b)return;var aid=b.closest('.pi').dataset.id,a=b.dataset.a,x=FAL.filter(function(y){return y.id===aid})[0];
+  var er=function(z){b.disabled=false;if(z&&z.code==='tkabi/conflicto')fmsg('La nube tiene cambios más nuevos que los suyos (por ejemplo, desde otro dispositivo). Use «Traer de la nube» o sincronice forzando.');else fmsg(z.message)};
+  var ir=function(r){T.entrarWS(r.ws||T.wsDe(aid));location.href=N.rutas[x.form]};
+  b.disabled=true;fmsg('');
+  if(a==='ac'){fmsg('Aceptando…');N.aceptarAsig(aid).then(function(){return cargarFA()}).then(function(){fmsg('Formulario aceptado. Ya puede abrirlo y llenarlo.',true);cargarAsig()}).catch(er);return}
+  if(a==='rz'){if(!confirm('¿Rechazar este formulario?\n\nLa persona que se lo asignó lo verá y podrá asignarlo a otra persona o llenarlo ella.')){b.disabled=false;return}
+    fmsg('Rechazando…');N.rechazarAsig(aid).then(function(){return cargarFA()}).then(function(){fmsg('Asignación rechazada.',true);cargarAsig()}).catch(er);return}
+  if(a==='ab'){var w=T.wsDe(aid);if(w){ir({ws:w});return}fmsg('Descargando…');N.descargarAsig(aid).then(ir).catch(er);return}
+  if(a==='sy'){fmsg('Sincronizando…');N.sincAsig(aid,false).then(function(){b.disabled=false;fmsg('Sincronizado. Su dueño ya puede ver lo último.',true)}).catch(function(z){
+    if(z&&z.code==='tkabi/conflicto'){b.disabled=false;if(confirm('La nube tiene una versión más nueva de este formulario (quizás la subió desde otro dispositivo).\n\n¿Reemplazarla con la versión de este dispositivo?')){fmsg('Sincronizando…');N.sincAsig(aid,true).then(function(){fmsg('Sincronizado.',true)}).catch(er)}else fmsg('No se cambió nada.')}else er(z)});return}
+  if(a==='bj'){if(!confirm('Se reemplaza lo que tiene en este dispositivo por la versión de la nube. ¿Continuar?')){b.disabled=false;return}
+    fmsg('Descargando…');N.descargarAsig(aid).then(function(){b.disabled=false;fmsg('Listo: tiene la versión de la nube.',true)}).catch(er);return}
+  if(a==='tm'){if(!confirm('Se subirá lo que lleva y se marcará como terminado. Su dueño lo verá completo. Podrá reabrirlo si hace falta. ¿Continuar?')){b.disabled=false;return}
+    fmsg('Subiendo…');N.terminarAsig(aid,true).then(function(){return cargarFA()}).then(function(){fmsg('Marcado como terminado y sincronizado.',true)}).catch(function(z){er(z)});return}
+  if(a==='ro'){N.terminarAsig(aid,false).then(function(){return cargarFA()}).then(function(){fmsg('Reabierto.',true)}).catch(er);return}
+};
+/* enlace de asignación (?asig=…&k=…) */
+function guardarEnlace(){
+  try{var q=new URLSearchParams(location.search),a=q.get('asig'),k=q.get('k');
+    if(a&&k){sessionStorage.setItem('tkabi-asig',JSON.stringify({a:a,k:k}));history.replaceState(null,'',location.pathname)}}catch(e){}
+}
+function revisarEnlace(){
+  var d=null;try{d=JSON.parse(sessionStorage.getItem('tkabi-asig')||'null')}catch(e){}
+  if(!d||!U||PF===undefined)return;
+  var fin=function(){try{sessionStorage.removeItem('tkabi-asig')}catch(e){}};
+  if(!esEd()){fin();alert('Su cuenta es de consulta. Solo las cuentas de editor pueden recibir formularios asignados.\n\nPuede pedir el permiso en «Sugerencias y soporte».');return}
+  N.infoAsig(d.a).then(function(i){
+    if(!i){fin();alert('Este enlace ya no es válido: la asignación fue revocada.');return}
+    if(!confirm('Le asignan el formulario «'+etq(i.form)+'» del proyecto «'+i.nomP+'» (de '+i.por+').\n\nSi lo acepta, usted lo llenará y el dueño solo podrá verlo. ¿Aceptar?')){fin();return}
+    return N.reclamarAsig(d.a,d.k).then(function(){fin();abrirFA()});
+  }).catch(function(x){fin();alert(x.message)});
+}
 var SCAN=null;
 function pararScan(){if(SCAN){SCAN.stop=true;if(SCAN.st)SCAN.st.getTracks().forEach(function(t){t.stop()});SCAN=null}$('#svcam').hidden=true}
 $('#svscan').hidden=!(window.BarcodeDetector&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
@@ -1073,7 +1475,8 @@ $('#plist').onclick=function(e){
   }
 };
 (function(){var g=$('#ginf');if(!g)return;try{g.open=localStorage.getItem('tkabi-inf')==='1'}catch(e){}g.addEventListener('toggle',function(){try{localStorage.setItem('tkabi-inf',g.open?'1':'0')}catch(e){}})})();
-vista();saludo();pintar();if(sesionGuardada())N.cargar().then(conectar).catch(function(){});
+if(T.act().ws)T.salirWS();guardarEnlace();vista();saludo();pintar();pintarAsig();if(sesionGuardada())N.cargar().then(conectar).catch(function(){});
+if(/[?&]asignados\b/.test(location.search)){setTimeout(function(){if(sesionGuardada()||U)abrirFA()},300);try{history.replaceState(null,'',location.pathname)}catch(e){}}
 if(/[?&]proyectos\b/.test(location.search)){if(sesionGuardada()||U)setTimeout(abrir,50);try{history.replaceState(null,'',location.pathname)}catch(e){}}
 })();
 </script>

@@ -17,9 +17,12 @@ var act=get(R.act)||R.list[0];if(R.act!==act.id){R.act=act.id;guardarReg()}
 function pk(p,k){return p.legacy?k:'p:'+p.id+':'+k}
 var tm=null;function tocar(){act.mod=Date.now();clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
 addEventListener('pagehide',function(){if(tm){clearTimeout(tm);guardarReg()}});
+/* Claves que no se pueden escribir en el proyecto abierto: un formulario asignado a otra persona (en el proyecto del dueño)
+   o todo lo que no sea el formulario asignado y la cabecera (en el espacio de trabajo de quien lo recibió). */
+function veda(k){if(act.ws)return k!==act.ws.key&&k!=='sci-cab';return!!(act.lk&&act.lk[k])}
 P.getItem=function(k){return gi.call(this,this===LS&&SC.test(k)?pk(act,k):k)};
-P.setItem=function(k,v){if(this===LS&&SC.test(k)){tocar();return si.call(this,pk(act,k),v)}return si.call(this,k,v)};
-P.removeItem=function(k){if(this===LS&&SC.test(k)){tocar();return ri.call(this,pk(act,k))}return ri.call(this,k)};
+P.setItem=function(k,v){if(this===LS&&SC.test(k)){if(veda(k))return;tocar();return si.call(this,pk(act,k),v)}return si.call(this,k,v)};
+P.removeItem=function(k){if(this===LS&&SC.test(k)){if(veda(k))return;tocar();return ri.call(this,pk(act,k))}return ri.call(this,k)};
 function dbOf(p){return p.legacy?'tkabi-mapa':'tkabi-mapa-'+p.id}
 function abrirDB(n){return new Promise(function(ok,no){var r=indexedDB.open(n,2);r.onupgradeneeded=function(){var d=r.result;['fotos','capas'].forEach(function(s){if(!d.objectStoreNames.contains(s))d.createObjectStore(s)})};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}
 function todo(d,s){return new Promise(function(ok,no){var t=d.transaction(s),st=t.objectStore(s),K=st.getAllKeys(),V=st.getAll();t.oncomplete=function(){ok(K.result.map(function(k,i){return[k,V.result[i]]}))};t.onerror=function(){no(t.error)}})}
@@ -49,8 +52,8 @@ function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return p.nom==
 function crear(nom,extra){var t=Date.now(),p={id:nuevoId(),nom:nom,t:t,mod:t};R.list.push(p);guardarReg();return p}
 function bytesB64(b){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(f.result)};f.onerror=function(){no(f.error)};f.readAsDataURL(b)})}
 window.TKP={
-  act:function(){return{id:act.id,nom:act.nom}},
-  lista:function(){return R.list.map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
+  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws}},
+  lista:function(){return R.list.filter(function(p){return!p.ws}).map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
   db:function(){return dbOf(act)},
   etiquetas:LAB,
   resumen:function(id){
@@ -62,6 +65,44 @@ window.TKP={
   },
   abrir:function(id){var p=get(id);if(p){R.act=id;act=p;guardarReg()}},
   renombrar:function(id,nom){var p=get(id);nom=(nom||'').trim();if(p&&nom){p.nom=nom;p.mod=Date.now();guardarReg()}},
+  /* ---- formularios asignados ---- */
+  /* en el proyecto del dueño: formulario -> {e:estado, a:correo, m:modo, r:revisión traída, tok, exp} */
+  lk:function(id){var p=get(id);return p&&p.lk?JSON.parse(JSON.stringify(p.lk)):{}},
+  lkFijar:function(id,m){var p=get(id);if(!p)return;if(m&&Object.keys(m).length)p.lk=m;else delete p.lk;guardarReg()},
+  bloqueo:function(key){return act.lk&&act.lk[key]?JSON.parse(JSON.stringify(act.lk[key])):null},
+  leerForm:function(id,key){var p=get(id);return p?raw(pk(p,key)):null},
+  escribirForm:function(id,key,v){var p=get(id);if(!p||!SC.test(key))return;if(v==null||v==='')rawDel(pk(p,key));else rawSet(pk(p,key),v);p.mod=Date.now();guardarReg()},
+  /* espacio de trabajo de quien recibe un formulario: un proyecto oculto con solo ese formulario y su contexto de lectura */
+  wsDe:function(aid){for(var i=0;i<R.list.length;i++)if(R.list[i].ws&&R.list[i].ws.aid===aid)return R.list[i].id;return null},
+  wsLista:function(){return R.list.filter(function(p){return p.ws}).map(function(p){return{id:p.id,aid:p.ws.aid}})},
+  wsInfo:function(id){var p=get(id);return p&&p.ws?Object.assign({id:p.id,mod:p.mod},p.ws):null},
+  wsCrear:function(info,nom,datos){
+    var p=crear(String(nom).slice(0,90));p.ws={aid:info.aid,key:info.key,pid:info.pid,nomP:info.nomP,por:info.por,rev:info.rev||0,lm:0};
+    Object.keys(datos).forEach(function(k){if(SC.test(k)&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
+    p.ws.lm=p.mod;guardarReg();return p.id;
+  },
+  wsAplicar:function(id,datos,rev){
+    var p=get(id);if(!p||!p.ws)return;
+    claves(p).forEach(function(c){rawDel(c[1])});
+    Object.keys(datos).forEach(function(k){if(SC.test(k)&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
+    p.ws.rev=rev||0;p.mod=Date.now();p.ws.lm=p.mod;guardarReg();
+  },
+  wsFijar:function(id,o){var p=get(id);if(p&&p.ws){Object.assign(p.ws,o);guardarReg()}},
+  wsQuitar:function(id){
+    var p=get(id);if(!p||!p.ws)return;
+    claves(p).forEach(function(c){rawDel(c[1])});
+    R.list.splice(R.list.indexOf(p),1);
+    if(R.act===id){var v=R.list.filter(function(x){return!x.ws}),q=get(R.prev);if(!q||q.ws)q=v[0]||crear('Proyecto 1');R.act=q.id;act=q}
+    guardarReg();
+  },
+  entrarWS:function(id){var p=get(id);if(!p||!p.ws)return;if(!act.ws)R.prev=act.id;R.act=id;act=p;guardarReg()},
+  /* al volver al inicio se deja el espacio de trabajo y se retoma el proyecto que estaba abierto */
+  salirWS:function(){
+    if(!act.ws)return false;
+    var q=get(R.prev);if(!q||q.ws)q=R.list.filter(function(x){return!x.ws})[0];
+    if(!q){q=crear('Proyecto 1')}
+    R.act=q.id;act=q;guardarReg();return true;
+  },
   /* ---- enlace con la nube ---- */
   nube:function(id){var p=get(id);return p&&p.nube?{id:p.nube.id,rev:p.nube.rev,lm:p.nube.lm}:null},
   nubeFijar:function(id,info){var p=get(id);if(p){if(info)p.nube=info;else delete p.nube;guardarReg()}},
@@ -73,6 +114,7 @@ window.TKP={
     var p=get(id);if(!p)return;
     claves(p).forEach(function(c){if(!(c[0] in datos))rawDel(c[1])});
     Object.keys(datos).forEach(function(k){if(SC.test(k)&&typeof datos[k]==='string')rawSet(pk(p,k),datos[k])});
+    if(p.lk)Object.keys(p.lk).forEach(function(k){p.lk[k].r=-1});
     if(nom)p.nom=nom;p.mod=Date.now();guardarReg();return p.mod;
   },
   crearDesdeNube:function(nom,datos,nube){
@@ -90,8 +132,9 @@ window.TKP={
     var p=get(id);if(!p)return Promise.resolve();
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
-    if(!R.list.length){var q=crear('Proyecto 1');R.act=q.id}
-    else if(R.act===id)R.act=R.list[0].id;act=get(R.act);
+    var vis=R.list.filter(function(x){return!x.ws});
+    if(!vis.length){var q=crear('Proyecto 1');R.act=q.id}
+    else if(R.act===id)R.act=vis[0].id;act=get(R.act);
     guardarReg();
     return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(dbOf(p));r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}});
   },
@@ -149,6 +192,28 @@ function pastilla(){
   if(tt&&!document.getElementById('tn')&&!tt.dataset.tkp){tt.dataset.tkp=1;var tb=tt.querySelector('b'),sp=tt.querySelector('span');if(tb)tb.textContent=nom;if(sp)sp.remove();tt.style.cursor='pointer';tt.title='Proyecto abierto: '+nom+' (toque para cambiar)';tt.onclick=function(){location.href='../?proyectos'}}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pastilla);else pastilla();
+/* formularios asignados: aviso en la página y modo solo lectura */
+var RUTAS={'primer-reporte':'primer-reporte','segundo-reporte':'segundo-reporte','sci-201':'sci201','sci-202':'sci202','sci-205':'sci205','sci-206':'sci206','sci-207':'sci207','sci-211':'sci211','informe-situacion':'informe'};
+function asigPagina(){
+  var seg=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'').split('/').pop(),key=RUTAS[seg];if(!key)return;
+  var ro=false,txt='',enl='../',lab='Inicio';
+  if(act.ws){
+    if(act.ws.key===key){txt='Formulario asignado por '+act.ws.por+' · proyecto «'+act.ws.nomP+'». Se guarda en este dispositivo; para subirlo a la nube use «Sincronizar» en Formularios asignados.';enl='../?asignados';lab='Formularios asignados'}
+    else{ro=true;txt='Solo lectura: este no es el formulario que le asignaron.';enl='../?asignados';lab='Formularios asignados'}
+  }else if(act.lk&&act.lk[key]){
+    var l=act.lk[key];ro=true;txt='🔒 Asignado a '+(l.a||'otra persona')+' ('+({pendiente:'pendiente de aceptar',aceptada:'lo está llenando',terminada:'terminado'}[l.e]||l.e)+'). Solo lectura: usted lo puede ver pero no editar. Para llenarlo usted, revoque la asignación en Inicio.';lab='Inicio';
+  }
+  if(!txt)return;
+  var st=document.createElement('style');st.textContent='#tk-asg{position:sticky;top:0;z-index:2147483000;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#92400e;color:#fff;padding:8px 12px;font:600 14px/1.3 system-ui,sans-serif}#tk-asg a{color:#fff;background:#0004;border-radius:8px;padding:6px 10px;text-decoration:none;white-space:nowrap}@media print{#tk-asg{display:none!important}}';
+  document.head.appendChild(st);
+  var b=document.createElement('div');b.id='tk-asg';var sp=document.createElement('span');sp.textContent=txt;var a=document.createElement('a');a.href=enl;a.textContent=lab;b.appendChild(sp);b.appendChild(a);
+  document.body.insertBefore(b,document.body.firstChild);
+  if(!ro)return;
+  var OK=/^(pdf|cp|rad)$/;
+  function dis(){var es=document.querySelectorAll('input,select,textarea,button');for(var i=0;i<es.length;i++){var e=es[i];if(e.closest('#tk-asg')||e.closest('.sw')||OK.test(e.id))continue;if(!e.disabled)e.disabled=true}}
+  var tm=null;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(dis,0)}).observe(document.body,{childList:true,subtree:true});dis();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',asigPagina);else asigPagina();
 })();
 </script>
 <meta charset="utf-8">
