@@ -1450,11 +1450,9 @@ const TKG=(()=>{
 /* ---------- descargar y compartir (WhatsApp, correo, otras apps) ---------- */
 const TKX=(()=>{
   const st='min-height:46px;border-radius:10px;border:2px solid var(--pri);font:700 15px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;';
-  const html=(fmts,extra)=>'<h3>Descargar y compartir</h3>'+(extra||'')
+  const html=(fmts,extra)=>'<h3>Descargar</h3>'+(extra||'')
     +'<select id="xf" aria-label="Formato del archivo" style="width:100%;min-height:44px;font:15px system-ui;border-radius:10px;padding:0 8px;margin-bottom:8px">'+fmts.map(f=>'<option value="'+f[0]+'">'+f[1]+'</option>').join('')+'</select>'
-    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" data-xa="bajar" style="'+st+'background:var(--pri);color:#fff">Descargar</button><button type="button" data-xa="compartir" style="'+st+'background:transparent;color:var(--pri)">Compartir…</button></div>'
-    +'<p class="m" style="font-size:13px;margin-top:6px">Compartir abre el menú de su dispositivo: elija WhatsApp, correo u otra aplicación.</p>'
-    +'<div id="xsf" hidden><p class="m" style="font-size:13px;margin:6px 0">Este dispositivo no permite enviar el archivo directamente. Ya se descargó; abra uno de estos y adjúntelo:</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><a id="xwa" target="_blank" rel="noopener" style="'+st+'color:var(--pri)">WhatsApp</a><a id="xml" style="'+st+'color:var(--pri)">Correo</a></div></div>';
+    +'<button type="button" data-xa="bajar" style="'+st+'width:100%;background:var(--pri);color:#fff">Descargar</button>';
   const bajar=(blob,nom)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
   const TXT={kml:'text/plain',gpx:'text/plain',geojson:'text/plain',json:'text/plain'};
   async function entregar(blob,nom,acc,tit){

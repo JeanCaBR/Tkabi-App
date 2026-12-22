@@ -927,6 +927,49 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 //# sourceMappingURL=leaflet.js.map</script>
 <script>window.TKN_SDK='../nube-sdk.js';</script>
 <script>/* Tkabi · nube (cuentas + proyectos en Firestore). Se carga solo cuando se necesita. */
+/* Tkabi · validación estricta de los datos de la persona (la misma lista de caracteres que exigen las reglas de Firestore). */
+(function(){
+if(window.TKV)return;
+var P=[['CR','Costa Rica','506'],['MX','México','52'],['CO','Colombia','57'],['PA','Panamá','507'],['GT','Guatemala','502'],['SV','El Salvador','503'],['HN','Honduras','504'],['NI','Nicaragua','505'],['BZ','Belice','501'],['CU','Cuba','53'],['DO','República Dominicana','1'],['PR','Puerto Rico','1'],['VE','Venezuela','58'],['EC','Ecuador','593'],['PE','Perú','51'],['BO','Bolivia','591'],['CL','Chile','56'],['AR','Argentina','54'],['UY','Uruguay','598'],['PY','Paraguay','595'],['BR','Brasil','55'],['HT','Haití','509'],['JM','Jamaica','1'],['TT','Trinidad y Tobago','1'],['GY','Guyana','592'],['SR','Surinam','597'],['US','Estados Unidos','1'],['CA','Canadá','1'],['ES','España','34'],['PT','Portugal','351'],['FR','Francia','33'],['DE','Alemania','49'],['IT','Italia','39'],['GB','Reino Unido','44'],['CH','Suiza','41'],['AU','Australia','61'],['NZ','Nueva Zelanda','64'],['JP','Japón','81'],['CN','China','86'],['IN','India','91'],['ZA','Sudáfrica','27'],['MA','Marruecos','212'],['XX','Otro país','']];
+var RN=/^[\p{L}\p{M}][\p{L}\p{M} .'\u2019-]{1,99}$/u,RT=/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,'\u2019()\/&+-]{1,99}$/u,RE=/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})*\.[A-Za-z]{2,24}$/,RTEL=/^\+[1-9][0-9]{7,14}$/,RPAIS=/^[A-Z]{2}$/;
+var ET={nom:'Nombre completo',pai:'País',ciu:'Ciudad o localidad',pro:'Profesión u ocupación',org:'Organización o institución',tel:'Su teléfono',ecn:'Nombre del contacto de emergencia',ecr:'Relación con el contacto',ecc:'Teléfono del contacto de emergencia',ecm:'Correo del contacto de emergencia'};
+var MAXL={nom:100,ciu:80,pro:80,org:100,ecn:100,ecr:60,ecm:120};
+function txt(s){return String(s==null?'':s).normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g,' ').replace(/\s+/g,' ').trim()}
+function ok(k,v){
+  if(typeof v!=='string')return false;if(v==='')return true;
+  if(MAXL[k]&&v.length>MAXL[k])return false;
+  switch(k){
+    case'nom':case'ecn':return RN.test(v);
+    case'ciu':case'pro':case'org':case'ecr':return RT.test(v);
+    case'tel':case'ecc':return RTEL.test(v);
+    case'ecm':return RE.test(v);
+    case'pai':return RPAIS.test(v)&&P.some(function(x){return x[0]===v});
+  }return false}
+function tel(cod,num){var n=String(num||'').replace(/[\s().-]/g,'');if(!n)return'';if(!/^[0-9]{4,12}$/.test(n))return null;var t='+'+String(cod||'').replace(/\D/g,'')+n;return RTEL.test(t)?t:null}
+function msgCampo(k){
+  var m={nom:'solo letras, espacios, punto, apóstrofo y guion (2 a 100 caracteres)',pai:'elija un país de la lista',ciu:'use letras, números y signos simples (2 a 80 caracteres)',pro:'use letras, números y signos simples (2 a 80 caracteres)',org:'use letras, números y signos simples (2 a 100 caracteres)',tel:'escriba solo números, entre 4 y 12 dígitos, y elija el código de país',ecn:'solo letras, espacios, punto, apóstrofo y guion (2 a 100 caracteres)',ecr:'use letras y signos simples (2 a 60 caracteres)',ecc:'escriba solo números, entre 4 y 12 dígitos, y elija el código de país',ecm:'escriba un correo válido, por ejemplo nombre@correo.com'};
+  return ET[k]+': '+m[k]+'.'}
+/* d: valores finales (tel y ecc ya en formato +506…); devuelve {d, err} */
+function revisar(d,completo){
+  var o={},k,ks=['nom','pai','ciu','pro','org','tel','ecn','ecr','ecc','ecm'];
+  for(var i=0;i<ks.length;i++){k=ks[i];var v=txt(d[k]);if(k==='tel'||k==='ecc'||k==='pai')v=v.replace(/\s/g,'');
+    if(!ok(k,v))return{err:msgCampo(k)};o[k]=v}
+  if(completo){var f=['nom','pai','ciu','pro','org'];for(i=0;i<f.length;i++)if(!o[f[i]])return{err:'Complete su nombre, país, ciudad, profesión y organización.'}}
+  var e=[o.ecn,o.ecr,o.ecc||o.ecm].filter(Boolean).length;
+  if(e&&e<3)return{err:'Si indica un contacto de emergencia, complete su nombre, su relación con usted y un teléfono o un correo, o deje todo vacío.'};
+  return{d:o}}
+/* raw: lo que hay escrito en el formulario; tcod/eccod: códigos de país elegidos */
+function validar(raw,completo){
+  var d={nom:txt(raw.nom),pai:txt(raw.pai),ciu:txt(raw.ciu),pro:txt(raw.pro),org:txt(raw.org),ecn:txt(raw.ecn),ecr:txt(raw.ecr),ecm:txt(raw.ecm).toLowerCase()};
+  var t=tel(raw.tcod,raw.tel);if(t===null)return{err:msgCampo('tel')};d.tel=t;
+  var c=tel(raw.eccod,raw.ecc);if(c===null)return{err:msgCampo('ecc')};d.ecc=c;
+  return revisar(d,completo)}
+function nombrePais(i){for(var j=0;j<P.length;j++)if(P[j][0]===i)return P[j][1];return''}
+function codigoPais(i){for(var j=0;j<P.length;j++)if(P[j][0]===i)return P[j][2];return''}
+/* separa «+50688881234» en código y número */
+function partir(t){if(!RTEL.test(t||''))return null;var s=t.slice(1),best='';P.forEach(function(x){if(x[2]&&s.indexOf(x[2])===0&&x[2].length>best.length)best=x[2]});return best?{cod:best,num:s.slice(best.length)}:{cod:'',num:s}}
+window.TKV={paises:P,txt:txt,ok:ok,tel:tel,revisar:revisar,validar:validar,nombrePais:nombrePais,codigoPais:codigoPais,partir:partir};
+})();
 (function(){
 if(window.TKN)return;
 var TAM=400000,RUTA=window.TKN_SDK||'nube-sdk.js',cargando=null;
@@ -967,7 +1010,7 @@ function miPerfil(f){
   var ck='tkabi-perfil:'+u.uid;
   return cargar().then(function(){return B().perfil(u.uid)}).then(function(p){
     if(p)return p;
-    var nuevo=Object.assign({email:u.email||'',nom:u.nombre||'',rol:'consulta',max:3,t:Date.now()},PEND||{});PEND=null;
+    var nm=window.TKV.txt(u.nombre||'');if(!window.TKV.ok('nom',nm))nm='';var nuevo=Object.assign({email:u.email||'',nom:nm,rol:'consulta',max:3,t:Date.now()},PEND||{});PEND=null;
     return B().crearPerfil(u.uid,nuevo).then(function(){return nuevo});
   }).then(function(p){p=Object.assign({},p);if(esAdmin(u)){p.rol='admin';p.max=99}try{localStorage.setItem(ck,JSON.stringify(p))}catch(e){}PFC={uid:u.uid,t:Date.now(),p:p};return p})
   .catch(function(){var c=null;try{c=JSON.parse(localStorage.getItem(ck)||'null')}catch(e){}return c||(esAdmin(u)?{rol:'admin',max:99}:null)});
@@ -1101,13 +1144,13 @@ function visorLeer(pid,revConocida){
 var API={
   cargar:cargar,usuario:usuario,
   perfil:function(f){return miPerfil(f)},esAdmin:function(){return esAdmin(usuario())},
-  datosRegistro:function(d){PEND={};['nom','ciu','pro','org','ecn','ecr','ecc'].forEach(function(k){if(typeof d[k]==='string')PEND[k]=d[k].slice(0,k==='ecr'?60:100)});if(d.tv>0){PEND.tv=Math.floor(d.tv);PEND.ta=Math.floor(d.ta||Date.now())}},
+  datosRegistro:function(d){PEND={};['nom','pai','ciu','pro','org','tel','ecn','ecr','ecc','ecm'].forEach(function(k){var v=window.TKV.txt(d[k]);if(v&&window.TKV.ok(k,v))PEND[k]=v});if(d.tv>0){PEND.tv=Math.floor(d.tv);PEND.ta=Math.floor(d.ta||Date.now())}},
   guardarDatos:function(d){
     var u=usuario();if(!u||u.anonimo)return Promise.reject(new Error('Inicie sesión primero.'));
-    var o={nom:String(d.nom||'').slice(0,100),ciu:String(d.ciu||'').slice(0,80),pro:String(d.pro||'').slice(0,80),org:String(d.org||'').slice(0,100),ecn:String(d.ecn||'').slice(0,100),ecr:String(d.ecr||'').slice(0,60),ecc:String(d.ecc||'').slice(0,100)};
+    var r=window.TKV.revisar(d,false);if(r.err)return Promise.reject(new Error(r.err));
+    var o=r.d;
     if(d.tv>0){o.tv=Math.floor(d.tv);o.ta=Math.floor(d.ta||Date.now())}
-    d=o;
-    return cargar().then(function(){return B().fijarUsuario(u.uid,d)}).then(function(){return miPerfil(true)}).catch(function(e){throw err(e)});
+    return cargar().then(function(){return B().fijarUsuario(u.uid,o)}).then(function(){return miPerfil(true)}).catch(function(e){throw err(e)});
   },
   enviarMensaje:enviarMensaje,enviadosHoy:enviadosHoy,
   mensajes:envolver(function(){return B().mensajes()}),leerMensaje:envolver(function(id){return B().leerMensaje(id)}),borrarMensaje:envolver(function(id){return B().borrarMensaje(id)}),
@@ -1631,11 +1674,9 @@ const TKG=(()=>{
 /* ---------- descargar y compartir (WhatsApp, correo, otras apps) ---------- */
 const TKX=(()=>{
   const st='min-height:46px;border-radius:10px;border:2px solid var(--pri);font:700 15px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;';
-  const html=(fmts,extra)=>'<h3>Descargar y compartir</h3>'+(extra||'')
+  const html=(fmts,extra)=>'<h3>Descargar</h3>'+(extra||'')
     +'<select id="xf" aria-label="Formato del archivo" style="width:100%;min-height:44px;font:15px system-ui;border-radius:10px;padding:0 8px;margin-bottom:8px">'+fmts.map(f=>'<option value="'+f[0]+'">'+f[1]+'</option>').join('')+'</select>'
-    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" data-xa="bajar" style="'+st+'background:var(--pri);color:#fff">Descargar</button><button type="button" data-xa="compartir" style="'+st+'background:transparent;color:var(--pri)">Compartir…</button></div>'
-    +'<p class="m" style="font-size:13px;margin-top:6px">Compartir abre el menú de su dispositivo: elija WhatsApp, correo u otra aplicación.</p>'
-    +'<div id="xsf" hidden><p class="m" style="font-size:13px;margin:6px 0">Este dispositivo no permite enviar el archivo directamente. Ya se descargó; abra uno de estos y adjúntelo:</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><a id="xwa" target="_blank" rel="noopener" style="'+st+'color:var(--pri)">WhatsApp</a><a id="xml" style="'+st+'color:var(--pri)">Correo</a></div></div>';
+    +'<button type="button" data-xa="bajar" style="'+st+'width:100%;background:var(--pri);color:#fff">Descargar</button>';
   const bajar=(blob,nom)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
   const TXT={kml:'text/plain',gpx:'text/plain',geojson:'text/plain',json:'text/plain'};
   async function entregar(blob,nom,acc,tit){

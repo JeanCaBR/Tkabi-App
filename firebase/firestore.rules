@@ -36,16 +36,27 @@ service cloud.firestore {
     }
 
     // Datos de perfil (nombre, ciudad, profesión, organización): textos cortos; los que falten cuentan como vacíos.
+    // Los datos de perfil solo admiten letras, números y signos simples: no se aceptan <, >, comillas dobles,
+    // barras invertidas, saltos de línea ni otros caracteres de control. El cliente aplica la misma lista.
+    function nomOk(v) { return v is string && v.size() >= 2 && v.size() <= 100 && v.matches("^[\\p{L}\\p{M}][\\p{L}\\p{M} .'\\x{2019}-]{1,99}$"); }
+    function txtOk(v, n) { return v is string && v.size() >= 2 && v.size() <= n && v.matches("^[\\p{L}\\p{M}\\p{N}][\\p{L}\\p{M}\\p{N} .,'\\x{2019}()/&+-]{1,99}$"); }
+    function telOk(v) { return v is string && v.matches('^\\+[1-9][0-9]{7,14}$'); }
+    function mailOk(v) { return v is string && v.size() <= 120 && v.matches('^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63})*\\.[A-Za-z]{2,24}$'); }
     function datosOk() {
       let d = request.resource.data;
-      return d.get('nom', '') is string && d.get('nom', '').size() <= 120
-        && d.get('ciu', '') is string && d.get('ciu', '').size() <= 80
-        && d.get('pro', '') is string && d.get('pro', '').size() <= 80
-        && d.get('org', '') is string && d.get('org', '').size() <= 100
-        // contacto de emergencia (opcional y privado) y aceptación de los términos (versión y fecha)
-        && d.get('ecn', '') is string && d.get('ecn', '').size() <= 100
-        && d.get('ecr', '') is string && d.get('ecr', '').size() <= 60
-        && d.get('ecc', '') is string && d.get('ecc', '').size() <= 100
+      return (d.get('nom', '') == '' || nomOk(d.get('nom', '')))
+        && (d.get('pai', '') == '' || (d.get('pai', '') is string && d.get('pai', '').matches('^[A-Z]{2}$')))
+        && (d.get('ciu', '') == '' || txtOk(d.get('ciu', ''), 80))
+        && (d.get('pro', '') == '' || txtOk(d.get('pro', ''), 80))
+        && (d.get('org', '') == '' || txtOk(d.get('org', ''), 100))
+        && (d.get('tel', '') == '' || telOk(d.get('tel', '')))
+        // contacto de emergencia (opcional y privado): si hay nombre, deben ir también la relación y un teléfono o correo
+        && (d.get('ecn', '') == '' || nomOk(d.get('ecn', '')))
+        && (d.get('ecr', '') == '' || txtOk(d.get('ecr', ''), 60))
+        && (d.get('ecc', '') == '' || telOk(d.get('ecc', '')))
+        && (d.get('ecm', '') == '' || mailOk(d.get('ecm', '')))
+        && (d.get('ecn', '') == '' || (d.get('ecr', '') != '' && (d.get('ecc', '') != '' || d.get('ecm', '') != '')))
+        // aceptación de los términos (versión y fecha)
         && d.get('tv', 0) is int && d.get('tv', 0) >= 0 && d.get('tv', 0) <= 100
         && d.get('ta', 0) is number;
     }
@@ -56,7 +67,7 @@ service cloud.firestore {
       allow get: if login() && (request.auth.uid == uid || admin());
       allow list: if admin();
       allow create: if login() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['email', 'nom', 'ciu', 'pro', 'org', 'ecn', 'ecr', 'ecc', 'tv', 'ta', 'rol', 'max', 't'])
+        && request.resource.data.keys().hasOnly(['email', 'nom', 'pai', 'ciu', 'pro', 'org', 'tel', 'ecn', 'ecr', 'ecc', 'ecm', 'tv', 'ta', 'rol', 'max', 't'])
         && datosOk()
         && request.resource.data.rol == 'consulta'
         && request.resource.data.max == 3
@@ -64,7 +75,7 @@ service cloud.firestore {
         && request.resource.data.t is number;
       // Cada persona puede completar o corregir sus propios datos, pero no su rol ni su límite.
       allow update: if login() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom', 'ciu', 'pro', 'org', 'ecn', 'ecr', 'ecc', 'tv', 'ta'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom', 'pai', 'ciu', 'pro', 'org', 'tel', 'ecn', 'ecr', 'ecc', 'ecm', 'tv', 'ta'])
         && datosOk()
         && request.resource.data.get('tv', 0) >= resource.data.get('tv', 0);
       allow update: if admin()
