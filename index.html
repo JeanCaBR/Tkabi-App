@@ -1496,8 +1496,16 @@ $('#plist').onclick=function(e){
   if(a==='ren'){var n=prompt('Nuevo nombre',p.nom);if(n&&n.trim()){T.renombrar(id,n);pintar()}return}
   if(a==='dup'){b.disabled=true;msg('Duplicando…');T.duplicar(id).then(function(){pintar();msg('Proyecto duplicado.')}).catch(function(){b.disabled=false;msg('No se pudo duplicar.')});return}
   if(a==='del'){
-    if(!confirm('¿Eliminar el proyecto «'+p.nom+'»?\n\nSe borrarán su mapa, formularios y fotos de este dispositivo. No se puede deshacer. Se recomienda exportarlo antes.'))return;
-    T.eliminar(id).then(function(){pintar();msg('Proyecto eliminado.')});return;
+    var enN=!!T.nube(id)&&!!U;
+    if(!confirm('¿Eliminar el proyecto «'+p.nom+'»?\n\nSe borrarán su mapa, formularios y fotos de este dispositivo'+(enN?' y también su copia en la nube (si usted es el dueño), con los formularios asignados y los enlaces compartidos. Los otros dispositivos de su cuenta conservan lo que ya tengan guardado y pueden volver a subirlo':'')+'. No se puede deshacer. Se recomienda exportarlo antes.'))return;
+    var local=function(t){T.eliminar(id).then(function(){delete EST[id];pintar();msg(t||'Proyecto eliminado.')})};
+    if(!enN){local();return}
+    b.disabled=true;msg('Borrando también de la nube…');
+    N.quitarDeNube(id).then(function(){local('Proyecto eliminado de este dispositivo y de la nube.')}).catch(function(x){
+      /* si no es el dueño o la copia es de otra cuenta, no hay nada que borrar en la nube: solo se quita de este dispositivo */
+      if(x&&(x.code==='permission-denied'||/^Solo el due/.test(x.message||''))){local('Proyecto eliminado de este dispositivo. La copia en la nube es de otra cuenta y no se tocó.');return}
+      b.disabled=false;msg('No se pudo borrar de la nube y por eso no se eliminó nada ('+x.message+'). Revise la conexión e intente de nuevo.');
+    });return;
   }
   if(a==='exp'){
     var inc=true;
