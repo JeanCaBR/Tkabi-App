@@ -150,7 +150,7 @@
     });
   }
 
-  window.TKNativo = { google: google, seguir: seguir, leerYa: leer, atras: atras };
+  window.TKNativo = { google: google, borrarTracks: function () { return N().trackBorrar({}); }, seguir: seguir, leerYa: leer, atras: atras };
   document.addEventListener('DOMContentLoaded', function () {
     var s = document.createElement('style'); s.textContent = '#recau{display:none!important}'; document.head.appendChild(s);
   });

@@ -122,6 +122,15 @@ public class TkabiNativoPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Detiene la grabación y borra los puntos guardados de todos los tracks. */
+    @PluginMethod
+    public void trackBorrar(PluginCall call) {
+        getContext().stopService(new Intent(getContext(), TrackService.class));
+        File[] l = TrackArchivo.carpeta(getContext()).listFiles();
+        if (l != null) for (File f : l) f.delete();
+        call.resolve();
+    }
+
     /** Devuelve los puntos guardados a partir de «pos» (en bytes); solo líneas completas. */
     @PluginMethod
     public void trackLeer(PluginCall call) {

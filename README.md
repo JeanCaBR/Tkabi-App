@@ -121,6 +121,10 @@ Al crear la cuenta se piden nombre, país, ciudad, teléfono personal opcional (
 
 Los datos se validan igual en la app y en las reglas de Firestore: solo letras, números y signos simples (sin `<`, `>`, comillas dobles ni barras), teléfonos en formato internacional `+código número` y correos con formato válido. Al cambiar estas reglas hay que volver a publicar `firebase/firestore.rules`.
 
+### Eliminar la cuenta
+
+En *Su cuenta → Eliminar mi cuenta* (o en `eliminar-cuenta/`, la dirección que pide Google Play) cada persona borra su cuenta, tras confirmar su identidad: perfil, mensajes, proyectos en la nube con sus formularios, QR y enlaces, y los formularios que asignó. Lo del dispositivo se conserva salvo que marque la casilla. La cuenta del administrador no se puede eliminar desde la app. Requiere publicar `firebase/firestore.rules`; con las reglas anteriores la app se detiene antes de borrar nada.
+
 ### Fotos, notas y áreas propias
 
 En el Mapa del incendio y en el visor de mapas compartidos, cada punto, nota o área propia se puede nombrar, describir, pintar de otro color y acompañar de **hasta 12 fotos** (cámara o galería). Las fotos se guardan solo en el dispositivo (IndexedDB) y nunca se suben a la nube; al descargar en **KMZ** viajan dentro del archivo y aparecen en la descripción de cada elemento. El código está en `fotos.js` (módulo `TKF`). Los puntos antiguos con una sola foto (`foto`) se leen sin cambios; al editarlos pasan a la lista `fotos`.

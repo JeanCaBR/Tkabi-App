@@ -83,7 +83,8 @@ service cloud.firestore {
         && request.resource.data.rol in ['consulta', 'editor']
         && request.resource.data.max is int
         && request.resource.data.max >= 0 && request.resource.data.max <= 50;
-      allow delete: if admin();
+      // El administrador, o la propia persona cuando elimina su cuenta.
+      allow delete: if admin() || (login() && request.auth.uid == uid);
     }
 
     // Buzón de sugerencias y soporte: mensajes cortos (máx. 300 caracteres) y, como mucho, 3 por persona y día.
@@ -108,10 +109,13 @@ service cloud.firestore {
         && request.resource.data.txt.size() >= 5 && request.resource.data.txt.size() <= 300
         && request.resource.data.t == request.time
         && request.resource.data.leido == false;
-      allow get, list: if admin();
+      // Cada persona puede leer los suyos, y borrarlos solo al eliminar su cuenta (junto con su perfil),
+      // para que borrar mensajes no sirva para saltarse el límite diario.
+      allow get, list: if admin() || (login() && resource.data.uid == request.auth.uid);
       allow update: if admin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leido']);
-      allow delete: if admin();
+      allow delete: if admin() || (login() && resource.data.uid == request.auth.uid
+        && !existsAfter(/databases/$(database)/documents/usuarios/$(request.auth.uid)));
     }
 
     // ---- Formularios asignados ----
@@ -123,7 +127,7 @@ service cloud.firestore {
       allow create, update: if admin()
         && request.resource.data.keys().hasOnly(['uid', 't'])
         && request.resource.data.uid is string && request.resource.data.t is number;
-      allow delete: if admin();
+      allow delete: if admin() || (login() && resource.data.uid == request.auth.uid);
     }
 
     // Una asignación por formulario y proyecto: «{proyecto}__{formulario}». La crea el dueño del proyecto (con su contenido
@@ -246,6 +250,8 @@ service cloud.firestore {
         allow read: if login() && (
           rolDe(pid) in ['owner', 'editor', 'viewer']
           || (esVisor(pid) && docId.matches('mapa-incendio(~[0-9]+)?')));
+        // El dueño siempre puede borrar lo suyo, aunque ya no sea editor.
+        allow delete: if esDueno(pid);
         allow write: if login() && editor() && rolDe(pid) in ['owner', 'editor']
           && docId.matches('(primer-reporte|segundo-reporte|mapa-incendio|sci-cab|sci(201|202|205|206|207|211)|informe)(~[0-9]+)?')
           && (request.method == 'delete'
