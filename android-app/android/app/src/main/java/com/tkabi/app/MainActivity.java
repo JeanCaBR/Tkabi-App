@@ -1,5 +1,6 @@
 package com.tkabi.app;
 
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.RenderProcessGoneDetail;
@@ -15,6 +16,8 @@ import com.getcapacitor.BridgeWebViewClient;
 import java.util.Map;
 
 public class MainActivity extends BridgeActivity {
+
+    private boolean lista = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -44,6 +47,28 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         );
+
+        lista = true;
+        if (savedInstanceState == null) abrirEnlace(getIntent());
+    }
+
+    /** La app ya estaba abierta y se tocó un enlace o se escaneó un QR de Tkabi. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (lista) abrirEnlace(intent);
+    }
+
+    private void abrirEnlace(Intent i) {
+        if (i == null || !Intent.ACTION_VIEW.equals(i.getAction())) return;
+        // al volver desde «apps recientes» Android repite el último enlace: no se abre otra vez
+        if ((i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        Uri u = i.getData();
+        Bridge b = getBridge();
+        if (u == null || b == null || !"https".equals(u.getScheme()) || !b.getHost().equalsIgnoreCase(u.getHost())) return;
+        String p = u.getPath();
+        if (p == null || !(p.equals("/Tkabi-App/") || p.startsWith("/Tkabi-App/ver/"))) return;
+        b.getWebView().loadUrl(u.toString());
     }
 
     /** Cada herramienta vive en su carpeta: «…/mapa/» debe abrir «…/mapa/index.html». */
