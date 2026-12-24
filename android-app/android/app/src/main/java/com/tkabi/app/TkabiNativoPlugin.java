@@ -1,0 +1,335 @@
+package com.tkabi.app;
+
+import android.Manifest;
+import android.content.ClipData;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.location.LocationManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.Environment;
+import android.os.ParcelFileDescriptor;
+import android.os.PowerManager;
+import android.print.PageRange;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.provider.MediaStore;
+import android.provider.Settings;
+import android.util.Base64;
+import android.webkit.MimeTypeMap;
+import android.widget.Toast;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.UUID;
+
+/** Lo que la parte web de Tkabi le pide a Android: track, archivos, compartir e impresión. */
+@CapacitorPlugin(
+    name = "TkabiNativo",
+    permissions = {
+        @Permission(alias = "ubicacion", strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }),
+        @Permission(alias = "avisos", strings = { "android.permission.POST_NOTIFICATIONS" })
+    }
+)
+public class TkabiNativoPlugin extends Plugin {
+
+    private static final int LECTURA_MAX = 256 * 1024;
+    private boolean avisosPedidos = false;
+
+    // ---------- track ----------
+
+    @PluginMethod
+    public void trackIniciar(PluginCall call) {
+        if (getPermissionState("ubicacion") != PermissionState.GRANTED) {
+            requestPermissionForAlias("ubicacion", call, "trasUbicacion");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33 && !avisosPedidos && getPermissionState("avisos") != PermissionState.GRANTED) {
+            avisosPedidos = true;
+            requestPermissionForAlias("avisos", call, "trasAvisos");
+            return;
+        }
+        arrancar(call);
+    }
+
+    @PermissionCallback
+    private void trasUbicacion(PluginCall call) {
+        if (getPermissionState("ubicacion") == PermissionState.GRANTED) trackIniciar(call);
+        else call.reject("Permita la ubicación «precisa» para grabar el track.");
+    }
+
+    /** Sin el permiso de avisos el track se graba igual; solo no se ve la notificación. */
+    @PermissionCallback
+    private void trasAvisos(PluginCall call) {
+        arrancar(call);
+    }
+
+    private void arrancar(PluginCall call) {
+        String id = call.getString("id", "");
+        if (id == null || id.isEmpty()) {
+            call.reject("Falta el track.");
+            return;
+        }
+        Context c = getContext();
+        TrackArchivo.limpiar(c);
+        try {
+            ContextCompat.startForegroundService(c, new Intent(c, TrackService.class).putExtra(TrackService.EXTRA_ID, id));
+        } catch (RuntimeException e) {
+            call.reject("Android no permitió iniciar la grabación. Abra la app e intente de nuevo.", e);
+            return;
+        }
+        PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        JSObject r = new JSObject();
+        r.put("optimizada", !pm.isIgnoringBatteryOptimizations(c.getPackageName()));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void trackDetener(PluginCall call) {
+        getContext().stopService(new Intent(getContext(), TrackService.class));
+        call.resolve();
+    }
+
+    /** Devuelve los puntos guardados a partir de «pos» (en bytes); solo líneas completas. */
+    @PluginMethod
+    public void trackLeer(PluginCall call) {
+        Context c = getContext();
+        File f = TrackArchivo.puntos(c, call.getString("id", ""));
+        long pos = call.getLong("pos", 0L);
+        String puntos = "";
+        try {
+            if (f.exists() && f.length() > pos) {
+                try (RandomAccessFile a = new RandomAccessFile(f, "r")) {
+                    byte[] b = new byte[(int) Math.min(LECTURA_MAX, a.length() - pos)];
+                    a.seek(pos);
+                    a.readFully(b);
+                    int n = b.length;
+                    while (n > 0 && b[n - 1] != '\n') n--;
+                    puntos = new String(b, 0, n, StandardCharsets.UTF_8);
+                    pos += n;
+                }
+            }
+        } catch (IOException e) {
+            call.reject("No se pudo leer el track.", e);
+            return;
+        }
+        LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        JSObject r = new JSObject();
+        r.put("puntos", puntos);
+        r.put("pos", pos);
+        r.put("activo", TrackArchivo.activo(c).exists());
+        r.put("gps", lm.isProviderEnabled(LocationManager.GPS_PROVIDER));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void abrirAjustes(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null));
+        getActivity().startActivity(i);
+        call.resolve();
+    }
+
+    // ---------- archivos ----------
+
+    private File salida() {
+        return new File(getContext().getCacheDir(), "salida");
+    }
+
+    /** «ref» es «carpeta/nombre» dentro de la carpeta temporal; no se acepta ninguna otra ruta. */
+    private File deRef(String ref) throws IOException {
+        File f = new File(salida(), ref == null ? "" : ref).getCanonicalFile();
+        if (!f.getPath().startsWith(salida().getCanonicalPath() + File.separator) || !f.isFile()) throw new IOException("Archivo no válido");
+        return f;
+    }
+
+    @PluginMethod
+    public void archivoCrear(PluginCall call) {
+        String nombre = call.getString("nombre", "archivo").replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "-").trim();
+        if (nombre.isEmpty() || nombre.startsWith(".")) nombre = "archivo" + nombre;
+        try {
+            borrarViejos();
+            String dir = UUID.randomUUID().toString();
+            File d = new File(salida(), dir);
+            if (!d.mkdirs() || !new File(d, nombre).createNewFile()) throw new IOException("Sin espacio");
+            JSObject r = new JSObject();
+            r.put("ref", dir + "/" + nombre);
+            call.resolve(r);
+        } catch (IOException e) {
+            call.reject("No se pudo crear el archivo.", e);
+        }
+    }
+
+    private void borrarViejos() {
+        File[] l = salida().listFiles();
+        if (l == null) return;
+        for (File d : l) {
+            if (System.currentTimeMillis() - d.lastModified() < 24L * 60 * 60 * 1000) continue;
+            File[] h = d.listFiles();
+            if (h != null) for (File f : h) f.delete();
+            d.delete();
+        }
+    }
+
+    @PluginMethod
+    public void archivoAgregar(PluginCall call) {
+        try (FileOutputStream o = new FileOutputStream(deRef(call.getString("ref")), true)) {
+            o.write(Base64.decode(call.getString("datos", ""), Base64.DEFAULT));
+            call.resolve();
+        } catch (IOException | IllegalArgumentException e) {
+            call.reject("No se pudo escribir el archivo.", e);
+        }
+    }
+
+    @PluginMethod
+    public void archivoGuardar(PluginCall call) {
+        try {
+            File f = deRef(call.getString("ref"));
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                // Android 8 y 9: se abre el menú de compartir para elegir dónde guardarlo, sin pedir permiso de almacenamiento
+                ArrayList<Uri> l = new ArrayList<>();
+                l.add(uri(f));
+                enviar(l, f.getName(), "");
+                call.resolve();
+                return;
+            }
+            ContentResolver cr = getContext().getContentResolver();
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, f.getName());
+            // tipo genérico: así Android respeta la extensión (.kml, .gpkg, .tkabi…) y no le agrega otra
+            v.put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream");
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Tkabi");
+            v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+            Uri u = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+            if (u == null) throw new IOException("Descargas no disponible");
+            try (OutputStream o = cr.openOutputStream(u)) {
+                if (o == null) throw new IOException("Descargas no disponible");
+                Files.copy(f.toPath(), o);
+            } catch (IOException e) {
+                cr.delete(u, null, null);
+                throw e;
+            }
+            v.clear();
+            v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            cr.update(u, v, null, null);
+            String nombre = f.getName();
+            getActivity().runOnUiThread(() ->
+                Toast.makeText(getContext(), "Guardado en Descargas/Tkabi: " + nombre, Toast.LENGTH_LONG).show()
+            );
+            call.resolve();
+        } catch (IOException | RuntimeException e) {
+            call.reject("No se pudo guardar en Descargas.", e);
+        }
+    }
+
+    // ---------- compartir ----------
+
+    private Uri uri(File f) {
+        return FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+    }
+
+    @PluginMethod
+    public void compartir(PluginCall call) {
+        try {
+            ArrayList<Uri> l = new ArrayList<>();
+            JSArray refs = call.getArray("refs", new JSArray());
+            for (int i = 0; i < refs.length(); i++) l.add(uri(deRef(refs.optString(i))));
+            enviar(l, call.getString("titulo", ""), call.getString("texto", ""));
+            call.resolve();
+        } catch (IOException | RuntimeException e) {
+            call.reject("No se pudo compartir.", e);
+        }
+    }
+
+    private void enviar(ArrayList<Uri> archivos, String titulo, String texto) {
+        Intent i = new Intent(archivos.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
+        i.setType(archivos.isEmpty() ? "text/plain" : archivos.size() > 1 ? "*/*" : tipo(archivos.get(0)));
+        i.putExtra(Intent.EXTRA_SUBJECT, titulo);
+        if (texto != null && !texto.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, texto);
+        if (archivos.size() > 1) i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, archivos);
+        else if (!archivos.isEmpty()) i.putExtra(Intent.EXTRA_STREAM, archivos.get(0));
+        if (!archivos.isEmpty()) {
+            ClipData cd = ClipData.newRawUri("", archivos.get(0));
+            for (int k = 1; k < archivos.size(); k++) cd.addItem(new ClipData.Item(archivos.get(k)));
+            i.setClipData(cd);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        }
+        getActivity().startActivity(Intent.createChooser(i, titulo));
+    }
+
+    private static String tipo(Uri u) {
+        String n = u.getLastPathSegment();
+        String ext = n == null ? "" : n.substring(n.lastIndexOf('.') + 1).toLowerCase();
+        String m = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+        return m == null ? "application/octet-stream" : m;
+    }
+
+    // ---------- PDF ----------
+
+    /** Abre la ventana de impresión de Android, que incluye «Guardar como PDF». Responde al cerrarse. */
+    @PluginMethod
+    public void imprimir(PluginCall call) {
+        String t = call.getString("titulo", "Tkabi").replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "-");
+        getActivity().runOnUiThread(() -> {
+            try {
+                PrintManager pm = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
+                PrintDocumentAdapter web = getBridge().getWebView().createPrintDocumentAdapter(t);
+                pm.print(t, new AlTerminar(web, call), new PrintAttributes.Builder().build());
+            } catch (RuntimeException e) {
+                call.reject("No se pudo preparar el PDF.", e);
+            }
+        });
+    }
+
+    private static class AlTerminar extends PrintDocumentAdapter {
+
+        private final PrintDocumentAdapter web;
+        private final PluginCall call;
+
+        AlTerminar(PrintDocumentAdapter web, PluginCall call) {
+            this.web = web;
+            this.call = call;
+        }
+
+        @Override
+        public void onStart() {
+            web.onStart();
+        }
+
+        @Override
+        public void onLayout(PrintAttributes a, PrintAttributes n, CancellationSignal s, LayoutResultCallback cb, Bundle extras) {
+            web.onLayout(a, n, s, cb, extras);
+        }
+
+        @Override
+        public void onWrite(PageRange[] pages, ParcelFileDescriptor destination, CancellationSignal s, WriteResultCallback cb) {
+            web.onWrite(pages, destination, s, cb);
+        }
+
+        @Override
+        public void onFinish() {
+            web.onFinish();
+            call.resolve();
+        }
+    }
+}

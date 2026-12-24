@@ -1,0 +1,11 @@
+{
+  "appId": "com.tkabi.app",
+  "appName": "Tkabi App",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "jeancabr.github.io",
+    "appStartPath": "/Tkabi-App/index.html"
+  },
+  "android": { "backgroundColor": "#eef1ea" }
+}
