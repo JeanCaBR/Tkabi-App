@@ -1,0 +1,48 @@
+# Construye el paquete firmado (.aab) para la Play Store al crear una etiqueta «tienda-…».
+# Necesita los secretos TKABI_JKS_BASE64 y TKABI_CLAVE en Settings → Secrets and variables → Actions.
+name: App de Android (Play Store)
+
+on:
+  push:
+    tags: ["tienda-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Preparar la web
+        run: |
+          npm ci
+          npm run sync
+      - name: Construir el paquete firmado
+        env:
+          JKS_BASE64: ${{ secrets.TKABI_JKS_BASE64 }}
+          TKABI_CLAVE: ${{ secrets.TKABI_CLAVE }}
+        run: |
+          if [ -z "$JKS_BASE64" ] || [ -z "$TKABI_CLAVE" ]; then echo "::error::Faltan los secretos de firma"; exit 1; fi
+          export TKABI_JKS="$RUNNER_TEMP/tkabi.jks"
+          echo "$JKS_BASE64" | base64 -d > "$TKABI_JKS"
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+          rm -f "$TKABI_JKS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tkabi-play-store
+          path: android-app/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error

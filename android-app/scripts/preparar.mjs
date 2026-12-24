@@ -24,6 +24,8 @@ fs.writeFileSync(path.join(WWW, 'index.html'), '<!doctype html><meta charset="ut
 const RELOJ = "REC.estado==='rec'&&document.visibilityState==='visible'&&Date.now()-REC.ult>45000";
 const PANT = 'try{if(navigator.wakeLock&&';
 const comunes = [
+  /* Google Play exige explicar el uso de la ubicación en segundo plano antes de pedir el permiso */
+  ['function esperarGPS(){', 'function esperarGPS(){if(window.TKNativo&&!TKNativo.avisoUbicacion())return;'],
   ['REC.ult=Date.now();mostrarYo(c);', 'REC.ult=Date.now();if(!window.TKLOTE)mostrarYo(c);'],
   ['TL.clearLayers();pintarTrack(t,true);recUI();\n  if(REC.n%5', 'if(window.TKLOTE)return;TL.clearLayers();pintarTrack(t,true);recUI();\n  if(REC.n%5'],
   [RELOJ, '!window.TKNativo&&' + RELOJ],

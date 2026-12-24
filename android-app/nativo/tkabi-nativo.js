@@ -150,7 +150,15 @@
     });
   }
 
-  window.TKNativo = { google: google, borrarTracks: function () { return N().trackBorrar({}); }, seguir: seguir, leerYa: leer, atras: atras };
+  /* ---------- aviso previo al permiso de ubicación (una vez, al aceptar) ---------- */
+  function avisoUbicacion() {
+    try { if (localStorage.getItem('tkabi-aviso-gps') === '1') return true; } catch (e) {}
+    var ok = confirm('Tkabi App recopila su ubicación para grabar el track (recorrido), incluso cuando la app está cerrada o no se está usando, por ejemplo con la pantalla bloqueada.\n\nSolo ocurre mientras usted graba un track. El recorrido se guarda en su teléfono y llega a la nube únicamente si usted guarda ahí el proyecto.\n\n¿Continuar?');
+    if (ok) try { localStorage.setItem('tkabi-aviso-gps', '1'); } catch (e) {}
+    return ok;
+  }
+
+  window.TKNativo = { avisoUbicacion: avisoUbicacion, google: google, borrarTracks: function () { return N().trackBorrar({}); }, seguir: seguir, leerYa: leer, atras: atras };
   document.addEventListener('DOMContentLoaded', function () {
     var s = document.createElement('style'); s.textContent = '#recau{display:none!important}'; document.head.appendChild(s);
   });

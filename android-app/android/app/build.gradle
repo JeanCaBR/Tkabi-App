@@ -27,6 +27,15 @@ android {
             keyAlias 'prueba'
             keyPassword 'tkabi-prueba'
         }
+        // Clave de la Play Store: llega por variables secretas de GitHub Actions.
+        if (System.getenv('TKABI_JKS')) {
+            tienda {
+                storeFile file(System.getenv('TKABI_JKS'))
+                storePassword System.getenv('TKABI_CLAVE')
+                keyAlias 'tkabi'
+                keyPassword System.getenv('TKABI_CLAVE')
+            }
+        }
     }
     buildTypes {
         debug {
@@ -37,6 +46,7 @@ android {
         }
         release {
             minifyEnabled false
+            if (System.getenv('TKABI_JKS')) signingConfig signingConfigs.tienda
             resValue 'string', 'app_name', 'Tkabi App'
             resValue 'string', 'title_activity_main', 'Tkabi App'
         }
