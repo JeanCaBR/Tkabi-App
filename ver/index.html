@@ -2293,7 +2293,8 @@ $('#ccn').onclick=()=>{if(modo==='area')ponerModo('area')};
 $('#cun').onclick=()=>{PA.pop();pintarPA()};
 $('#cfi').onclick=()=>{
   if(modo==='regla'){ponerModo('regla');return}
-  if(PA.length<3){toast('Marque al menos 3 puntos',2500);return}
+  if(!PA.length){ponerModo('area');return} /* sin puntos: sale sin dibujar */
+  if(PA.length<3){toast('Marque al menos 3 puntos para cerrar el área, o use Deshacer para quitarlos',2500);return}
   const na={id:Date.now().toString(36),pts:PA.slice(),t:Date.now()};MIO.areas.push(na);gmio();ponerModo('area');pintarMio();toast('Área guardada en este dispositivo',2500);editarArea(na,true);
 };
 const GP=L.layerGroup().addTo(map);

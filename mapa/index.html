@@ -2647,12 +2647,13 @@ $('#bu').onclick=()=>{
 $('#bf').onclick=()=>{
   if(mode==='grilla'){terminarGrilla();return}
   if(mode==='regla'){mode=null;pts=[];$('#hint').hidden=true;pintar();return}
+  if((mode==='area'||mode==='linea')&&!pts.length){modo(mode);return} /* sin puntos: sale sin dibujar */
   const d=new Date(),h=p2(d.getHours())+':'+p2(d.getMinutes());
   if(mode==='area'){
-    if(pts.length<3){toast('Marque al menos 3 puntos para cerrar el área',2500);return}
+    if(pts.length<3){toast('Marque al menos 3 puntos para cerrar el área, o use Deshacer para quitarlos',2500);return}
     M.areas.push({pts:pts.slice(),hora:h,t:atype});U.push('areas');
   }else if(mode==='linea'){
-    if(pts.length<2){toast('Marque al menos 2 puntos para trazar la línea',2500);return}
+    if(pts.length<2){toast('Marque al menos 2 puntos para trazar la línea, o use Deshacer para quitarlos',2500);return}
     M.lines.push(ltype==='per'?{t:'per',n:LC.n.trim(),c:LC.c,f:LC.f,w:LC.w,pts:pts.slice(),hora:h}:{t:ltype,pts:pts.slice(),hora:h});U.push('lines');
   }
   pts=[];guardar();mode=null;sel=null;$('#hint').hidden=true;pintar();

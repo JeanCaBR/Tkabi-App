@@ -4,6 +4,8 @@
         <item name="colorPrimary">#1F4D3A</item>
         <item name="colorPrimaryDark">#1F4D3A</item>
         <item name="colorAccent">#2F7A5B</item>
+        <!-- se ve detrás de la hora y de la barra de navegación -->
+        <item name="android:windowBackground">@color/fondo</item>
     </style>
 
     <style name="AppTheme.NoActionBar" parent="AppTheme" />

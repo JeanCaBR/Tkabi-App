@@ -83,8 +83,11 @@ const poner = d => {
     if (e.isDirectory()) poner(p);
     else if (e.name.endsWith('.html')) {
       const s = fs.readFileSync(p, 'utf8');
-      const t = s.replace(/<head[^>]*>|<meta charset[^>]*>/i, m => m + '<script src="/Tkabi-App/nativo/tkabi-nativo.js"></script>');
-      if (t === s) { console.error('Sin <head>: ' + p); process.exit(1); }
+      /* sin «viewport-fit=cover» Android deja libres la barra de la hora y la de navegación en todas las páginas */
+      const v = s.replace(',viewport-fit=cover', '');
+      if (/viewport-fit/.test(v)) { console.error('viewport-fit escrito de otra forma: ' + p); process.exit(1); }
+      const t = v.replace(/<head[^>]*>|<meta charset[^>]*>/i, m => m + '<script src="/Tkabi-App/nativo/tkabi-nativo.js"></script>');
+      if (t === v) { console.error('Sin <head>: ' + p); process.exit(1); }
       fs.writeFileSync(p, t); n++;
     }
   }
