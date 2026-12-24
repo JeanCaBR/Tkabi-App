@@ -2,4 +2,6 @@
 <resources>
     <string name="package_name">com.tkabi.app</string>
     <string name="custom_url_scheme">com.tkabi.app</string>
+    <!-- ID de cliente web de Firebase (proyecto tkabi-app). Es un dato público, no un secreto. -->
+    <string name="google_cliente_web" translatable="false">126208353882-nqlic0ecsj3af6r4ptiufnu8fa5hpb1q.apps.googleusercontent.com</string>
 </resources>

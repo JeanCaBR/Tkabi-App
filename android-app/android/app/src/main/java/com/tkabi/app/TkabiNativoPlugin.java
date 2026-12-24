@@ -25,6 +25,15 @@ import android.webkit.MimeTypeMap;
 import android.widget.Toast;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -34,6 +43,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -148,6 +159,50 @@ public class TkabiNativoPlugin extends Plugin {
         Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null));
         getActivity().startActivity(i);
         call.resolve();
+    }
+
+    // ---------- ingreso con Google ----------
+
+    @PluginMethod
+    public void googleEntrar(PluginCall call) {
+        Context c = getContext();
+        GetSignInWithGoogleOption op = new GetSignInWithGoogleOption.Builder(c.getString(R.string.google_cliente_web)).build();
+        GetCredentialRequest pedido = new GetCredentialRequest.Builder().addCredentialOption(op).build();
+        CredentialManager.create(c).getCredentialAsync(
+            getActivity(),
+            pedido,
+            new CancellationSignal(),
+            ContextCompat.getMainExecutor(c),
+            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                @Override
+                public void onResult(GetCredentialResponse r) {
+                    Credential cr = r.getCredential();
+                    if (
+                        !(cr instanceof CustomCredential) ||
+                        !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(cr.getType())
+                    ) {
+                        call.reject("Google devolvió una credencial no esperada.");
+                        return;
+                    }
+                    try {
+                        JSObject o = new JSObject();
+                        o.put("token", GoogleIdTokenCredential.createFrom(cr.getData()).getIdToken());
+                        call.resolve(o);
+                    } catch (RuntimeException e) {
+                        call.reject("No se pudo leer la respuesta de Google.");
+                    }
+                }
+
+                @Override
+                public void onError(GetCredentialException e) {
+                    if (e instanceof GetCredentialCancellationException) call.reject("Se canceló el ingreso.", "cancelado");
+                    else if (e instanceof NoCredentialException) call.reject(
+                        "No hay una cuenta de Google disponible en este teléfono, o la app todavía no está registrada en Firebase."
+                    );
+                    else call.reject("No se pudo entrar con Google (" + e.getMessage() + ").");
+                }
+            }
+        );
     }
 
     // ---------- archivos ----------

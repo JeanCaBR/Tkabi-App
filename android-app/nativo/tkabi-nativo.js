@@ -143,7 +143,14 @@
     return false;
   }
 
-  window.TKNativo = { seguir: seguir, leerYa: leer, atras: atras };
+  /* ---------- ingreso con Google: Android muestra las cuentas del teléfono ---------- */
+  function google() {
+    return N().googleEntrar({}).then(function (r) { return r.token; }).catch(function (e) {
+      throw e && e.code === 'cancelado' ? Object.assign(new Error('cancelado'), { code: 'auth/cancelled-popup-request' }) : new Error((e && e.message) || 'No se pudo entrar con Google.');
+    });
+  }
+
+  window.TKNativo = { google: google, seguir: seguir, leerYa: leer, atras: atras };
   document.addEventListener('DOMContentLoaded', function () {
     var s = document.createElement('style'); s.textContent = '#recau{display:none!important}'; document.head.appendChild(s);
   });

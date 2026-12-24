@@ -23,7 +23,7 @@ Cada cambio en la rama `android` construye la app en GitHub. En el teléfono: **
 
 ## Pendiente
 
-- Ingreso con Google (por ahora, correo y contraseña).
+- Registrar en Firebase la huella SHA-1 de la clave de la Play Store para `com.tkabi.app` (el ingreso con Google la necesita).
 - Que los enlaces y QR de mapas compartidos abran la app en vez del navegador.
 - Firma y paquete `.aab` para la Play Store.
 - Política de privacidad y eliminación de cuenta, que exige Google Play.

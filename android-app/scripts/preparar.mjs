@@ -46,7 +46,13 @@ const AJUSTES = {
     ['Grabando. Mantenga la pantalla encendida: el navegador puede detener el GPS con el teléfono bloqueado.', 'Grabando. Puede bloquear el teléfono o usar otras apps: el track continúa.'],
   ],
   'index.html': [
-    ['google:envolver(function(){return B().google()})', "google:function(){return Promise.reject(new Error('El ingreso con Google todavía no está disponible en la app de Android. Use su correo y contraseña.'))}"],
+    ['google:envolver(function(){return B().google()})', 'google:envolver(function(){return TKNativo.google().then(function(t){return B().googleNativo(t)})})'],
+  ],
+  /* ingreso con Google: Android entrega la credencial. «Ic» es signInWithCredential en el SDK compactado; la primera
+     línea no cambia nada, solo comprueba que siga llamándose así. */
+  'nube-sdk.js': [
+    ['Ic(D(n),et.credential(e,t))', 'Ic(D(n),et.credential(e,t))'],
+    ['google:async()=>{let n=new tt;', 'googleNativo:n=>Ic(re,tt.credential(n)),google:async()=>{let n=new tt;'],
   ],
   /* los archivos ya vienen dentro de la app: el service worker solo se ocupa de los mapas sin internet */
   'sw.js': [
