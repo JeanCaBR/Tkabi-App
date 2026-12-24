@@ -138,6 +138,20 @@ window.TKP={
     guardarReg();
     return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(dbOf(p));r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}});
   },
+  /* al eliminar la cuenta: los proyectos se quedan aquí, sin enlace con la nube */
+  desvincular:function(){
+    R.list.forEach(function(p){delete p.nube;delete p.comp;delete p.lk});guardarReg();
+    TKP.wsLista().forEach(function(w){TKP.wsQuitar(w.id)});
+  },
+  /* borra de este dispositivo solo lo de Tkabi (la dirección puede tener otros sitios) */
+  borrarTodo:function(){
+    var ks=[],i,bd=R.list.map(dbOf).concat(['tkabi-mapa','tkabi-visor-fotos']);
+    for(i=0;i<LS.length;i++){var k=LS.key(i);if(/^(tkabi|p:p)/.test(k)||SC.test(k))ks.push(k)}
+    R.list=[];act=crear('Proyecto 1');R.act=act.id;ks.forEach(rawDel);
+    try{sessionStorage.clear()}catch(e){}
+    return Promise.all(bd.map(function(n){return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(n);r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}})})
+      .concat([window.caches?caches.delete('tkabi-tiles').catch(function(){}):0,window.TKNativo?TKNativo.borrarTracks():0]));
+  },
   exportar:function(id,conVictimas){
     var p=get(id);if(!p)return Promise.reject(new Error('No existe'));
     var datos={};claves(p).forEach(function(c){if(c[0]==='sci207'&&!conVictimas)return;var v=raw(c[1]);if(v!=null)datos[c[0]]=v});
@@ -498,7 +512,26 @@ dialog#sgdlg,dialog#msgdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;b
 <h3>Apariencia</h3><div class="seg3" id="utema"><button type="button" data-t="auto">Automático</button><button type="button" data-t="claro">Claro</button><button type="button" data-t="oscuro">Oscuro</button></div>
 <p class="ls" style="margin-top:6px">Automático sigue la configuración de su teléfono.</p>
 <h3>Estilo</h3><div class="seg3 seg2" id="ufx"><button type="button" data-f="1">Con fondo y color</button><button type="button" data-f="0">Sencillo</button></div>
-<button type="button" class="big sec" id="upf" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Mis datos</button><button type="button" class="big sec" id="usg" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Sugerencias y soporte</button><button type="button" class="big sec" id="umsg" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="m4 7 8 6 8-6"/></svg>Mensajes recibidos</button><button type="button" class="big sec" id="uadm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 8h5M19.5 5.5v5"/></svg>Administrar usuarios</button><button type="button" class="big danger" id="uout">Cerrar sesión</button><button type="button" class="lk" id="ucls">Cerrar</button></dialog>
+<button type="button" class="big sec" id="upf" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Mis datos</button><button type="button" class="big sec" id="usg" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Sugerencias y soporte</button><button type="button" class="big sec" id="umsg" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="m4 7 8 6 8-6"/></svg>Mensajes recibidos</button><button type="button" class="big sec" id="uadm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 8h5M19.5 5.5v5"/></svg>Administrar usuarios</button><button type="button" class="big danger" id="uout">Cerrar sesión</button><button type="button" class="lk elim" id="uelim" hidden>Eliminar mi cuenta</button><button type="button" class="lk" id="ucls">Cerrar</button></dialog>
+<style>
+dialog#edlg{width:min(94vw,460px);max-height:92vh;overflow:auto;border:0;border-radius:18px;padding:20px;background:var(--bg);color:var(--ink)}dialog#edlg::backdrop{background:#0009}
+#edlg h2{margin:0 0 8px;font-size:22px}#edlg p,#edlg li{font-size:15px;line-height:1.45}#edlg p{margin:0 0 8px}#edlg ul{margin:0 0 10px;padding-left:20px}
+#edlg label.ck{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:15px}#edlg label.ck input{flex:none;width:22px;height:22px;margin:0}
+#edlg #edpwb label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}#edlg #edpw{width:100%;box-sizing:border-box;min-height:46px;font:16px system-ui,sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#edlg .b{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 16px system-ui,sans-serif;cursor:pointer}
+#edlg .b.no{background:#c92a2a;border-color:#c92a2a;color:#fff}#edlg .b:disabled{opacity:.5}#edmsg{min-height:22px;margin-top:10px;font-size:15px;color:#c92a2a}#edmsg.ok{color:var(--pri)}
+#udlg .lk.elim{color:#c92a2a;margin-top:16px}
+</style>
+<dialog id="edlg"><h2>Eliminar mi cuenta</h2><div id="edadm" hidden><p>Esta es la cuenta del administrador y no se puede eliminar desde aquí, porque la app quedaría sin quien autorice usuarios.</p></div>
+<div id="edcu"><p>Se elimina la cuenta <b id="edem"></b> y todo esto de la nube:</p><ul><li>su perfil, su contacto de emergencia y sus mensajes al administrador;</li><li>sus proyectos en la nube, con sus formularios, códigos QR y enlaces;</li><li>los formularios que usted asignó a otras personas.</li></ul>
+<p>Los formularios que otra persona le asignó y usted ya marcó como terminados siguen siendo de esa persona.</p>
+<p><b>No se puede deshacer.</b> Si quiere conservar un proyecto, expórtelo antes.</p>
+<button type="button" class="b" id="edexp">Exportar mis proyectos primero</button>
+<label class="ck"><input type="checkbox" id="edloc"><span>Borrar también los proyectos, fotos y mapas guardados <b>en este dispositivo</b>. Si no la marca, se conservan aquí.</span></label>
+<label class="ck"><input type="checkbox" id="edsi"><span>Entiendo que mi cuenta y mis datos en la nube se eliminan para siempre.</span></label>
+<div id="edpwb"><label for="edpw" id="edpwl">Escriba su contraseña para confirmar</label><input type="password" id="edpw" autocomplete="current-password"></div>
+<button type="button" class="b no" id="edok" disabled>Eliminar mi cuenta</button></div>
+<button type="button" class="b" id="edno">Cancelar</button><div id="edmsg" role="status"></div></dialog>
 <dialog id="pfdlg"><h2 id="pft">Sus datos</h2><p id="pfp">Estos datos solo los ve el administrador, para decidir quién recibe permiso de editor.</p><div id="pfcamp"></div><div id="pftw" hidden><label class="ck"><input type="checkbox" id="pftr"><span>He leído y acepto los <a href="terminos/" target="_blank" rel="noopener">Términos y condiciones</a>, incluido el uso de mis datos para estadística y, en caso de emergencia, para contactar a mi contacto de emergencia.</span></label></div><div class="fr"><button type="button" class="main" id="pfok">Guardar</button><button type="button" id="pfno">Cerrar</button></div><div id="pfmsg" role="status"></div></dialog>
 <dialog id="sgdlg"><h2>Sugerencias y soporte</h2><p>Escriba un mensaje corto al administrador: pedir permiso de editor, informar un problema, solicitar ayuda o dar una idea. Puede enviar hasta 3 mensajes por día.</p>
 <label for="sgtipo" class="pm" style="font-size:14px;color:var(--mut)">Motivo</label><select id="sgtipo"><option value="permiso">Solicitar permiso de editor</option><option value="problema">Informar un problema</option><option value="soporte">Pedir soporte</option><option value="sugerencia">Sugerencia o idea</option><option value="otro">Otro</option></select>
@@ -575,6 +608,7 @@ var MSG={
   'auth/invalid-email':'El correo no es válido.','auth/email-already-in-use':'Ese correo ya tiene cuenta. Use «Entrar».','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.',
   'auth/missing-password':'Escriba la contraseña.','auth/too-many-requests':'Demasiados intentos. Espere unos minutos.','auth/network-request-failed':'Sin conexión a internet.',
   'auth/popup-closed-by-user':'Se cerró la ventana de ingreso antes de terminar.','auth/cancelled-popup-request':'Se canceló el ingreso.','auth/account-exists-with-different-credential':'Ese correo ya tiene cuenta con otro método (Google, contraseña, Microsoft o Apple). Entre con el método que usó al crearla.','auth/web-storage-unsupported':'Este navegador bloquea el almacenamiento necesario para iniciar sesión.',
+  'auth/user-mismatch':'Eligió una cuenta distinta. Confirme con la misma cuenta que quiere eliminar.','auth/requires-recent-login':'Por seguridad, confirme su identidad otra vez.',
   'auth/unauthorized-domain':'Este sitio no está autorizado en Firebase (Authentication → Configuración → Dominios autorizados).',
   'auth/operation-not-allowed':'Ese método de ingreso no está activado en Firebase.',
   'permission-denied':'La nube no permitió esta operación. Si es guardar o compartir, su cuenta puede ser de solo consulta o haber llegado a su límite de proyectos: pida autorización al administrador.','unavailable':'No se pudo conectar con la nube. Revise su internet.',
@@ -929,6 +963,19 @@ var API={
   olvide:envolver(function(e){return B().olvide(e)}),
   google:envolver(function(){return B().google()}),
   salir:envolver(function(){return B().salir()}),
+  /* eliminar la cuenta: se confirma la identidad y luego se borra todo lo de la persona en la nube */
+  esAdmin:function(){return esAdmin(usuario())},
+  proveedores:function(){return B()?B().proveedores():[]},
+  confirmarIdentidad:envolver(function(clave,prov){
+    if(clave)return B().reauthClave(clave);
+    return window.TKNativo?TKNativo.google().then(function(t){return B().reauthGoogle(t)}):B().reauthVentana(prov);
+  }),
+  eliminarCuenta:envolver(function(vistos,paso){
+    var u=pedir();if(esAdmin(u))throw new Error('La cuenta del administrador no se puede eliminar.');
+    return B().eliminarCuenta(vistos,paso).then(function(){
+      ['tkabi-perfil:','tkabi-asig:','tkabi-asg-aviso:','tkabi-msg:'].forEach(function(p){Object.keys(localStorage).filter(function(k){return k.indexOf(p+u.uid)===0}).forEach(function(k){localStorage.removeItem(k)})});PFC=null;
+    });
+  }),
   /* estado de un proyecto frente a la nube: {estado, rol} */
   estado:envolver(function(id){
     var u=pedir(),n=TKP.nube(id);if(!n)return{estado:'local'};
@@ -1065,7 +1112,7 @@ $('#ubtn').onclick=function(){
 $('#ucls').onclick=function(){ud.close()};
 function pintarRol(){
   var t=!U||PF===undefined?'':!PF?'':PF.rol==='admin'?'Administrador':PF.rol==='editor'?'Editor · hasta '+PF.max+' proyecto'+(PF.max===1?'':'s')+' en la nube':'Consulta · sin guardar en la nube';
-  $('#urol').textContent=t;$('#uadm').hidden=$('#umsg').hidden=!(U&&PF&&PF.rol==='admin');$('#usg').hidden=$('#upf').hidden=!U;
+  $('#urol').textContent=t;$('#uadm').hidden=$('#umsg').hidden=!(U&&PF&&PF.rol==='admin');$('#usg').hidden=$('#upf').hidden=$('#uelim').hidden=!U;
   var r=!PF?'':PF.rol==='consulta'?'<p><b>Su cuenta es de consulta.</b> Puede usar todas las herramientas, ver mapas compartidos y guardar proyectos en este dispositivo. Guardar en la nube y compartir proyectos requiere la autorización del administrador: puede pedirla en «Sugerencias y soporte».</p>':PF.rol==='editor'?'<p><b>Su cuenta es de editor.</b> Puede tener hasta <b>'+PF.max+'</b> proyecto'+(PF.max===1?'':'s')+' en la nube y compartirlos con un código QR.</p>':'<p><b>Administrador.</b> Puede cambiar el rol y el límite de proyectos de cada cuenta y leer los mensajes recibidos.</p>';
   var inf=$('#uinfo');inf.innerHTML=r+'<p>☁ La nube guarda el mapa y todos los informes de cada proyecto, incluido el registro de víctimas (SCI-207), que son datos personales: cuide con quién comparte el proyecto. No sube las fotos ni las capas de referencia (se quedan en este dispositivo).</p>';
   $('#uinf').hidden=!U||!PF;if(!U||!PF)inf.hidden=true;
@@ -1082,7 +1129,7 @@ function abrirDatos(pedido){
   $('#pfmsg').textContent='';$('#pfmsg').className='';if(!pf.open)pf.showModal();
 }
 function pedirDatos(){
-  if(!U||!PF||(datosCompletos(PF)&&terminosOk(PF))||pf.open||ld.open)return;
+  if(ed.open||EDQ||!U||!PF||(datosCompletos(PF)&&terminosOk(PF))||pf.open||ld.open)return;
   try{if(sessionStorage.getItem('tkabi-pf-ask')==='1')return;sessionStorage.setItem('tkabi-pf-ask','1')}catch(e){}
   abrirDatos(true);
 }
@@ -1159,13 +1206,45 @@ $('#uout').onclick=function(){
   if(!confirm('¿Cerrar sesión?\n\nSus proyectos siguen en este dispositivo, pero el menú volverá a mostrar solo el mapa y los mapas compartidos.'))return;
   N.salir().then(function(){ud.close();dlg.close()}).catch(function(x){alert(x.message)});
 };
+/* ---------- eliminar la cuenta ---------- */
+var ed=$('#edlg'),EDP=false,EDO=false,EDQ=false;
+function emsg(t,ok){$('#edmsg').textContent=t||'';$('#edmsg').className=ok?'ok':''}
+function abrirElim(){
+  if(!U){EDQ=true;abrirLogin();lmsg('Entre con la cuenta que quiere eliminar.',false);return}
+  EDQ=false;
+  var adm=N.esAdmin(),pr=N.proveedores(),cl=pr.indexOf('password')>=0;
+  $('#edadm').hidden=!adm;$('#edcu').hidden=adm;$('#edem').textContent=U.email||'';
+  $('#edloc').checked=$('#edsi').checked=false;$('#edpw').value='';$('#edpwb').hidden=!cl;$('#edok').disabled=true;$('#edno').textContent=adm?'Cerrar':'Cancelar';$('#edno').disabled=false;
+  $('#edpwl').textContent=pr.length>1?'Escriba su contraseña para confirmar, o déjela vacía para confirmar con Google':'Escriba su contraseña para confirmar';
+  emsg('');if(!ed.open)ed.showModal();
+}
+$('#uelim').onclick=function(){ud.close();abrirElim()};
+$('#edsi').onchange=function(){$('#edok').disabled=!this.checked||EDO};
+$('#edexp').onclick=function(){ed.close();abrir()};
+$('#edno').onclick=function(){if(EDP){location.replace(location.pathname);return}ed.close()};
+ed.addEventListener('cancel',function(e){if(EDO||EDP)e.preventDefault()});
+$('#edok').onclick=function(){
+  var pr=N.proveedores(),pw=$('#edpw').value,otro=pr.filter(function(p){return p!=='password'})[0],loc=$('#edloc').checked;
+  if(!pw&&!otro){emsg('Escriba su contraseña.');return}
+  if(loc&&!confirm('También se borrarán los proyectos y las fotos guardados en este dispositivo. Las fotos no tienen copia en la nube.\n\n¿Continuar?'))return;
+  EDO=true;$('#edok').disabled=$('#edno').disabled=$('#edexp').disabled=true;emsg('Confirmando su identidad…',true);
+  N.confirmarIdentidad(pw,otro).then(function(){return N.eliminarCuenta(visores().map(function(x){return x.p}),function(t){emsg(t,true)})}).then(function(){
+    EDP=true;return loc?T.borrarTodo():T.desvincular();
+  }).then(function(){
+    $('#edcu').hidden=true;$('#edno').textContent='Cerrar';$('#edno').disabled=false;emsg('Su cuenta y sus datos en la nube fueron eliminados.'+(loc?' También se borró lo guardado en este dispositivo.':' Los proyectos de este dispositivo se conservan.'),true);
+  }).catch(function(x){
+    EDO=false;$('#edno').disabled=$('#edexp').disabled=false;$('#edok').disabled=!$('#edsi').checked;
+    if(EDP){$('#edcu').hidden=true;$('#edno').textContent='Cerrar';emsg('Su cuenta fue eliminada, pero no se pudo limpiar todo en este dispositivo.');return}
+    emsg(x.code==='permission-denied'?'La nube no permitió eliminar la cuenta. Avise al administrador en «Sugerencias y soporte».':x.message+' Puede intentarlo de nuevo.');
+  });
+};
 /* ---------- ventana de ingreso ---------- */
 var ld=$('#ldlg'),MODO='in';
 function lmsg(t,bad){var m=$('#lmsg');m.textContent=t||'';m.className=bad===false?'ok':''}
 function modo(m){MODO=m;$('#ltab1').classList.toggle('on',m==='in');$('#ltab2').classList.toggle('on',m==='new');$('#lok').textContent=m==='in'?'Entrar':'Crear cuenta';$('#lol').hidden=m!=='in';$('#lreg').hidden=m!=='new';$('#lterm').hidden=m!=='new';$('#lnote').hidden=m==='new';$('#lpw').autocomplete=m==='in'?'current-password':'new-password';lmsg('')}
 function abrirLogin(){modo('in');lmsg('');if(!ld.open)ld.showModal();N.cargar().then(conectar).catch(function(x){lmsg(x.message)})}
 $('#ltab1').onclick=function(){modo('in')};$('#ltab2').onclick=function(){modo('new')};
-$('#lcl').onclick=function(){ld.close()};
+$('#lcl').onclick=function(){EDQ=false;ld.close()};
 $('#lver').onclick=function(){var i=$('#lpw');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Ver':'Ocultar'};
 var TV=1;
 function ocupado(b,t){['#lok','#lgo','#lol'].forEach(function(q){$(q).disabled=b});if(t)lmsg(t,false)}
@@ -1199,7 +1278,7 @@ function aSesion(u){
   U=u;PF=undefined;EST={};DIS=null;
   if(u)N.perfil().then(function(p){if(U===u){PF=p;saludo();pintar();pedirDatos();cargarAsig();revisarEnlace()}});
   try{if(u){localStorage.setItem(FLAG,'1');localStorage.setItem('tkabi-nube-nom',nombreCorto(u))}else{localStorage.removeItem(FLAG);localStorage.removeItem('tkabi-nube-nom')}}catch(e){}
-  saludo();if(u&&ld.open){ld.close()}
+  saludo();if(u&&ld.open){ld.close()}if(u&&EDQ)setTimeout(abrirElim,0);
   vista();pintar();pintarAsig();if(u&&dlg.open)refrescar();
 }
 /* ---------- mapas compartidos (solo vista) ---------- */
@@ -1518,6 +1597,7 @@ $('#plist').onclick=function(e){
 (function(){var g=$('#ginf');if(!g)return;try{g.open=localStorage.getItem('tkabi-inf')==='1'}catch(e){}g.addEventListener('toggle',function(){try{localStorage.setItem('tkabi-inf',g.open?'1':'0')}catch(e){}})})();
 if(T.act().ws)T.salirWS();guardarEnlace();vista();saludo();pintar();pintarAsig();if(sesionGuardada())N.cargar().then(conectar).catch(function(){});
 if(/[?&]asignados\b/.test(location.search)){setTimeout(function(){if(sesionGuardada()||U)abrirFA()},300);try{history.replaceState(null,'',location.pathname)}catch(e){}}
+if(/[?&]eliminar\b/.test(location.search)){N.cargar().then(function(){conectar();setTimeout(abrirElim,400)}).catch(function(x){alert(x.message)});try{history.replaceState(null,'',location.pathname)}catch(e){}}
 if(/[?&]proyectos\b/.test(location.search)){if(sesionGuardada()||U)setTimeout(abrir,50);try{history.replaceState(null,'',location.pathname)}catch(e){}}
 })();
 </script>
