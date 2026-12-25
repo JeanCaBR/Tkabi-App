@@ -47,10 +47,18 @@ L.Draggable.prototype._onMove=function(e){
   this._parentScale={x:1,y:1};
   return D0.call(this,{type:e.type,target:e.target,srcElement:e.target,touches:e.touches?[q]:undefined,clientX:q.clientX,clientY:q.clientY,preventDefault(){if(e.cancelable)e.preventDefault()},stopPropagation(){e.stopPropagation()}});
 };
+/* menos memoria gráfica: Leaflet pone cada imagen del mapa en una capa propia; así comparten la de su nivel */
+const plano=t=>{const p=t&&t._leaflet_pos;if(p)t.style.transform='translate('+p.x+'px,'+p.y+'px)'};
+const AT0=L.GridLayer.prototype._addTile;
+L.GridLayer.prototype._addTile=function(c,f){const r=AT0.call(this,c,f),t=this._tiles[this._tileCoordsToKey(c)];if(t)plano(t.el);return r};
+map.eachLayer(l=>{if(l._tiles)Object.values(l._tiles).forEach(t=>plano(t.el))});
 const derecho=(x,o)=>{if(x&&GIRO){x.style.transformOrigin=o;x.style.transform+=' rotate(var(--rg))'}};
 const S0=L.Marker.prototype._setPos;
 L.Marker.prototype._setPos=function(p){
-  S0.call(this,p);if(!GIRO||!this._icon)return;
+  S0.call(this,p);if(!this._icon)return;
+  /* desplazamiento plano: así los símbolos no ocupan cada uno su propia capa gráfica */
+  this._icon.style.transform='translate('+p.x+'px,'+p.y+'px)';
+  if(!GIRO)return;
   const o=this.options.icon.options,z=o.iconSize&&L.point(o.iconSize),a=o.iconAnchor?L.point(o.iconAnchor):z?z.divideBy(2):L.point(0,0);
   derecho(this._icon,a.x+'px '+a.y+'px');
 };
