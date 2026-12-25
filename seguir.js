@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 const el=map.getContainer(),raiz=document.documentElement,$i=id=>document.getElementById(id);
-let SEG=false,BRU=false,LIB=false,GIRO=false,ang=0,meta=0,raf=0,W=null,wl=null,ult=null,ultT=0,ajena=0,primero=false,conSensor=false,tSensor=0,propio=false,cono=null,ref=null,LADO=0;
+let SEG=false,BRU=false,LIB=false,GIRO=false,ang=0,meta=0,raf=0,W=null,wl=null,ult=null,ultT=0,ajena=0,primero=false,conSensor=false,tSensor=0,propio=false,cono=null,ref=null,LADO=0,cara=null,conoA=null,rafC=0;
 
 /* ---------- estructura ---------- */
 const st=document.createElement('style');
@@ -16,7 +16,7 @@ st.textContent=`#mgiro{position:absolute;top:44px;left:0;right:0;bottom:calc(var
 .fabs button.on{background:var(--pri);color:var(--card)}
 #bbr{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#bbr.lib{box-shadow:0 0 0 3px var(--pri),0 2px 8px #0005}#bbr.gira{cursor:grabbing}
 #bbr svg{transition:none;pointer-events:none}#bbr .n{fill:#e03131;stroke:#e03131}#bbr .s{fill:currentColor;fill-opacity:.35}
-.tkcono{position:absolute;left:-17px;top:-37px;width:34px;height:34px;pointer-events:none}
+.tkcono{position:absolute;left:-17px;top:-37px;width:34px;height:34px;pointer-events:none;transform-origin:17px 37px}
 @media (max-height:480px){.fabs{top:52px}.tkcr{right:62px}}
 @media print{#mgiro{position:static;overflow:visible}}`;
 document.head.appendChild(st);
@@ -69,11 +69,20 @@ L.Tooltip.prototype._setPosition=function(p){T0.call(this,p);if(!GIRO)return;con
 const A0=L.Popup.prototype._adjustPan;
 L.Popup.prototype._adjustPan=function(){if(!GIRO)return A0.apply(this,arguments)};
 
-/* cono que muestra hacia dónde apunta el teléfono */
+/* cono que muestra hacia dónde apunta el teléfono: se ve en todos los modos mientras el punto de ubicación esté al día */
+const vivo=()=>!!ult&&(SEG||(REC&&REC.estado==='rec')||Date.now()-ultT<60000);
 function ponerCono(){
-  if(!BRU||!GIRO||!ult)return;
-  if(cono)cono.setLatLng(ult);
-  else cono=L.marker(ult,{interactive:false,keyboard:false,zIndexOffset:-500,icon:L.divIcon({className:'',iconSize:[0,0],html:'<svg class="tkcono" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 33 4 5Q17-3 30 5z" fill="#1d6fd8" fill-opacity=".38"/></svg>'})}).addTo(map);
+  if(cara==null||!vivo()){if(cono){cono.remove();cono=null;conoA=null}return}
+  if(cono){if(cono._ll!==ult){cono._ll=ult;cono.setLatLng(ult)}}
+  else{cono=L.marker(ult,{interactive:false,keyboard:false,zIndexOffset:-500,icon:L.divIcon({className:'',iconSize:[0,0],html:'<svg class="tkcono" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 33 4 5Q17-3 30 5z" fill="#1d6fd8" fill-opacity=".55" stroke="#fff" stroke-opacity=".7" stroke-width="1"/></svg>'})}).addTo(map);cono._ll=ult}
+  if(!rafC)rafC=requestAnimationFrame(girarCono);
+}
+function girarCono(){
+  rafC=0;if(!cono||!cono._icon||cara==null)return;
+  if(conoA==null)conoA=cara;
+  const d=dif(cara,conoA);conoA=Math.abs(d)<.4?cara:((conoA+d*.25)%360+360)%360;
+  cono._icon.firstElementChild.style.transform='rotate('+(conoA+(GIRO?ang:0)).toFixed(1)+'deg)';
+  if(conoA!==cara)rafC=requestAnimationFrame(girarCono);
 }
 function rehacer(){map.eachLayer(l=>{if(l._icon&&l.update)l.update();else if(l instanceof L.DivOverlay&&l._map)l._updatePosition()})}
 function medir(){
@@ -93,6 +102,7 @@ const acomodar=()=>{if(LIB){vista();map.fire('moveend')}};
 function pintarAng(){
   el.style.transform=GIRO?'rotate('+ang.toFixed(2)+'deg)':'';el.style.setProperty('--rg',(-ang).toFixed(2)+'deg');
   bbr.firstChild.style.transform='rotate('+(GIRO?ang:0).toFixed(1)+'deg)';
+  if(cono&&!rafC)girarCono();
 }
 function girar(v){
   if(v===GIRO)return;
@@ -128,25 +138,32 @@ function orienta(e){
     r=Math.atan2(x,y)/k;
   }
   if(r==null||!isFinite(r))return;
-  conSensor=true;rumbo((r%360+360)%360);
+  conSensor=true;r=(r%360+360)%360;rumbo(r);
+  if(cara==null||Math.abs(dif(r,cara))>1){cara=r;ponerCono()}
 }
 const EV='ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation';
-const oir=v=>{window[v?'addEventListener':'removeEventListener'](EV,orienta)};
+/* la brújula del teléfono se escucha solo si hace falta: modo brújula o punto de ubicación al día, con la app a la vista */
+function sensor(){window[document.visibilityState==='visible'&&(BRU||vivo())?'addEventListener':'removeEventListener'](EV,orienta)}
+setInterval(()=>{if(ult&&!vivo()){sensor();ponerCono()}},15000);
+/* iPhone (y algunos navegadores) piden permiso, y solo tras un toque; si no lo dan, se usa la dirección del avance */
+let pedido=false;
+function permiso(){
+  const O=window.DeviceOrientationEvent;if(pedido||!O||typeof O.requestPermission!=='function')return;
+  pedido=true;try{O.requestPermission().then(p=>{if(p==='granted'){window.removeEventListener(EV,orienta);sensor()}}).catch(()=>{pedido=false})}catch(e){pedido=false}
+}
 function brujula(v){
   if(v===BRU)return;
   if(v){
     LIB=false;
-    const O=window.DeviceOrientationEvent;
-    /* iPhone (y algunos navegadores) piden permiso; si no lo dan, el mapa gira según el avance */
-    if(O&&typeof O.requestPermission==='function')try{O.requestPermission().then(p=>{if(p==='granted'&&BRU){oir(false);oir(true)}}).catch(()=>{})}catch(e){}
-    BRU=true;conSensor=false;ref=null;oir(true);
+    permiso();
+    BRU=true;conSensor=false;ref=null;sensor();
     if(!SEG)seguir(true,true);
     toast('El mapa gira hacia donde apunta el teléfono. Si no coincide, muévalo en forma de 8 para calibrarlo.',5000);
     clearTimeout(tSensor);tSensor=setTimeout(()=>{if(BRU&&!conSensor)toast('No se recibe la brújula de este dispositivo. El mapa girará según su avance.',5000)},4000);
   }else{callar();girar(false)}
   botones();
 }
-function callar(){BRU=false;clearTimeout(tSensor);oir(false);if(cono){cono.remove();cono=null}}
+function callar(){BRU=false;clearTimeout(tSensor);sensor()}
 
 /* ---------- giro libre ---------- */
 const COMPU=matchMedia('(pointer:fine)').matches&&!navigator.maxTouchPoints;
@@ -203,10 +220,14 @@ const yo0=mostrarYo;
 mostrarYo=function(c){
   yo0(c);if(!propioGPS)ajena=Date.now();
   ult=[c.latitude,c.longitude];ultT=Date.now();
-  if(BRU){
-    if(!conSensor){if(!ref)ref=ult;else if(map.distance(ref,ult)>Math.max(8,(c.accuracy||0)*.6)){const k=Math.PI/180,p1=ref[0]*k,p2=ult[0]*k,dl=(ult[1]-ref[1])*k;ref=ult;rumbo((Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/k+360)%360)}}
-    ponerCono();
+  if(!conSensor){
+    if(!ref)ref=ult;
+    else if(map.distance(ref,ult)>Math.max(8,(c.accuracy||0)*.6)){
+      const k=Math.PI/180,p1=ref[0]*k,p2=ult[0]*k,dl=(ult[1]-ref[1])*k;ref=ult;
+      cara=(Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/k+360)%360;rumbo(cara);
+    }
   }
+  sensor();ponerCono();
   centrar();
 };
 let propioGPS=false;
@@ -228,6 +249,7 @@ async function pantalla(v){
 function seguir(v,callado){
   if(v&&!navigator.geolocation){toast('Este navegador no tiene GPS',3000);return}
   if(v===SEG)return;
+  if(v)permiso();
   SEG=v;botones();vigila(v);pantalla(v);
   if(v){
     primero=true;bg.classList.add('busy');
@@ -259,7 +281,7 @@ if(REC&&REC.estado==='rec')seguir(true,true);
 document.addEventListener('visibilitychange',()=>{
   const v=document.visibilityState==='visible';
   if(SEG){vigila(v);pantalla(v)}
-  if(BRU)oir(v);
+  sensor();
 });
 window.TKB={norte(){if(BRU)brujula(false);else if(LIB)libre(false)},seguir,brujula,estado:()=>({seg:SEG,bru:BRU,lib:LIB,giro:GIRO,ang,meta})};
 })();
