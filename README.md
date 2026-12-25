@@ -123,7 +123,7 @@ Los datos se validan igual en la app y en las reglas de Firestore: solo letras, 
 
 ### Seguir la ubicación y girar el mapa
 
-En el mapa y en el visor compartido (`seguir.js`): el botón de ubicación hace que el mapa siga a la persona, y al grabar un track se activa solo. El botón de brújula cambia entre norte fijo, brújula (el mapa gira hacia donde apunta el teléfono) y giro libre (con dos dedos, o arrastrando desde el botón). En computadora no hay modo brújula.
+En el mapa y en el visor compartido (`seguir.js`): el botón de ubicación hace que el mapa siga a la persona, y al grabar un track se activa solo. El botón de brújula cambia entre norte fijo, brújula (el mapa gira hacia donde apunta el teléfono) y giro libre (con dos dedos, o arrastrando desde el botón). En computadora no hay modo brújula. Un cono azul en el punto de ubicación muestra, en todos los modos, hacia dónde apunta el teléfono; sin brújula, muestra la dirección del avance.
 
 ### Eliminar la cuenta
 
