@@ -1735,7 +1735,7 @@ const TKC=(()=>{
     $('#cpk').onclick=()=>{
       sh.hidden=true;map.closePopup();kph.hidden=false;map.getContainer().style.cursor='crosshair';
       tocando=e=>{e.stopPropagation();e.preventDefault();
-        const r=map.getContainer().getBoundingClientRect(),ll=map.containerPointToLatLng([e.clientX-r.left,e.clientY-r.top]);
+        const ll=map.mouseEventToLatLng(e);
         finToque();poner(ll.lat,ll.lng);$('#csel').hidden=true;pinPrev([ll.lat,ll.lng]);sh.hidden=false;act()};
       map.getContainer().addEventListener('click',tocando,true);
     };
@@ -1824,8 +1824,8 @@ const TKG=(()=>{
     const lg=L.layerGroup().addTo(map),lb=L.layerGroup().addTo(map);let C=null,sig='',oculta=false;
     function etiquetas(){
       lb.clearLayers();if(!C||!C.v||oculta)return;
-      const b=map.getBounds().pad(.02),sz=map.getSize(),ct=map.containerPointToLatLng([sz.x/2,sz.y/2]),P=C.paso;
-      const g=(x,y)=>{const q=map.containerPointToLatLng([x,y]);return TKC.fwd(q.lat,q.lng)};
+      const b=map.getBounds().pad(.02),vv=map.vista||{x:0,y:0,w:map.getSize().x,h:map.getSize().y},sz={x:vv.w,y:vv.h},P=C.paso;
+      const g=(x,y)=>{const q=map.containerPointToLatLng([vv.x+x,vv.y+y]);return TKC.fwd(q.lat,q.lng)};
       const t=g(sz.x/2,4),bo=g(sz.x/2,sz.y-4),iz=g(4,sz.y/2),de=g(sz.x-60,sz.y/2);
       const p0=map.latLngToContainerPoint(ll(C.e0,C.n0)),p1=map.latLngToContainerPoint(ll(C.e0+P,C.n0)),px=Math.max(1,p0.distanceTo(p1)),k=Math.max(1,Math.ceil(36/px));
       const X={c:'-50%',l:'calc(-100% - 3px)',r:'3px'},Y={u:'calc(-100% - 3px)',d:'3px',m:'-50%'};
@@ -2610,7 +2610,7 @@ async function gpkg(m){
 const TILEC='tkabi-tiles',OCAP=2500,OMAXMB=48;
 const tx=(lng,z)=>Math.floor((lng+180)/360*2**z);
 const ty=(lat,z)=>{const q=Math.sin(lat*Math.PI/180);return Math.floor((0.5-Math.log((1+q)/(1-q))/(4*Math.PI))*2**z)};
-function offAreas(){
+function offAreas(){if(window.TKB)TKB.norte();
   const a=[{id:'p',n:'Lo que se ve en pantalla',b:()=>map.getBounds()}];
   if(typeof M!=='undefined'&&M){
     if(M.cuad)a.push({id:'c',n:'Área de la cuadrícula (CRTM05)',b:()=>{const C=M.cuad,e1=C.e0+C.nc*C.paso,n1=C.n0+C.nf*C.paso;return L.latLngBounds([[C.e0,C.n0],[e1,C.n0],[e1,n1],[C.e0,n1]].map(q=>TKC.inv(q[0],q[1])))}});
@@ -3109,5 +3109,6 @@ $('#sheet').addEventListener('input',e=>{const t=e.target;if(!t.dataset.co)retur
  $('#bca').onclick=()=>{if(modo)ponerModo(modo);abrirSheet()};}
 if(!window.TKN)document.body.insertAdjacentHTML('beforeend','<p style="padding:70px 14px">Falta el módulo de nube.</p>');else arrancar();
 </script>
+<script src="../seguir.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){})})}</script></body>
 </html>
