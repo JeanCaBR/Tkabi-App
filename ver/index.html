@@ -904,7 +904,7 @@ button{font-family:inherit}
 .top{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--card);border-bottom:1px solid var(--line);color:var(--pri);z-index:1000}
 .top>svg{width:26px;height:26px;flex:none}
 .top a.bk{color:var(--pri);font:700 22px/1 system-ui;text-decoration:none;padding:6px 2px}
-.tt{flex:1;min-width:0}.tt b{display:block;color:var(--ink);font-size:15px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt span{display:block;color:var(--mut);font-size:12px}
+.tt{flex:1;min-width:0}.tt b{display:block;color:var(--ink);font-size:15px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt span{display:block;color:var(--mut);font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #chip{min-height:30px;padding:0 10px;border-radius:99px;border:2px solid var(--pri);background:transparent;color:var(--pri);font:700 12px system-ui;white-space:nowrap}
 .btn{font:600 14px system-ui;min-height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--pri);background:var(--card);color:var(--pri);cursor:pointer}
 .btn.main{background:var(--pri);color:var(--onpri)}
@@ -1735,7 +1735,7 @@ const TKC=(()=>{
     $('#cpk').onclick=()=>{
       sh.hidden=true;map.closePopup();kph.hidden=false;map.getContainer().style.cursor='crosshair';
       tocando=e=>{e.stopPropagation();e.preventDefault();
-        const r=map.getContainer().getBoundingClientRect(),ll=map.containerPointToLatLng([e.clientX-r.left,e.clientY-r.top]);
+        const ll=map.mouseEventToLatLng(e);
         finToque();poner(ll.lat,ll.lng);$('#csel').hidden=true;pinPrev([ll.lat,ll.lng]);sh.hidden=false;act()};
       map.getContainer().addEventListener('click',tocando,true);
     };
@@ -1824,8 +1824,8 @@ const TKG=(()=>{
     const lg=L.layerGroup().addTo(map),lb=L.layerGroup().addTo(map);let C=null,sig='',oculta=false;
     function etiquetas(){
       lb.clearLayers();if(!C||!C.v||oculta)return;
-      const b=map.getBounds().pad(.02),sz=map.getSize(),ct=map.containerPointToLatLng([sz.x/2,sz.y/2]),P=C.paso;
-      const g=(x,y)=>{const q=map.containerPointToLatLng([x,y]);return TKC.fwd(q.lat,q.lng)};
+      const b=map.getBounds().pad(.02),vv=map.vista||{x:0,y:0,w:map.getSize().x,h:map.getSize().y},sz={x:vv.w,y:vv.h},P=C.paso;
+      const g=(x,y)=>{const q=map.containerPointToLatLng([vv.x+x,vv.y+y]);return TKC.fwd(q.lat,q.lng)};
       const t=g(sz.x/2,4),bo=g(sz.x/2,sz.y-4),iz=g(4,sz.y/2),de=g(sz.x-60,sz.y/2);
       const p0=map.latLngToContainerPoint(ll(C.e0,C.n0)),p1=map.latLngToContainerPoint(ll(C.e0+P,C.n0)),px=Math.max(1,p0.distanceTo(p1)),k=Math.max(1,Math.ceil(36/px));
       const X={c:'-50%',l:'calc(-100% - 3px)',r:'3px'},Y={u:'calc(-100% - 3px)',d:'3px',m:'-50%'};
@@ -2610,7 +2610,7 @@ async function gpkg(m){
 const TILEC='tkabi-tiles',OCAP=2500,OMAXMB=48;
 const tx=(lng,z)=>Math.floor((lng+180)/360*2**z);
 const ty=(lat,z)=>{const q=Math.sin(lat*Math.PI/180);return Math.floor((0.5-Math.log((1+q)/(1-q))/(4*Math.PI))*2**z)};
-function offAreas(){
+function offAreas(){if(window.TKB)TKB.norte();
   const a=[{id:'p',n:'Lo que se ve en pantalla',b:()=>map.getBounds()}];
   if(typeof M!=='undefined'&&M){
     if(M.cuad)a.push({id:'c',n:'Área de la cuadrícula (CRTM05)',b:()=>{const C=M.cuad,e1=C.e0+C.nc*C.paso,n1=C.n0+C.nf*C.paso;return L.latLngBounds([[C.e0,C.n0],[e1,C.n0],[e1,n1],[C.e0,n1]].map(q=>TKC.inv(q[0],q[1])))}});
@@ -2732,7 +2732,7 @@ function aplicar(r,deCache){
 function actualizar(manual){
   if(!window.TKN)return Promise.resolve();
   estado('Actualizando…');
-  return TKN.visorLeer(PID,manual?null:REV).then(r=>{aplicar(r);estado('Solo lectura · actualizado '+hora(Date.now()));if(manual)toast('Mapa actualizado',1800)}).catch(e=>{estado('Sin conexión · mostrando lo último guardado');if(manual)toast(e.message,4000)});
+  return TKN.visorLeer(PID,manual?null:REV).then(r=>{aplicar(r);estado('Solo lectura · '+hora(Date.now()));if(manual)toast('Mapa actualizado',1800)}).catch(e=>{estado('Sin conexión · mostrando lo último guardado');if(manual)toast(e.message,4000)});
 }
 function mostrarError(msg){const o=$('#ov');o.hidden=false;o.innerHTML='<div class="er"><b>No se pudo abrir el incendio</b><p style="margin:6px 0 10px">'+esc(msg)+'</p><button type="button" class="btn main" id="reint">Reintentar</button></div>';$('#reint').onclick=()=>location.reload()}
 function inicio(){
@@ -2744,7 +2744,7 @@ function arrancar(){
   $('#dock').hidden=false;$('#fabs').hidden=false;$('#bpt').hidden=false;pintarMio();restaurarTrack();$('#bact').onclick=()=>actualizar(true);
   const c=jl(CK,null);if(c){aplicar({rev:c.rev,nom:c.nom,M:c.M},true);estado('Mostrando lo último guardado · '+hora(c.t))}
   estado(c?'Conectando…':'Abriendo…');N=jl(NK,[]).map(migNota);pintarNotas();
-  TKN.visorEntrar(PID,TOK).then(()=>TKN.visorLeer(PID,null)).then(r=>{aplicar(r);recordar(r.nom);estado('Solo lectura · actualizado '+hora(Date.now()));
+  TKN.visorEntrar(PID,TOK).then(()=>TKN.visorLeer(PID,null)).then(r=>{aplicar(r);recordar(r.nom);estado('Solo lectura · '+hora(Date.now()));
     setInterval(()=>{if(!document.hidden)actualizar(false)},180000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualizar(false)});
   }).catch(e=>{if(/venció/.test(e.message)){try{localStorage.removeItem(CK)}catch(x){}M=null;G.clearLayers();mostrarError(e.message);return}if(c){estado('Sin conexión · mostrando lo último guardado');return}mostrarError(e.message)});
@@ -3109,5 +3109,6 @@ $('#sheet').addEventListener('input',e=>{const t=e.target;if(!t.dataset.co)retur
  $('#bca').onclick=()=>{if(modo)ponerModo(modo);abrirSheet()};}
 if(!window.TKN)document.body.insertAdjacentHTML('beforeend','<p style="padding:70px 14px">Falta el módulo de nube.</p>');else arrancar();
 </script>
+<script src="../seguir.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){})})}</script></body>
 </html>
