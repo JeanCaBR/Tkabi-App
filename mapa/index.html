@@ -1410,6 +1410,9 @@ const TKG=(()=>{
   /* controlador de dibujo para un mapa Leaflet */
   function capa(map){
     estilo();
+    /* toda la cuadrícula se dibuja con dos trazos en su propia capa, en vez de cientos de líneas sueltas */
+    const pn=map.createPane('cuadricula');pn.style.zIndex=395;pn.style.pointerEvents='none';
+    const cv=L.svg({pane:'cuadricula',padding:.1});
     const lg=L.layerGroup().addTo(map),lb=L.layerGroup().addTo(map);let C=null,sig='',oculta=false;
     function etiquetas(){
       lb.clearLayers();if(!C||!C.v||oculta)return;
@@ -1425,16 +1428,16 @@ const TKG=(()=>{
     }
     function lineas(){
       lg.clearLayers();if(!C||!C.v||oculta)return;
-      const P=C.paso,E1=C.e0+C.nc*P,N1=C.n0+C.nf*P,mk=(a)=>{
-        L.polyline(a,{color:'#000',weight:3.2,opacity:C.op*.4,interactive:false}).addTo(lg);
-        L.polyline(a,{color:C.c,weight:1.3,opacity:C.op,interactive:false}).addTo(lg)};
-      for(let i=0;i<=C.nc;i++)mk(seg(C.e0+i*P,C.n0,C.e0+i*P,N1));
-      for(let j=0;j<=C.nf;j++)mk(seg(C.e0,C.n0+j*P,E1,C.n0+j*P));
+      const P=C.paso,E1=C.e0+C.nc*P,N1=C.n0+C.nf*P,a=[];
+      for(let i=0;i<=C.nc;i++)a.push(seg(C.e0+i*P,C.n0,C.e0+i*P,N1));
+      for(let j=0;j<=C.nf;j++)a.push(seg(C.e0,C.n0+j*P,E1,C.n0+j*P));
+      const o={renderer:cv,interactive:false,smoothFactor:2,lineCap:'butt'};
+      L.polyline(a,{...o,color:'#000',weight:3.2,opacity:C.op*.4}).addTo(lg);L.polyline(a,{...o,color:C.c,weight:1.3,opacity:C.op}).addTo(lg);
     }
     map.on('moveend zoomend',etiquetas);
     return{
       set(c){const s=JSON.stringify(c||null);if(s===sig)return;sig=s;C=c||null;lineas();etiquetas()},
-      ocultar(v){oculta=!!v;lineas();etiquetas()},
+      ocultar(v){if(oculta===!!v)return;oculta=!!v;lineas();etiquetas()},
       get:()=>C
     };
   }

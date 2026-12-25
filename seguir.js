@@ -47,10 +47,18 @@ L.Draggable.prototype._onMove=function(e){
   this._parentScale={x:1,y:1};
   return D0.call(this,{type:e.type,target:e.target,srcElement:e.target,touches:e.touches?[q]:undefined,clientX:q.clientX,clientY:q.clientY,preventDefault(){if(e.cancelable)e.preventDefault()},stopPropagation(){e.stopPropagation()}});
 };
+/* menos memoria gráfica: Leaflet pone cada imagen del mapa en una capa propia; así comparten la de su nivel */
+const plano=t=>{const p=t&&t._leaflet_pos;if(p)t.style.transform='translate('+p.x+'px,'+p.y+'px)'};
+const AT0=L.GridLayer.prototype._addTile;
+L.GridLayer.prototype._addTile=function(c,f){const r=AT0.call(this,c,f),t=this._tiles[this._tileCoordsToKey(c)];if(t)plano(t.el);return r};
+map.eachLayer(l=>{if(l._tiles)Object.values(l._tiles).forEach(t=>plano(t.el))});
 const derecho=(x,o)=>{if(x&&GIRO){x.style.transformOrigin=o;x.style.transform+=' rotate(var(--rg))'}};
 const S0=L.Marker.prototype._setPos;
 L.Marker.prototype._setPos=function(p){
-  S0.call(this,p);if(!GIRO||!this._icon)return;
+  S0.call(this,p);if(!this._icon)return;
+  /* desplazamiento plano: así los símbolos no ocupan cada uno su propia capa gráfica */
+  this._icon.style.transform='translate('+p.x+'px,'+p.y+'px)';
+  if(!GIRO)return;
   const o=this.options.icon.options,z=o.iconSize&&L.point(o.iconSize),a=o.iconAnchor?L.point(o.iconAnchor):z?z.divideBy(2):L.point(0,0);
   derecho(this._icon,a.x+'px '+a.y+'px');
 };
@@ -72,8 +80,16 @@ function medir(){
   if(!GIRO)return;
   const w=caja.clientWidth,h=caja.clientHeight;LADO=Math.ceil(Math.hypot(w,h));
   el.style.width=el.style.height=LADO+'px';el.style.left=(w-LADO)/2+'px';el.style.top=(h-LADO)/2+'px';
-  map.vista={x:(LADO-Math.min(w,h))/2,y:(LADO-Math.min(w,h))/2,w:Math.min(w,h),h:Math.min(w,h)};
+  vista();
 }
+/* zona donde caben las letras y números de la cuadrícula: con la brújula, un cuadrado que se ve en cualquier ángulo;
+   en giro libre, el rectángulo más grande que cabe en la pantalla con el ángulo actual */
+function vista(){
+  const w=caja.clientWidth,h=caja.clientHeight,m=Math.min(w,h);let a=m,b=m;
+  if(LIB){const k=ang*Math.PI/180,c=Math.abs(Math.cos(k)),s=Math.abs(Math.sin(k)),t=Math.min(w/(w*c+h*s),h/(w*s+h*c));if(t*t*w*h>m*m*.5){a=w*t;b=h*t}}
+  map.vista={x:(LADO-a)/2,y:(LADO-b)/2,w:a,h:b};
+}
+const acomodar=()=>{if(LIB){vista();map.fire('moveend')}};
 function pintarAng(){
   el.style.transform=GIRO?'rotate('+ang.toFixed(2)+'deg)':'';el.style.setProperty('--rg',(-ang).toFixed(2)+'deg');
   bbr.firstChild.style.transform='rotate('+(GIRO?ang:0).toFixed(1)+'deg)';
@@ -138,7 +154,7 @@ function libre(v,callado){
   if(v===LIB)return;
   if(v){
     if(BRU)callar();
-    LIB=true;girar(true);meta=ang;
+    LIB=true;girar(true);meta=ang;acomodar();
     if(!callado)toast(COMPU?'Giro libre: mantenga apretado el botón de la brújula y mueva el mouse hacia arriba o hacia abajo.':'Giro libre: gire el mapa con dos dedos, o deslice el dedo desde el botón de la brújula.',5000);
   }else{LIB=false;girar(false)}
   botones();
@@ -156,7 +172,7 @@ document.addEventListener('touchmove',e=>{
   if(!dedos.on){dedos.s+=d;if(Math.abs(dedos.s)<5)return;dedos.on=true;return} /* un acercamiento normal no gira el mapa */
   poner(ang+d);
 },{capture:true,passive:true});
-['touchend','touchcancel'].forEach(k=>document.addEventListener(k,()=>{if(dedos&&dedos.on)alNorte();dedos=null},{capture:true,passive:true}));
+['touchend','touchcancel'].forEach(k=>document.addEventListener(k,()=>{if(dedos&&dedos.on){alNorte();setTimeout(acomodar,300)}dedos=null},{capture:true,passive:true}));
 /* arrastrar desde el botón: arriba o a la derecha gira a la derecha; abajo o a la izquierda, a la izquierda */
 let tira=null,sinClic=false;
 bbr.addEventListener('pointerdown',e=>{if(e.button)return;sinClic=false;tira={x:e.clientX,y:e.clientY,a:ang,on:false};try{bbr.setPointerCapture(e.pointerId)}catch(x){}});
@@ -165,10 +181,10 @@ bbr.addEventListener('pointermove',e=>{
   if(!tira.on){if(Math.hypot(dx,dy)<6)return;tira.on=true;bbr.classList.add('gira');libre(true,true);tira.a=ang;tira.x=e.clientX;tira.y=e.clientY;return}
   poner(tira.a+(dx-dy)*.7);
 });
-const sueltaB=()=>{if(tira&&tira.on){sinClic=true;setTimeout(()=>{sinClic=false},300);alNorte()}tira=null;bbr.classList.remove('gira')};
+const sueltaB=()=>{if(tira&&tira.on){sinClic=true;setTimeout(()=>{sinClic=false},300);alNorte();acomodar()}tira=null;bbr.classList.remove('gira')};
 bbr.addEventListener('pointerup',sueltaB);bbr.addEventListener('pointercancel',sueltaB);
 bbr.addEventListener('contextmenu',e=>e.preventDefault());
-bbr.addEventListener('keydown',e=>{const d={ArrowUp:10,ArrowRight:10,ArrowDown:-10,ArrowLeft:-10}[e.key];if(!d)return;e.preventDefault();libre(true,true);poner(ang+d)});
+bbr.addEventListener('keydown',e=>{const d={ArrowUp:10,ArrowRight:10,ArrowDown:-10,ArrowLeft:-10}[e.key];if(!d)return;e.preventDefault();libre(true,true);poner(ang+d);acomodar()});
 
 /* ---------- seguir la ubicación ---------- */
 function botones(){
