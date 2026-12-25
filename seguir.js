@@ -1,11 +1,12 @@
-/* Tkabi App · modo exploración: el mapa sigue la ubicación y, con la brújula, gira hacia donde apunta el teléfono.
+/* Tkabi App · modo exploración: el mapa sigue la ubicación y puede girar. El botón de brújula cambia entre
+   norte fijo, brújula (gira hacia donde apunta el teléfono) y giro libre (dos dedos, o arrastrar el botón).
    Lo usan el Mapa (mapa/) y el visor de mapas compartidos (ver/). Código propio, sin librerías.
-   Con la brújula, el contenedor de Leaflet pasa a ser un cuadrado más grande que la pantalla y se gira entero;
+   Al girar, el contenedor de Leaflet pasa a ser un cuadrado más grande que la pantalla y se gira entero;
    los símbolos, globos y textos se giran al revés para que se lean derechos. */
 (function(){
 'use strict';
 const el=map.getContainer(),raiz=document.documentElement,$i=id=>document.getElementById(id);
-let SEG=false,BRU=false,GIRO=false,ang=0,meta=0,raf=0,W=null,wl=null,ult=null,ultT=0,ajena=0,primero=false,conSensor=false,tSensor=0,propio=false,cono=null,ref=null,LADO=0;
+let SEG=false,BRU=false,LIB=false,GIRO=false,ang=0,meta=0,raf=0,W=null,wl=null,ult=null,ultT=0,ajena=0,primero=false,conSensor=false,tSensor=0,propio=false,cono=null,ref=null,LADO=0;
 
 /* ---------- estructura ---------- */
 const st=document.createElement('style');
@@ -13,7 +14,8 @@ st.textContent=`#mgiro{position:absolute;top:44px;left:0;right:0;bottom:calc(var
 #mgiro>#map{top:0;left:0;right:0;bottom:0}
 #mgiro>#map.giro{right:auto;bottom:auto;will-change:transform}
 .fabs button.on{background:var(--pri);color:var(--card)}
-#bbr svg{transition:none}#bbr .n{fill:#e03131;stroke:#e03131}#bbr .s{fill:currentColor;fill-opacity:.35}
+#bbr{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#bbr.lib{box-shadow:0 0 0 3px var(--pri),0 2px 8px #0005}#bbr.gira{cursor:grabbing}
+#bbr svg{transition:none;pointer-events:none}#bbr .n{fill:#e03131;stroke:#e03131}#bbr .s{fill:currentColor;fill-opacity:.35}
 .tkcono{position:absolute;left:-17px;top:-37px;width:34px;height:34px;pointer-events:none}
 @media (max-height:480px){.fabs{top:52px}.tkcr{right:62px}}
 @media print{#mgiro{position:static;overflow:visible}}`;
@@ -61,7 +63,7 @@ L.Popup.prototype._adjustPan=function(){if(!GIRO)return A0.apply(this,arguments)
 
 /* cono que muestra hacia dónde apunta el teléfono */
 function ponerCono(){
-  if(!GIRO||!ult)return;
+  if(!BRU||!GIRO||!ult)return;
   if(cono)cono.setLatLng(ult);
   else cono=L.marker(ult,{interactive:false,keyboard:false,zIndexOffset:-500,icon:L.divIcon({className:'',iconSize:[0,0],html:'<svg class="tkcono" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 33 4 5Q17-3 30 5z" fill="#1d6fd8" fill-opacity=".38"/></svg>'})}).addTo(map);
 }
@@ -117,6 +119,7 @@ const oir=v=>{window[v?'addEventListener':'removeEventListener'](EV,orienta)};
 function brujula(v){
   if(v===BRU)return;
   if(v){
+    LIB=false;
     const O=window.DeviceOrientationEvent;
     /* iPhone (y algunos navegadores) piden permiso; si no lo dan, el mapa gira según el avance */
     if(O&&typeof O.requestPermission==='function')try{O.requestPermission().then(p=>{if(p==='granted'&&BRU){oir(false);oir(true)}}).catch(()=>{})}catch(e){}
@@ -124,13 +127,54 @@ function brujula(v){
     if(!SEG)seguir(true,true);
     toast('El mapa gira hacia donde apunta el teléfono. Si no coincide, muévalo en forma de 8 para calibrarlo.',5000);
     clearTimeout(tSensor);tSensor=setTimeout(()=>{if(BRU&&!conSensor)toast('No se recibe la brújula de este dispositivo. El mapa girará según su avance.',5000)},4000);
-  }else{BRU=false;clearTimeout(tSensor);oir(false);girar(false);if(cono){cono.remove();cono=null}}
+  }else{callar();girar(false)}
   botones();
 }
+function callar(){BRU=false;clearTimeout(tSensor);oir(false);if(cono){cono.remove();cono=null}}
+
+/* ---------- giro libre ---------- */
+const COMPU=matchMedia('(pointer:fine)').matches&&!navigator.maxTouchPoints;
+function libre(v,callado){
+  if(v===LIB)return;
+  if(v){
+    if(BRU)callar();
+    LIB=true;girar(true);meta=ang;
+    if(!callado)toast(COMPU?'Giro libre: mantenga apretado el botón de la brújula y mueva el mouse hacia arriba o hacia abajo.':'Giro libre: gire el mapa con dos dedos, o deslice el dedo desde el botón de la brújula.',5000);
+  }else{LIB=false;girar(false)}
+  botones();
+}
+function poner(a){ang=meta=(a%360+360)%360;pintarAng()}
+const alNorte=()=>{if(Math.abs(dif(0,ang))<4)poner(0)};
+/* dos dedos: se atiende antes que Leaflet, para que el acercamiento use el ángulo nuevo */
+let dedos=null;
+const angD=t=>Math.atan2(t[1].clientY-t[0].clientY,t[1].clientX-t[0].clientX)*180/Math.PI;
+const inicioD=e=>{dedos=LIB&&e.touches.length===2&&el.contains(e.touches[0].target)&&el.contains(e.touches[1].target)?{a:angD(e.touches),s:0,on:false}:null};
+document.addEventListener('touchstart',inicioD,{capture:true,passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!dedos||!LIB||e.touches.length!==2)return;
+  const a=angD(e.touches),d=dif(a,dedos.a);dedos.a=a;
+  if(!dedos.on){dedos.s+=d;if(Math.abs(dedos.s)<5)return;dedos.on=true;return} /* un acercamiento normal no gira el mapa */
+  poner(ang+d);
+},{capture:true,passive:true});
+['touchend','touchcancel'].forEach(k=>document.addEventListener(k,()=>{if(dedos&&dedos.on)alNorte();dedos=null},{capture:true,passive:true}));
+/* arrastrar desde el botón: arriba o a la derecha gira a la derecha; abajo o a la izquierda, a la izquierda */
+let tira=null,sinClic=false;
+bbr.addEventListener('pointerdown',e=>{if(e.button)return;sinClic=false;tira={x:e.clientX,y:e.clientY,a:ang,on:false};try{bbr.setPointerCapture(e.pointerId)}catch(x){}});
+bbr.addEventListener('pointermove',e=>{
+  if(!tira)return;const dx=e.clientX-tira.x,dy=e.clientY-tira.y;
+  if(!tira.on){if(Math.hypot(dx,dy)<6)return;tira.on=true;bbr.classList.add('gira');libre(true,true);tira.a=ang;tira.x=e.clientX;tira.y=e.clientY;return}
+  poner(tira.a+(dx-dy)*.7);
+});
+const sueltaB=()=>{if(tira&&tira.on){sinClic=true;setTimeout(()=>{sinClic=false},300);alNorte()}tira=null;bbr.classList.remove('gira')};
+bbr.addEventListener('pointerup',sueltaB);bbr.addEventListener('pointercancel',sueltaB);
+bbr.addEventListener('contextmenu',e=>e.preventDefault());
+bbr.addEventListener('keydown',e=>{const d={ArrowUp:10,ArrowRight:10,ArrowDown:-10,ArrowLeft:-10}[e.key];if(!d)return;e.preventDefault();libre(true,true);poner(ang+d)});
 
 /* ---------- seguir la ubicación ---------- */
 function botones(){
   [[bg,SEG],[bbr,BRU]].forEach(([b,v])=>{b.classList.toggle('on',v);b.setAttribute('aria-pressed',String(v))});
+  bbr.classList.toggle('lib',LIB);bbr.title=BRU?'Brújula: gira con el teléfono':LIB?'Giro libre':'Norte fijo';
+  bbr.setAttribute('aria-label',(BRU?'Mapa girando con la brújula. Tocar para giro libre':LIB?'Giro libre del mapa. Tocar para volver al norte':'Norte fijo. Tocar para girar el mapa'));
   map.options.touchZoom=map.options.doubleClickZoom=map.options.scrollWheelZoom=SEG?'center':true;
 }
 function fijar(ll,z){propio=true;try{if(z)map.setView(ll,z);else map.panTo(ll,{duration:.6,easeLinearity:.6,noMoveStart:true})}finally{propio=false}}
@@ -176,7 +220,14 @@ function seguir(v,callado){
   }else{primero=false;bg.classList.remove('busy')}
 }
 bg.onclick=()=>{if(SEG){seguir(false);toast('El mapa ya no sigue su ubicación.',2000)}else seguir(true)};
-bbr.onclick=()=>{if(BRU){brujula(false);toast('Mapa con el norte arriba.',2000)}else brujula(true)};
+/* norte fijo → brújula → giro libre → norte fijo; en computadora se omite la brújula */
+bbr.onclick=()=>{
+  if(sinClic){sinClic=false;return}
+  if(LIB){libre(false);toast('Norte fijo.',2000)}
+  else if(BRU||COMPU)libre(true);
+  else brujula(true);
+};
+botones();
 map.on('dragstart',()=>{if(SEG){seguir(false);toast('Toque el botón de ubicación para volver a seguirla.',2500)}});
 /* si otra función lleva el mapa a otro lugar (ver todo, ir a un punto…), se deja de seguir */
 const V0=map.setView;
@@ -194,5 +245,5 @@ document.addEventListener('visibilitychange',()=>{
   if(SEG){vigila(v);pantalla(v)}
   if(BRU)oir(v);
 });
-window.TKB={norte(){if(BRU)brujula(false)},seguir,brujula,estado:()=>({seg:SEG,bru:BRU,giro:GIRO,ang,meta})};
+window.TKB={norte(){if(BRU)brujula(false);else if(LIB)libre(false)},seguir,brujula,estado:()=>({seg:SEG,bru:BRU,lib:LIB,giro:GIRO,ang,meta})};
 })();
