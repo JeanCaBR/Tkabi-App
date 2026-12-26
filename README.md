@@ -68,7 +68,7 @@ Botón de lupa en el Mapa y en Mapas compartidos. Convierte entre **CRTM05 · CR
 
 ## Track del mapa
 
-Al tocar **Track** la app primero busca la ubicación y muestra la precisión del GPS; el botón **Iniciar** se habilita cuando es ±20 m o mejor. Se puede **Pausar**, **Reanudar** y **Finalizar**. Los puntos se guardan en el dispositivo mientras se graba y, si la página se cierra o se recarga, el track se retoma solo. Limitación: un sitio web no puede garantizar ubicación con la pantalla bloqueada (depende del teléfono y del navegador); por eso la app mantiene la pantalla encendida mientras graba y ofrece una opción experimental de audio silencioso.
+Al tocar **Track** la app primero busca la ubicación y muestra la precisión del GPS; el botón **Iniciar** se habilita cuando es ±20 m o mejor. Se puede **Pausar**, **Reanudar** y **Finalizar**. Los puntos se guardan en el dispositivo mientras se graba y, si la página se cierra o se recarga, el track se retoma solo. Limitación: un sitio web no puede garantizar ubicación con la pantalla bloqueada (depende del teléfono y del navegador); por eso la web mantiene la pantalla encendida mientras graba y advierte que no se salga del mapa ni se bloquee el dispositivo. La app de Android sí graba con la pantalla bloqueada.
 
 ## Proyectos
 

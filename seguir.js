@@ -283,5 +283,8 @@ document.addEventListener('visibilitychange',()=>{
   if(SEG){vigila(v);pantalla(v)}
   sensor();
 });
+/* los mensajes se muestran debajo del panel del track, para que uno no tape al otro */
+const rec=$i('rec'),hin=$i('hint');
+if(rec&&hin&&window.ResizeObserver)new ResizeObserver(()=>{hin.style.top=rec.offsetHeight?rec.offsetTop+rec.offsetHeight+8+'px':''}).observe(rec);
 window.TKB={norte(){if(BRU)brujula(false);else if(LIB)libre(false)},seguir,brujula,estado:()=>({seg:SEG,bru:BRU,lib:LIB,giro:GIRO,ang,meta})};
 })();
