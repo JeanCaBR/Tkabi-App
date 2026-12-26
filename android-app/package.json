@@ -1,6 +1,6 @@
 {
   "name": "tkabi-android",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Tkabi App para Android (empaqueta la web de la carpeta superior)",
   "scripts": {

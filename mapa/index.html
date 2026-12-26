@@ -909,7 +909,7 @@ button{font-family:inherit}
 #chip{min-height:34px;padding:0 12px;border-radius:99px;border:2px solid var(--acc);background:transparent;color:var(--acc);font:700 14px system-ui;cursor:pointer}
 #chip[hidden]{display:none}
 #map{position:absolute;top:44px;left:0;right:0;bottom:calc(var(--dock) + env(safe-area-inset-bottom));background:#dde3da}
-#hint{position:absolute;top:54px;left:50%;transform:translateX(-50%);max-width:78%;background:#000c;color:#fff;border-radius:99px;padding:6px 14px;font-size:13px;text-align:center;z-index:900;pointer-events:none}
+#hint{position:absolute;top:54px;left:50%;transform:translateX(-50%);width:max-content;max-width:78%;background:#000c;color:#fff;border-radius:18px;padding:6px 14px;font-size:13px;text-align:center;z-index:900;pointer-events:none}
 #hint[hidden]{display:none}
 .fabs{position:absolute;right:10px;top:100px;display:flex;flex-direction:column;gap:8px;z-index:900}
 .fabs button{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--pri);display:grid;place-items:center;box-shadow:0 1px 6px #0006;cursor:pointer}
@@ -997,7 +997,7 @@ button{font-family:inherit}
 #rec button{min-height:40px;border:0;border-radius:99px;background:#c92a2a;color:#fff;font:700 14px system-ui;padding:0 16px;cursor:pointer}
 #rec button.go{background:#2b8a3e}#rec button.ps{background:#e8a200;color:#111}#rec button.no{background:#e9ecef;color:#222}
 #rec button:disabled{opacity:.4;cursor:default}
-#rec .aud{flex:1 1 100%;display:flex;gap:6px;align-items:flex-start;font:400 12.5px/1.3 system-ui;color:#444}
+#rec .aud{flex:1 1 100%;font:400 13px/1.35 system-ui;color:#5c3b00;background:#fff3cd;border-radius:10px;padding:7px 10px}
 #rec .aud[hidden]{display:none}
 #rec .rb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 dialog#dpt{width:min(92vw,420px);max-height:92vh;overflow:auto;border:0;border-radius:16px;padding:16px;background:var(--card);color:var(--ink)}
@@ -1027,7 +1027,7 @@ dialog#dpt .row2{margin-top:14px}
 <div id="map"></div>
 <div id="hint" hidden></div>
 <button type="button" id="bpt" aria-label="Agregar punto GPS en mi ubicación" title="Punto GPS en mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7.5v5M9.5 10h5"/></svg></button>
-<div id="rec" hidden><div class="st"><i></i><span id="rect"></span></div><label class="aud" id="recau" hidden><input type="checkbox" id="recaud"><span>Intentar seguir grabando con la pantalla bloqueada (experimental; puede interrumpir el audio de otras apps, como radio o música)</span></label><div class="rb" id="recb"></div></div>
+<div id="rec" hidden><div class="st"><i></i><span id="rect"></span></div><div class="aud" id="recau" hidden><b>Mantenga el mapa abierto y la pantalla encendida.</b> Si sale del mapa, cambia de aplicación o bloquea el dispositivo, el track puede quedar incompleto.</div><div class="rb" id="recb"></div></div>
 
 <div class="fabs">
 <button type="button" id="bg" aria-label="Mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -1960,8 +1960,8 @@ function pintarTrack(t,live){
   }
 }
 /* --- estados: espera de GPS (TKW) -> grabando / en pausa (REC) --- */
-const TKS='tkabi-track-aud',PREC_OK=20,ESPERA_MAX=45000;
-let TKW=null,AUD=null,AUDURL=null;
+const PREC_OK=20,ESPERA_MAX=45000;
+let TKW=null;
 function elapsed(){const t=REC.t,n=Date.now();return n-t.t0-(t.pz||0)-(REC.estado==='pausa'&&t.p0?n-t.p0:0)}
 function recUI(){
   if(!REC)return;const sinS=REC.estado==='rec'&&Date.now()-REC.ult>25000;
@@ -1989,27 +1989,8 @@ function mostrarYo(c){
   L.circle([c.latitude,c.longitude],{radius:c.accuracy,color:'#1d6fd8',weight:1,fillOpacity:.1,interactive:false}).addTo(yo);
   L.circleMarker([c.latitude,c.longitude],{radius:7,color:'#fff',weight:2,fillColor:'#1d6fd8',fillOpacity:1,interactive:false}).addTo(yo);
 }
-/* pantalla encendida + audio silencioso (opcional) para que el teléfono no suspenda la página */
+/* la pantalla se mantiene encendida mientras graba: un navegador no garantiza la ubicación con el teléfono bloqueado */
 async function pedirPantalla(){try{if(navigator.wakeLock&&REC&&REC.estado==='rec'&&document.visibilityState==='visible'){REC.wl=await navigator.wakeLock.request('screen')}}catch(e){}}
-function silencio(){
-  if(AUDURL)return AUDURL;
-  const n=8000,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
-  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
-  for(let i=0;i<n;i++)v.setUint8(44+i,128);
-  return AUDURL=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
-}
-function audioOn(){
-  try{
-    if(!AUD){AUD=new Audio(silencio());AUD.loop=true}
-    AUD.play().catch(()=>{});
-    if('mediaSession' in navigator){
-      navigator.mediaSession.metadata=new MediaMetadata({title:'Tkabi · grabando track',artist:'Reportes de incendios forestales'});
-      navigator.mediaSession.setActionHandler('pause',()=>{if(REC&&REC.estado==='rec')pausarTrack()});
-      navigator.mediaSession.setActionHandler('play',()=>{if(REC&&REC.estado==='pausa')reanudarTrack()});
-    }
-  }catch(e){}
-}
-function audioOff(){try{AUD&&AUD.pause();if('mediaSession' in navigator)navigator.mediaSession.metadata=null}catch(e){}}
 /* ---- espera de buena señal ---- */
 function esperarGPS(){
   if(TKW||REC)return;
@@ -2021,7 +2002,6 @@ function esperarGPS(){
     recRender();
   },()=>{if(TKW)toast('No se recibe señal GPS. Active el GPS y permita el acceso a la ubicación.',4500)},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
   TKW.tm=setInterval(recRender,1000);
-  try{$('#recaud').checked=localStorage.getItem(TKS)==='1'}catch(e){}
   recRender();panel();
 }
 function cancelarEspera(){
@@ -2052,31 +2032,30 @@ function arrancarRec(){
     recUI();
     if(REC.estado==='rec'&&document.visibilityState==='visible'&&Date.now()-REC.ult>45000&&Date.now()-REC.rs>45000)reiniciarVigilancia();
   },1000);
-  vigilar();pedirPantalla();if(REC.t.aud)audioOn();
+  vigilar();pedirPantalla();
   recRender();panel();
 }
 function iniciarTrack(){
   if(!TKW)return;
   navigator.geolocation.clearWatch(TKW.w);clearInterval(TKW.tm);TKW=null;
-  const aud=$('#recaud').checked;try{localStorage.setItem(TKS,aud?'1':'0')}catch(e){}
-  const d=new Date(),t={id:nuevoId('t'),nom:'Track '+d.toLocaleDateString('es-CR')+' '+p2(d.getHours())+':'+p2(d.getMinutes()),t0:d.getTime(),pts:[],rec:true,pz:0,aud:aud?1:0};
+  const d=new Date(),t={id:nuevoId('t'),nom:'Track '+d.toLocaleDateString('es-CR')+' '+p2(d.getHours())+':'+p2(d.getMinutes()),t0:d.getTime(),pts:[],rec:true,pz:0};
   M.tracks.push(t);REC={t,estado:'rec',dist:0,n:0,w:null,wl:null,tm:null,ult:Date.now(),rs:0,gs:Date.now(),hueco:false};guardar();
   arrancarRec();
-  toast('Grabando. El track sigue guardado aunque salga de la app o recargue la página.',5000);
+  toast('Grabando. Mantenga el mapa abierto y la pantalla encendida.',7000);
 }
 function pausarTrack(){
   if(!REC||REC.estado!=='rec')return;
   const t=REC.t;REC.estado='pausa';t.estado='pausa';t.p0=Date.now();
-  try{navigator.geolocation.clearWatch(REC.w)}catch(e){}try{REC.wl&&REC.wl.release()}catch(e){}audioOff();
+  try{navigator.geolocation.clearWatch(REC.w)}catch(e){}try{REC.wl&&REC.wl.release()}catch(e){}
   guardar();recRender();panel();
 }
 function reanudarTrack(){
   if(!REC||REC.estado!=='pausa')return;
   const t=REC.t;t.pz=(t.pz||0)+(Date.now()-(t.p0||Date.now()));t.p0=null;t.estado='rec';REC.estado='rec';REC.hueco=true;REC.ult=Date.now();
-  guardar();vigilar();pedirPantalla();if(t.aud)audioOn();recRender();panel();
+  guardar();vigilar();pedirPantalla();recRender();panel();
 }
 function limpiarRec(){
-  try{navigator.geolocation.clearWatch(REC.w)}catch(e){}clearInterval(REC.tm);try{REC.wl&&REC.wl.release()}catch(e){}audioOff();
+  try{navigator.geolocation.clearWatch(REC.w)}catch(e){}clearInterval(REC.tm);try{REC.wl&&REC.wl.release()}catch(e){}
   REC=null;TL.clearLayers();yo.clearLayers();recRender();
 }
 function descartarTrack(sinConfirmar){
@@ -2104,7 +2083,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){guardar();return}
   if(REC.estado==='rec'){
     const dt=Date.now()-REC.ult;pedirPantalla();reiniciarVigilancia();
-    if(dt>90000)toast('La app estuvo en segundo plano y no recibió ubicación durante '+Math.round(dt/60000)+' min. El track continúa; ese tramo queda sin trazar.',6000);
+    if(dt>30000)toast('El mapa no estuvo a la vista y no recibió ubicación durante '+fmtT(dt)+'. El track continúa, pero ese tramo puede quedar incompleto.',7000);
   }
 });
 addEventListener('pagehide',()=>{if(REC)guardar()});

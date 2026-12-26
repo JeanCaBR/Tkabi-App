@@ -935,7 +935,7 @@ button{font-family:inherit}
 .of .bar2{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}.of .bar2 i{display:block;height:100%;width:0;background:var(--pri)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .lg{display:inline-flex;align-items:center;gap:5px;margin:0 12px 4px 0;font-size:13px}.lg i{width:18px;height:5px;border-radius:3px;border:1px solid #0006}
-#hint{position:absolute;top:54px;left:50%;transform:translateX(-50%);max-width:78%;background:#000c;color:#fff;border-radius:99px;padding:6px 14px;font-size:13px;text-align:center;z-index:1001;pointer-events:none}
+#hint{position:absolute;top:54px;left:50%;transform:translateX(-50%);width:max-content;max-width:78%;background:#000c;color:#fff;border-radius:18px;padding:6px 14px;font-size:13px;text-align:center;z-index:1001;pointer-events:none}
 #hint[hidden]{display:none}
 .ov{position:absolute;inset:48px 0 0 0;z-index:1002;background:var(--bg);padding:18px 14px;overflow:auto}
 .ov[hidden]{display:none}
@@ -963,6 +963,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 #ctx[hidden]{display:none}#ctx span{flex:1;min-width:0;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rec{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:950;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:min(94vw,430px);background:#fff;color:#111;border:2px solid #c92a2a;border-radius:16px;padding:9px 10px;box-shadow:0 2px 10px #0005}
 #rec[hidden]{display:none}#rec.wt{border-color:#1d6fd8}#rec.pz{border-color:#e8a200}
+#rec .aud{flex:1 1 100%;font:400 13px/1.35 system-ui;color:#5c3b00;background:#fff3cd;border-radius:10px;padding:7px 10px}#rec .aud[hidden]{display:none}
 #rec .st{display:flex;align-items:center;gap:8px;flex:1 1 100%;justify-content:center;text-align:center;font-size:14px;font-weight:600}
 #rec i{flex:none;width:11px;height:11px;border-radius:50%;background:#c92a2a;animation:pp 1.2s infinite}#rec.wt i{background:#1d6fd8}#rec.pz i{background:#e8a200;animation:none}
 @keyframes pp{50%{opacity:.25}}
@@ -985,7 +986,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 </div>
 </div>
 <button type="button" id="bpt" hidden aria-label="Agregar punto en mi ubicación" title="Punto en mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7.5v5M9.5 10h5"/></svg></button>
-<div id="rec" hidden><div class="st"><i></i><span id="rect"></span></div><div id="recb" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"></div></div>
+<div id="rec" hidden><div class="st"><i></i><span id="rect"></span></div><div class="aud" id="recau" hidden><b>Mantenga el mapa abierto y la pantalla encendida.</b> Si sale del mapa, cambia de aplicación o bloquea el dispositivo, el track puede quedar incompleto.</div><div id="recb" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"></div></div>
 <div id="ctx" hidden><span id="lbl"></span><button type="button" class="btn" id="cun">Deshacer</button><button type="button" class="btn" id="ccn">Cancelar</button><button type="button" class="btn main" id="cfi">Terminar</button></div>
 <nav class="dock" id="dock" hidden>
 <button type="button" id="barea"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="5,17 4,8 12,4 20,9 17,18"/></svg><span>Área</span></button>
@@ -2373,10 +2374,11 @@ function recRender(){
   const r=$('#rec');if(!TKW&&!REC){r.hidden=true;return}r.hidden=false;
   const b=(a,t,c,d)=>'<button type="button" data-ra="'+a+'"'+(c?' class="'+c+'"':'')+(d?' disabled':'')+'>'+t+'</button>';
   if(TKW){
-    r.className='wt';const acc=TKW.acc,ok=acc!=null&&acc<=PREC_OK,tarde=acc!=null&&Date.now()-TKW.t0>ESPERA_MAX;
+    r.className='wt';$('#recau').hidden=false;const acc=TKW.acc,ok=acc!=null&&acc<=PREC_OK,tarde=acc!=null&&Date.now()-TKW.t0>ESPERA_MAX;
     $('#rect').textContent=acc==null?'Buscando ubicación GPS… salga a cielo abierto':'GPS ±'+Math.round(acc)+' m · '+(ok?'precisión buena, ya puede iniciar':tarde?'precisión baja, puede iniciar de todos modos':'esperando mejor precisión');
     $('#recb').innerHTML=b('ini','Iniciar','go',!(ok||tarde))+b('can','Cancelar','no');
   }else{
+    $('#recau').hidden=true;
     r.className=REC.estado==='pausa'?'pz':'';
     $('#recb').innerHTML=REC.estado==='pausa'?b('rea','Reanudar','go')+b('fin','Finalizar')+b('des','Descartar','no'):b('pau','Pausar','ps')+b('fin','Finalizar');
     recUI();
@@ -2409,7 +2411,7 @@ function iniciarTrack(){
   if(!TKW)return;navigator.geolocation.clearWatch(TKW.w);clearInterval(TKW.tm);TKW=null;
   const d=new Date(),t={id:'t'+Date.now().toString(36),nom:'Mi track '+d.toLocaleDateString('es-CR')+' '+p2(d.getHours())+':'+p2(d.getMinutes()),t0:d.getTime(),pts:[],rec:true,pz:0};
   MIO.tracks.push(t);REC={t,estado:'rec',n:0,w:null,wl:null,tm:null,ult:Date.now(),rs:0,gs:Date.now(),hueco:false};gmio();arrancarRec();
-  toast('Grabando. Mantenga la pantalla encendida: el navegador puede detener el GPS con el teléfono bloqueado.',5500);
+  toast('Grabando. Mantenga el mapa abierto y la pantalla encendida.',7000);
 }
 function pausarTrack(){if(!REC||REC.estado!=='rec')return;const t=REC.t;REC.estado='pausa';t.estado='pausa';t.p0=Date.now();try{navigator.geolocation.clearWatch(REC.w)}catch(e){}try{REC.wl&&REC.wl.release()}catch(e){}gmio();recRender()}
 function reanudarTrack(){if(!REC||REC.estado!=='pausa')return;const t=REC.t;t.pz=(t.pz||0)+(Date.now()-(t.p0||Date.now()));t.p0=null;t.estado='rec';REC.estado='rec';REC.hueco=true;REC.ult=Date.now();gmio();vigilar();pedirPantalla();recRender()}
@@ -2429,7 +2431,7 @@ function restaurarTrack(){
 }
 $('#btk').onclick=()=>{if(TKW||REC){toast('Use los botones de arriba para controlar el track',2500);return}esperarGPS()};
 $('#recb').onclick=e=>{const b=e.target.closest('button[data-ra]');if(!b)return;({ini:iniciarTrack,can:cancelarEspera,pau:pausarTrack,rea:reanudarTrack,fin:finalizarTrack,des:descartarTrack})[b.dataset.ra]()};
-document.addEventListener('visibilitychange',()=>{if(!REC)return;if(document.visibilityState==='hidden'){gmio();return}if(REC.estado==='rec'){pedirPantalla();REC.ult=Date.now()}recUI()});
+document.addEventListener('visibilitychange',()=>{if(!REC)return;if(document.visibilityState==='hidden'){gmio();return}if(REC.estado==='rec'){const dt=Date.now()-REC.ult;pedirPantalla();try{navigator.geolocation.clearWatch(REC.w)}catch(e){}vigilar();REC.ult=Date.now();if(dt>30000)toast('El mapa no estuvo a la vista y no recibió ubicación durante '+fmtT(dt)+'. El track continúa, pero ese tramo puede quedar incompleto.',7000)}recUI()});
 addEventListener('pagehide',()=>{if(REC)gmio()});
 /* ---------- punto en mi ubicación (botón rojo) ---------- */
 $('#bpt').onclick=()=>{

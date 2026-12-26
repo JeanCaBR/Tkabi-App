@@ -38,14 +38,14 @@ const AJUSTES = {
     ["REC.w=navigator.geolocation.watchPosition(onPos,()=>toast('No se recibe señal GPS. Active el GPS y permita el acceso.',4000),{enableHighAccuracy:true,maximumAge:0,timeout:30000});",
       "REC.w=TKNativo.seguir(REC.t,onPos,m=>toast(m,6000),()=>{if(!REC)return;TL.clearLayers();pintarTrack(REC.t,true);recUI();guardar();REC.gs=Date.now()});"],
     ['const dt=Date.now()-REC.ult;pedirPantalla();', 'if(window.TKNativo){TKNativo.leerYa();return}const dt=Date.now()-REC.ult;pedirPantalla();'],
-    ['Grabando. El track sigue guardado aunque salga de la app o recargue la página.', 'Grabando. Puede bloquear el teléfono o usar otras apps: el track continúa.'],
+    ['Grabando. Mantenga el mapa abierto y la pantalla encendida.', 'Grabando. Puede bloquear el teléfono o usar otras apps: el track continúa.'],
   ],
   'ver/index.html': [
     ...comunes,
     ["REC.w=navigator.geolocation.watchPosition(onPos,()=>toast('No se recibe señal GPS. Active el GPS y permita la ubicación.',4000),{enableHighAccuracy:true,maximumAge:0,timeout:30000});",
       "REC.w=TKNativo.seguir(REC.t,onPos,m=>toast(m,6000),()=>{if(!REC)return;TL.clearLayers();pintarTrack(REC.t,true);recUI();gmio();REC.gs=Date.now()});"],
-    ["if(REC.estado==='rec'){pedirPantalla();REC.ult=Date.now()}recUI()", "if(REC.estado==='rec'){TKNativo.leerYa()}recUI()"],
-    ['Grabando. Mantenga la pantalla encendida: el navegador puede detener el GPS con el teléfono bloqueado.', 'Grabando. Puede bloquear el teléfono o usar otras apps: el track continúa.'],
+    ["if(REC.estado==='rec'){const dt=Date.now()-REC.ult;pedirPantalla();", "if(REC.estado==='rec'){if(window.TKNativo){TKNativo.leerYa();recUI();return}const dt=Date.now()-REC.ult;pedirPantalla();"],
+    ['Grabando. Mantenga el mapa abierto y la pantalla encendida.', 'Grabando. Puede bloquear el teléfono o usar otras apps: el track continúa.'],
   ],
   'index.html': [
     ['google:envolver(function(){return B().google()})', 'google:envolver(function(){return TKNativo.google().then(function(t){return B().googleNativo(t)})})'],
