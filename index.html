@@ -13,7 +13,12 @@ var R=null;try{R=JSON.parse(raw(REG)||'null')}catch(e){}
 if(!R||!R.list||!R.list.length){var n=Date.now();R={v:1,act:'p1',list:[{id:'p1',nom:'Proyecto 1',t:n,mod:n,legacy:true}]};rawSet(REG,JSON.stringify(R))}
 function guardarReg(){rawSet(REG,JSON.stringify(R))}
 function get(id){for(var i=0;i<R.list.length;i++)if(R.list[i].id===id)return R.list[i];return null}
-var act=get(R.act)||R.list[0];if(R.act!==act.id){R.act=act.id;guardarReg()}
+/* Mapa General: un espacio oculto en la lista de proyectos, uno por cuenta (du). Solo se abre con «mapa/?g=1» y no cambia el proyecto abierto. */
+function vis(){return R.list.filter(function(x){return!x.ws&&!x.gen})}
+function genAct(){var p=get(R.gen);if(!p||!p.gen){p=crear('Mapa General');p.gen=1;R.gen=p.id;guardarReg()}return p}
+var SEG=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'').split('/').pop(),ESG=SEG==='mapa'&&/[?&]g=1(&|$)/.test(location.search);
+var act=get(R.act);if(!act||act.gen)act=vis()[0]||crear('Proyecto 1');if(R.act!==act.id){R.act=act.id;guardarReg()}
+if(ESG)act=genAct();
 function pk(p,k){return p.legacy?k:'p:'+p.id+':'+k}
 var tm=null;function tocar(){act.mod=Date.now();clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
 addEventListener('pagehide',function(){if(tm){clearTimeout(tm);guardarReg()}});
@@ -52,8 +57,21 @@ function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return p.nom==
 function crear(nom,extra){var t=Date.now(),p={id:nuevoId(),nom:nom,t:t,mod:t};R.list.push(p);guardarReg();return p}
 function bytesB64(b){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(f.result)};f.onerror=function(){no(f.error)};f.readAsDataURL(b)})}
 window.TKP={
-  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws}},
-  lista:function(){return R.list.filter(function(p){return!p.ws}).map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
+  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws,gen:!!act.gen}},
+  lista:function(){return vis().map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
+  gen:function(){return genAct().id},
+  /* cada cuenta usa su propio Mapa General; el que se dibujó sin cuenta pasa a la primera que entra */
+  genPara:function(uid){
+    var a=R.list.filter(function(p){return p.gen&&p.du===uid})[0]||R.list.filter(function(p){return p.gen&&!p.du})[0];
+    if(!a){a=crear('Mapa General');a.gen=1}
+    if(a.du!==uid||R.gen!==a.id){a.du=uid;R.gen=a.id;guardarReg()}return a.id;
+  },
+  /* copia fotos entre mapas; pares: [[id de origen, id nuevo], …] */
+  copiarFotos:function(a,b,pares){
+    var A=get(a),B=get(b);if(!A||!B||!pares.length)return Promise.resolve();
+    return Promise.all([abrirDB(dbOf(A)),abrirDB(dbOf(B))]).then(function(ds){return todo(ds[0],'fotos').then(function(it){
+      var m={};it.forEach(function(x){m[x[0]]=x[1]});return poner(ds[1],'fotos',pares.filter(function(x){return m[x[0]]}).map(function(x){return[x[1],m[x[0]]]}))}).then(function(){ds[0].close();ds[1].close()})});
+  },
   db:function(){return dbOf(act)},
   etiquetas:LAB,
   resumen:function(id){
@@ -61,7 +79,7 @@ window.TKP={
     return claves(p).filter(function(c){return LAB[c[0]]}).filter(function(c){try{return!vacio(JSON.parse(raw(c[1])))}catch(e){return false}}).map(function(c){return c[0]});
   },
   nuevo:function(nom){
-    nom=(nom||'').trim()||('Proyecto '+(R.list.length+1));var p=crear(nombreLibre(nom));R.act=p.id;act=p;guardarReg();return p.id;
+    nom=(nom||'').trim()||('Proyecto '+(vis().length+1));var p=crear(nombreLibre(nom));R.act=p.id;act=p;guardarReg();return p.id;
   },
   abrir:function(id){var p=get(id);if(p){R.act=id;act=p;guardarReg()}},
   renombrar:function(id,nom){var p=get(id);nom=(nom||'').trim();if(p&&nom){p.nom=nom;p.mod=Date.now();guardarReg()}},
@@ -92,14 +110,14 @@ window.TKP={
     var p=get(id);if(!p||!p.ws)return;
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
-    if(R.act===id){var v=R.list.filter(function(x){return!x.ws}),q=get(R.prev);if(!q||q.ws)q=v[0]||crear('Proyecto 1');R.act=q.id;act=q}
+    if(R.act===id){var v=vis(),q=get(R.prev);if(!q||q.ws)q=v[0]||crear('Proyecto 1');R.act=q.id;act=q}
     guardarReg();
   },
   entrarWS:function(id){var p=get(id);if(!p||!p.ws)return;if(!act.ws)R.prev=act.id;R.act=id;act=p;guardarReg()},
   /* al volver al inicio se deja el espacio de trabajo y se retoma el proyecto que estaba abierto */
   salirWS:function(){
     if(!act.ws)return false;
-    var q=get(R.prev);if(!q||q.ws)q=R.list.filter(function(x){return!x.ws})[0];
+    var q=get(R.prev);if(!q||q.ws)q=vis()[0];
     if(!q){q=crear('Proyecto 1')}
     R.act=q.id;act=q;guardarReg();return true;
   },
@@ -132,9 +150,9 @@ window.TKP={
     var p=get(id);if(!p)return Promise.resolve();
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
-    var vis=R.list.filter(function(x){return!x.ws});
-    if(!vis.length){var q=crear('Proyecto 1');R.act=q.id}
-    else if(R.act===id)R.act=vis[0].id;act=get(R.act);
+    var v=vis();
+    if(!v.length){var q=crear('Proyecto 1');R.act=q.id}
+    else if(R.act===id)R.act=v[0].id;act=get(R.act);
     guardarReg();
     return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(dbOf(p));r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}});
   },
@@ -193,6 +211,19 @@ function aplicarTema(){
 TKP.tema=function(t){if(t){if(t==='auto')rawDel('tkabi-tema');else rawSet('tkabi-tema',t);aplicarTema()}return temaActual()};
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',aplicarTema)}else aplicarTema();
 addEventListener('load',aplicarTema);
+/* «Volver» lleva a la vista de donde se abrió la herramienta */
+TKP.volver=SEG==='ver'?'../#compartidos':act.ws?'../#asignados':act.gen?'../':'../#proyecto';
+function volver(){
+  [].forEach.call(document.querySelectorAll('a[href="../"]'),function(a){
+    if(a.closest('#tk-asg'))return;a.setAttribute('href',TKP.volver);
+    a.addEventListener('click',function(e){
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
+      var b=location.href.split(/[?#]/)[0].replace(/index\.html$/,'').replace(/[^\/]+\/$/,''),r=(document.referrer||'').split(/[?#]/)[0].replace(/index\.html$/,'');
+      if(r===b&&history.length>1&&!location.hash&&!act.ws){e.preventDefault();history.back()}
+    });
+  });
+}
+if(SEG&&!/^(Tkabi-App|index\.html)$/.test(SEG)){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',volver);else volver()}
 /* indicador del proyecto abierto en cada herramienta */
 function pastilla(){
   if(location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')===''||document.getElementById('pbar'))return;
@@ -200,10 +231,10 @@ function pastilla(){
   if(sw&&!sw.querySelector('.tkp')){
     var st=document.createElement('style');st.textContent='@media screen{.sw{display:flex!important;align-items:center;justify-content:space-between;gap:8px}.tkp{display:inline-block;max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px system-ui,sans-serif;line-height:40px;padding:0 12px;border-radius:8px;background:#ffffff26;color:#fff;text-decoration:none}}';
     document.head.appendChild(st);
-    var a=document.createElement('a');a.className='tkp';a.href='../?proyectos';a.textContent='📁 '+nom;a.title='Proyecto abierto: '+nom+' (toque para cambiar)';sw.appendChild(a);
+    var a=document.createElement('a');a.className='tkp';a.href='../#proyectos';a.textContent='📁 '+nom;a.title='Proyecto abierto: '+nom+' (toque para cambiar)';sw.appendChild(a);
   }
   var tt=document.querySelector('.tt');
-  if(tt&&!document.getElementById('tn')&&!tt.dataset.tkp){tt.dataset.tkp=1;var tb=tt.querySelector('b'),sp=tt.querySelector('span');if(tb)tb.textContent=nom;if(sp)sp.remove();tt.style.cursor='pointer';tt.title='Proyecto abierto: '+nom+' (toque para cambiar)';tt.onclick=function(){location.href='../?proyectos'}}
+  if(tt&&!document.getElementById('tn')&&!tt.dataset.tkp){tt.dataset.tkp=1;var tb=tt.querySelector('b'),sp=tt.querySelector('span');if(tb)tb.textContent=nom;if(sp)sp.remove();if(act.gen)return;tt.style.cursor='pointer';tt.title='Proyecto abierto: '+nom+' (toque para cambiar)';tt.onclick=function(){location.href='../#proyectos'}}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pastilla);else pastilla();
 /* formularios asignados: aviso en la página y modo solo lectura */
@@ -212,8 +243,8 @@ function asigPagina(){
   var seg=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'').split('/').pop(),key=RUTAS[seg];if(!key)return;
   var ro=false,txt='',enl='../',lab='Inicio';
   if(act.ws){
-    if(act.ws.key===key){txt='Formulario asignado por '+act.ws.por+' · proyecto «'+act.ws.nomP+'». Se guarda en este dispositivo; para subirlo a la nube use «Sincronizar» en Formularios asignados.';enl='../?asignados';lab='Formularios asignados'}
-    else{ro=true;txt='Solo lectura: este no es el formulario que le asignaron.';enl='../?asignados';lab='Formularios asignados'}
+    if(act.ws.key===key){txt='Formulario asignado por '+act.ws.por+' · proyecto «'+act.ws.nomP+'». Se guarda en este dispositivo; para subirlo a la nube use «Sincronizar» en Mis informes asignados.';enl='../?asignados';lab='Mis informes asignados'}
+    else{ro=true;txt='Solo lectura: este no es el formulario que le asignaron.';enl='../?asignados';lab='Mis informes asignados'}
   }else if(act.lk&&act.lk[key]){
     var l=act.lk[key];ro=true;txt='🔒 Asignado a '+(l.a||'otra persona')+' ('+({pendiente:'pendiente de aceptar',aceptada:'lo está llenando',terminada:'terminado'}[l.e]||l.e)+'). Solo lectura: usted lo puede ver pero no editar. Para llenarlo usted, revoque la asignación en Inicio.';lab='Inicio';
   }
@@ -293,17 +324,30 @@ html.fx body::after{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22htt
 html.fx .brand{position:relative;padding-bottom:14px}
 html.fx .brand::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:4px;background:linear-gradient(90deg,#2f7a58 0 34%,#e8590c 34% 67%,#f7bd0a 67%)}
 html.fx .wm{background:linear-gradient(90deg,var(--pri),#e8590c);-webkit-background-clip:text;background-clip:text;color:transparent}
-html.fx .card,html.fx .grp,html.fx .pbar{background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(2px)}
-html.fx .pbar{border-left:6px solid #e8590c}
+html.fx .card,html.fx .grp,html.fx .op{background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(2px)}
 html.fx .card{border-left:6px solid var(--pri)}
-html.fx #vis-guest #gshare{border-left-color:#f7bd0a}
-html.fx #vis-guest #glogin{border-left-color:#e8590c}html.fx #vis-guest #glogin b i{background:#e8590c;color:#fff}
 html.fx #ginf{border-left:6px solid var(--pri)}
 html.fx a.grp.lnk{border-left:6px solid #e8590c}html.fx a.grp.lnk .gi{background:#e8590c;color:#fff}
-html.fx #hshare{border-left:6px solid #f7bd0a}html.fx #hshare .gi{background:#f7bd0a;color:#3a2a00}
 html.fx .row:hover i,html.fx .row:focus-visible i{border-color:#e8590c;color:#e8590c}
 html.fx .ubtn{border-color:#e8590c;color:var(--ink)}
 html.fx .foot{position:relative}
+/* ---- menú principal: cuatro vistas ---- */
+main{padding-top:20px}
+.menu{display:grid;gap:12px;margin:0 0 20px}.menu[hidden]{display:none}
+.op{position:relative;display:flex;align-items:center;gap:13px;min-height:88px;padding:12px 8px 12px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;overflow:hidden}
+.op:hover{border-color:var(--pri)}.op:focus-visible,.atr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.oi{flex:none;width:50px;height:50px;border-radius:13px;display:grid;place-items:center;background:var(--pri);color:var(--onpri)}
+.oi svg,.gi svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.gi svg{width:23px;height:23px}
+#opro .oi{background:#c8410a;color:#fff}#oasg .oi{background:#1c5f86;color:#fff}#ocom .oi{background:#f7bd0a;color:#3a2a00}
+.ot{flex:1;min-width:0}.ot b{display:block;font-size:18.5px;line-height:1.2}.ot small{display:block;margin-top:3px;font-size:15px;line-height:1.3;color:var(--mut)}
+.ot em{display:block;margin-top:5px;font-style:normal;font-size:14px;font-weight:600;color:var(--pri)}.ot em:empty{display:none}.ot em.av{color:var(--acc)}
+.op.pr{min-height:150px;gap:16px;padding:18px;border-color:#17402f;background:linear-gradient(150deg,#2c6b4f,#17402f)!important;color:#fff}
+.op.pr .oi{background:#fff;color:#1f4d3a}.op.pr .ot b{font-size:25px}.op.pr .ot small{color:#dcebe2}.op.pr .ot em{color:#ffe08a}
+.cur{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:1.6;opacity:.26}.op.pr .oi,.op.pr .ot{position:relative}
+.vista h1{outline:none;overflow-wrap:anywhere}.vista .sub{margin-bottom:16px}
+.atr{display:inline-flex;align-items:center;min-height:44px;margin:0 0 4px -4px;padding:0 10px 0 4px;border-radius:8px;color:var(--pri);font:600 16px system-ui,sans-serif;text-decoration:none}
+#v-proyecto h1{margin-bottom:16px}
+.cmp{width:100%;font:inherit;text-align:left;cursor:pointer}.cmp:disabled{opacity:.6}.cmp:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
 <body>
@@ -314,16 +358,21 @@ html.fx .foot{position:relative}
 <button type="button" class="ubtn" id="ubtn" aria-haspopup="dialog"><span id="ugr">Hola</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 <button type="button" class="ubtn" id="hlogin">Iniciar sesión</button>
 </div>
-<div class="pbar" id="pbar"><div><span class="pl">Proyecto abierto</span><b id="pnom"></b></div><button type="button" id="pbtn">Mis proyectos</button></div>
-<section id="vis-guest">
-<h1>Bienvenido</h1>
-<p class="sub">Cree su propio mapa de un incendio o abra un mapa compartido. Con una cuenta además crea proyectos y usa todos los informes.</p>
-<a class="card" href="mapa/"><b><i>🗺</i>Crear mi Mapa</b><span>Dibuje el contorno del incendio, líneas de control, símbolos y la grilla de sectores. Se guarda en este dispositivo.</span></a>
-<button type="button" class="card" id="gshare"><b><i>QR</i>Mapas compartidos</b><span>Escanee el código QR o pegue el enlace de un mapa que le compartieron. Solo lectura, sin cuenta.</span></button>
-<button type="button" class="card" id="glogin"><b><i>☁</i>Iniciar sesión</b><span>Proyectos en la nube, informes SCI y PDF.</span></button>
-</section>
-<section id="vis-full">
-<details class="grp" id="ginf"><summary><span class="gi">📄</span><span class="gt"><b>Informes</b><small>Reportes y formularios SCI</small></span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+<nav id="v-ini" class="menu" aria-label="Menú principal">
+<a class="op pr" href="mapa/?g=1" id="ogen"><svg class="cur" viewBox="0 0 400 170" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M232 -10C196 24 210 60 246 78s34 62 8 102"/><path d="M262 -10c-34 32-20 60 14 78s32 60 6 102"/><path d="M292 -10c-32 28-18 56 14 72s34 56 12 108"/><path d="M330 -10c-34 24-16 50 12 64s34 50 18 116"/><path d="M352 24c20-10 42-4 46 14s-8 36-28 36-36-14-34-28 6-16 16-22z"/><path d="M358 34c12-6 26-3 28 8s-6 21-18 21-22-9-20-17 4-9 10-12z"/></svg><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2.500 6 2.500 6-2.500v14L15 20l-6-2.500L3 20z"/><path d="M9 3.500v14M15 6v14"/></svg></span><span class="ot"><b>Mapa General</b><small>Todos sus datos de campo, ordenados en carpetas.</small><em id="egen"></em></span></a>
+<a class="op" href="#proyectos" id="opro"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10c.6 1.900 2.700 2.600 2.700 4.700a2.700 2.700 0 0 1-5.400 0c0-1 .5-1.700 1.100-2.200.2 1 .6 1.300 1 1.400.300-1 .200-2.400.600-3.900z"/></svg></span><span class="ot"><b>Mis proyectos</b><small>Cada incendio con su mapa y sus informes.</small><em id="epro"></em></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+<a class="op" href="#asignados" id="oasg"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="8" y="2.500" width="8" height="4" rx="1"/><path d="m8.500 14 2.400 2.400L15.500 12"/></svg></span><span class="ot"><b>Mis informes asignados</b><small>Los que otra persona le pidió llenar.</small><em id="easg"></em></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+<a class="op" href="#compartidos" id="ocom"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></span><span class="ot"><b>Mis mapas compartidos</b><small>Mapas que le compartieron con un QR o enlace.</small><em id="ecom"></em></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+</nav>
+<section id="v-proyectos" class="vista" hidden><a class="atr" href="#">← Inicio</a><div id="pdlg"><h1 tabindex="-1">Mis proyectos</h1><p class="sub">Cada incendio es un proyecto con su propio mapa e informes. Abra uno para trabajar en él.</p>
+<div class="top"><button type="button" class="main" id="pnew">+ Nuevo proyecto</button><button type="button" id="pimp">Importar archivo</button></div>
+<div id="pcta"></div>
+<input type="file" id="pfile" accept=".tkabi,.json,application/json" hidden>
+<div id="plist"></div><div id="pdis"></div><div id="pmsg" role="status"></div></div></section>
+<section id="v-proyecto" class="vista" hidden><a class="atr" href="#proyectos">← Mis proyectos</a><h1 id="pnom" tabindex="-1"></h1>
+<a class="grp lnk" href="mapa/"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2.500 6 2.500 6-2.500v14L15 20l-6-2.500L3 20z"/><path d="M9 3.500v14M15 6v14"/></svg></span><span class="gt"><b>Mapa del incendio</b><small>Áreas, líneas, puntos, grilla y track de este proyecto.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+<button type="button" class="grp lnk cmp" id="pshr"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="m8.300 10.800 7.400-4.600M8.300 13.200l7.400 4.600"/></svg></span><span class="gt"><b>Compartir mapa</b><small id="pshi">Código QR o enlace para que otras personas lo vean.</small></span></button>
+<details class="grp" id="ginf"><summary><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg></span><span class="gt"><b>Informes</b><small>Reportes y formularios SCI</small></span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
 <div class="rows">
 <a class="row" href="primer-reporte/"><i>1</i><span><b>Primer reporte</b><small>Primeros 10 minutos: ubicación, combustible, amenaza, complejidad, recursos inmediatos y tiempo.</small></span></a>
 <a class="row" href="segundo-reporte/"><i>2</i><span><b>Segundo reporte</b><small>Siguientes 30 minutos: punto de inicio, topografía, sectores, estrategias, canales y recursos.</small></span></a>
@@ -335,9 +384,14 @@ html.fx .foot{position:relative}
 <a class="row" href="sci-207/"><i>207</i><span><b>Registro de víctimas (SCI-207)</b><small>Registro de pacientes con clasificación Rojo, Amarillo, Verde y Negro. Datos solo en este dispositivo.</small></span></a>
 <a class="row" href="informe-situacion/"><i>IS</i><span><b>Informe de situación (SINAC–MINAE)</b><small>Formulario N.º 5 regional: situación actual, proyecciones, recursos, necesidades, organigrama y croquis.</small></span></a>
 </div></details>
-<a class="grp lnk" href="mapa/"><span class="gi">🗺</span><span class="gt"><b>Mapa del incendio</b><small>Contorno, líneas, símbolos, grilla y track. Exporta GeoPackage, KML, KMZ, GeoJSON y GPX.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-<button type="button" class="grp lnk" id="hshare"><span class="gi">QR</span><span class="gt"><b>Mapas compartidos</b><small>Mapas de solo vista abiertos con un código QR o enlace.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
 </section>
+<section id="v-asignados" class="vista" hidden><a class="atr" href="#">← Inicio</a><div id="fadlg"><h1 tabindex="-1">Mis informes asignados</h1><p class="sub">Informes que otra persona le pidió llenar para su proyecto. Son independientes de sus propios proyectos.</p><div id="falist"></div><div id="famsg" role="status"></div><div></div></div></section>
+<section id="v-compartidos" class="vista" hidden><a class="atr" href="#">← Inicio</a><div id="sdlg"><h1 tabindex="-1">Mis mapas compartidos</h1><p class="sub">Escanee el código QR que le compartió el responsable del incendio, o pegue el enlace. Verá el mapa en solo lectura, sin crear cuenta.</p>
+<div class="fr"><button type="button" class="main" id="svscan">Escanear código QR</button></div>
+<div id="svcam" hidden><video id="svvid" playsinline muted></video><div class="fr" style="margin-top:6px"><button type="button" id="svstop">Cancelar escaneo</button></div></div>
+<h3>O pegue el enlace</h3><input id="svurl" type="url" inputmode="url" placeholder="https://…/ver/?p=…&k=…"><div class="fr"><button type="button" class="main" id="svgo">Abrir mapa</button></div>
+<div id="svmsg" role="status"></div><div id="svlist"></div>
+</div></section>
 <div id="inst" hidden style="margin:0 0 16px;padding:12px 14px;border:2px solid var(--pri);border-radius:14px;background:var(--card)"><b style="display:block;margin-bottom:4px">Instale la app en este dispositivo</b><span id="instt" style="font-size:15px;color:var(--mut)"></span><button type="button" id="instb" hidden style="display:block;width:100%;min-height:52px;margin-top:10px;font:700 17px system-ui;border-radius:12px;border:0;background:var(--pri);color:var(--onpri);cursor:pointer">Instalar</button></div>
 <script>
 (function(){var st=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(st)return;var box=document.getElementById('inst'),t=document.getElementById('instt'),b=document.getElementById('instb'),ev=null;
@@ -350,13 +404,8 @@ addEventListener('appinstalled',function(){box.hidden=true});})();
 <p class="foot"><span aria-hidden="true">©</span> 2026 Tkabi App. Todos los derechos reservados. · <a href="terminos/">Términos y condiciones</a> · <a href="privacidad/">Política de privacidad</a> · <a href="avisos/">Avisos de terceros</a></p>
 </main>
 <style>
-.pbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:2px solid var(--pri);border-radius:14px;padding:10px 12px;margin:0 0 18px}
-.pbar .pl{display:block;font-size:13px;color:var(--mut)}.pbar b{display:block;font-size:19px;overflow-wrap:anywhere}
-.pbar button,#pdlg button{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer}
-.pbar button,#pdlg .main{background:var(--pri);color:var(--onpri)}
-dialog#pdlg{width:min(96vw,560px);max-height:92vh;overflow:auto;border:0;border-radius:16px;padding:16px;background:var(--bg);color:var(--ink)}
-dialog#pdlg::backdrop{background:#0009}
-#pdlg h2{margin:0 0 4px;font-size:22px}#pdlg p{margin:0 0 12px;color:var(--mut);font-size:15px}
+#pdlg button{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer}
+#pdlg .main{background:var(--pri);color:var(--onpri)}
 #pdlg .top{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .pi{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
 .pi.on{border-color:var(--pri)}
@@ -391,8 +440,8 @@ dialog#pdlg::backdrop{background:#0009}
 .rw .asb.on{background:#92400e;border-color:#92400e;color:#fff}
 .ach{display:block;margin:0 0 4px 52px;font-size:13px;font-weight:600;color:#92400e}
 .ach.r{color:#c92a2a}
-dialog#asdlg,dialog#fadlg{width:min(94vw,480px);max-height:94vh;overflow:auto;border:0;border-radius:18px;padding:20px;background:var(--bg);color:var(--ink)}
-dialog#asdlg::backdrop,dialog#fadlg::backdrop{background:#0009}
+dialog#asdlg{width:min(94vw,480px);max-height:94vh;overflow:auto;border:0;border-radius:18px;padding:20px;background:var(--bg);color:var(--ink)}
+dialog#asdlg::backdrop{background:#0009}
 #asdlg h2,#fadlg h2{margin:0 0 6px;font-size:21px}#asdlg p,#fadlg p{margin:0 0 10px;color:var(--mut);font-size:15px}
 #asdlg input[type=email],#asdlg input[type=text]{width:100%;box-sizing:border-box;min-height:46px;border:2px solid var(--line);border-radius:10px;padding:0 12px;font:16px system-ui,sans-serif;background:var(--card);color:var(--ink);margin:0 0 10px}
 #asdlg button,#fadlg button{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer;margin:0 6px 8px 0}
@@ -416,11 +465,9 @@ dialog#qdlg::backdrop{background:#0009}
 @media print{body.impqr>*:not(#qdlg){display:none!important}body.impqr #qdlg .fr,body.impqr #qdlg #qmsg{display:none}body.impqr #qdlg{position:static;width:100%;border:0}}
 
 /* ---- ingreso ---- */
-html:not(.ses) #pbar,html:not(.ses) #vis-full{display:none}
-html.ses #vis-guest{display:none}
 button.card{width:100%;text-align:left;font:inherit;cursor:pointer;color:var(--ink)}
-dialog#ldlg,dialog#sdlg,dialog#admdlg,dialog#pfdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;border:0;border-radius:18px;padding:22px 20px 18px;background:var(--bg);color:var(--ink)}
-dialog#ldlg::backdrop,dialog#sdlg::backdrop,dialog#admdlg::backdrop,dialog#pfdlg::backdrop{background:#0009}
+dialog#ldlg,dialog#admdlg,dialog#pfdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;border:0;border-radius:18px;padding:22px 20px 18px;background:var(--bg);color:var(--ink)}
+dialog#ldlg::backdrop,dialog#admdlg::backdrop,dialog#pfdlg::backdrop{background:#0009}
 #ldlg .lh{display:flex;align-items:center;gap:10px;color:var(--pri);margin-bottom:14px}#ldlg .lh svg{width:40px;height:40px}#ldlg .lh b{font-size:20px;color:var(--ink)}
 #ldlg h2{margin:0 0 4px;font-size:24px}#ldlg .ls{margin:0 0 16px;color:var(--mut);font-size:15px}
 #ldlg .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#1f1f1f;font:600 16px system-ui,sans-serif;cursor:pointer}
@@ -450,7 +497,7 @@ dialog#ldlg::backdrop,dialog#sdlg::backdrop,dialog#admdlg::backdrop,dialog#pfdlg
 #ldlg .lk[hidden]{display:none}
 #lmsg{min-height:22px;margin-top:8px;color:#c92a2a;font-size:14px;text-align:center}#lmsg.ok{color:var(--pri)}
 #admdlg h2{margin:0 0 4px;font-size:22px}#admdlg p{margin:0 0 12px;color:var(--mut);font-size:15px}#admdlg input[type=search],#admdlg input[type=number]{box-sizing:border-box;min-height:44px;padding:0 12px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:10px;background:#fff;color:#111}#admdlg input[type=search]{width:100%;margin-bottom:10px}#admdlg input[type=number]{width:72px}#admdlg select{min-height:44px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:#fff;color:#111}#admdlg button{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer}#admdlg .main{background:var(--pri);color:var(--onpri)}#admdlg .pi{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 8px}#admdlg .pb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}#admdlg .pm{font-size:13px;color:var(--mut)}#admdlg .ok{color:var(--pri)}
-#sdlg h2{margin:0 0 4px;font-size:22px}#sdlg p{margin:0 0 12px;color:var(--mut);font-size:15px}#sdlg h3{margin:16px 0 8px;font-size:16px}
+#sdlg h3{margin:16px 0 8px;font-size:16px}
 #sdlg input{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;margin:0 0 10px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;background:#fff;color:#111}
 #sdlg button,#sdlg .pb a{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 #sdlg .main{background:var(--pri);color:var(--onpri)}#sdlg .dn{border-color:#c92a2a;color:#c92a2a}
@@ -482,11 +529,7 @@ dialog#sgdlg,dialog#msgdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;b
 #msgdlg .tx{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;color:var(--ink)}#msgdlg .pm{font-size:13px;color:var(--mut)}
 #msgdlg .fr button,#msgdlg .fr a.bt{flex:none;white-space:nowrap;min-height:38px;padding:0 11px;font-size:14px}#msgdlg .fr .dn{border-color:#c92a2a;color:#c92a2a}
 </style>
-<dialog id="pdlg"><h2>Mis proyectos</h2><p>Cada incendio es un proyecto con su propio mapa y formularios. Todo se guarda solo en este dispositivo.</p>
-<div class="top"><button type="button" class="main" id="pnew">+ Nuevo proyecto</button><button type="button" id="pimp">Importar archivo</button><button type="button" id="pcls" style="margin-left:auto">Cerrar</button></div>
-<div id="pcta"></div>
-<input type="file" id="pfile" accept=".tkabi,.json,application/json" hidden>
-<div id="plist"></div><div id="pdis"></div><div id="pmsg" role="status"></div></dialog>
+
 <dialog id="ldlg">
 <div class="lh"><svg viewBox="-4 -4 60 62" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="fgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset=".55" stop-color="#c8261b"/><stop offset="1" stop-color="#7d1410"/></linearGradient><linearGradient id="ygl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset=".5" stop-color="#f7bd0a"/><stop offset="1" stop-color="#e08f00"/></linearGradient><linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8f69"/><stop offset="1" stop-color="#17402f"/></linearGradient></defs><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-45) translate(-3 0) scale(1.12)"><path d="M-22-2h9v4h-9z"/><path d="M-13-4v8"/><path d="M-13-3H14c4 0 6.8 2.2 8 6H-13z"/></g><g stroke="url(#ggl)" stroke-width="1.7" transform="translate(24 24) rotate(-135) translate(-5 0) scale(1.12)"><rect x="-7" y="-2.8" width="29" height="5.6" rx="2.8"/><path d="M-3.5 0H18.5" stroke-dasharray="1 1.6"/><rect x="-18" y="-6" width="11" height="12" rx="2.4" fill="url(#ggl)"/><path d="M-18 3.5L-27 -4.5L-13.5 -6"/><path d="M-21 -1.4l3.6 1.6" stroke-width="1.2"/><path d="M-15 6V9.5Q-15 11.5 -13 11.5H-10.5Q-8.5 11.5 -8.5 9.5V6"/><path d="M-15.2-1.6H-9.8M-15.2 1.4H-9.8" stroke-width="1.3" stroke="#fff"/><circle cx="-12.5" cy="3.6" r=".9" fill="currentColor" stroke="none"/></g><path d="M24 11L38 36H10z" style="fill:var(--card,#fff)" stroke="url(#ygl)" stroke-width="2.6"/><path d="M24.6 13.6 12.4 35" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 11c1.5 5.5 8 8.5 8 15.5a8 8 0 0 1-16 0c0-3 1.4-5 3.2-6.6.3 2.8 1.6 4.2 3.2 4.6C21.6 19.7 22 15.5 24 11z" fill="url(#fgl)" stroke="#7d1410" stroke-width="1.2"/><path transform="translate(9.1 11.9) scale(.62)" d="M24 16c.9 3.4 4.8 5.2 4.8 9.4a4.8 4.8 0 0 1-9.6 0c0-1.8.9-3 1.9-4 .2 1.7 1 2.5 1.9 2.8C22.6 21.8 22.8 19 24 16z" fill="#ffb27a" fill-opacity=".75" stroke="none"/><path d="M21.4 21.8q.6-2.4 1.8-3.8" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/></svg><b>Tkabi App</b></div>
 <h2>Iniciar sesión</h2><p class="ls">Con su cuenta guarda proyectos en la nube y usa todos los formularios.</p>
@@ -502,12 +545,7 @@ dialog#sgdlg,dialog#msgdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;b
 <div id="lmsg" role="status"></div>
 <button type="button" class="lk" id="lcl">Cancelar</button>
 </dialog>
-<dialog id="sdlg"><h2>Mapas compartidos</h2><p>Escanee el código QR que le compartió el responsable del incendio, o pegue el enlace. Verá el mapa en solo lectura, sin crear cuenta.</p>
-<div class="fr"><button type="button" class="main" id="svscan">Escanear código QR</button></div>
-<div id="svcam" hidden><video id="svvid" playsinline muted></video><div class="fr" style="margin-top:6px"><button type="button" id="svstop">Cancelar escaneo</button></div></div>
-<h3>O pegue el enlace</h3><input id="svurl" type="url" inputmode="url" placeholder="https://…/ver/?p=…&k=…"><div class="fr"><button type="button" class="main" id="svgo">Abrir mapa</button></div>
-<div id="svmsg" role="status"></div><div id="svlist"></div>
-<div class="fr" style="margin-top:14px"><button type="button" id="svcls">Cerrar</button></div></dialog>
+
 <dialog id="udlg"><h2 id="unom">Su cuenta</h2><p id="umail" class="ls"></p><div class="rr"><p id="urol" class="ls" style="font-weight:600"></p><button type="button" class="ib" id="uinf" aria-label="Información de su cuenta" aria-expanded="false" hidden>i</button></div><div id="uinfo" hidden></div>
 <h3>Apariencia</h3><div class="seg3" id="utema"><button type="button" data-t="auto">Automático</button><button type="button" data-t="claro">Claro</button><button type="button" data-t="oscuro">Oscuro</button></div>
 <p class="ls" style="margin-top:6px">Automático sigue la configuración de su teléfono.</p>
@@ -540,10 +578,11 @@ dialog#edlg{width:min(94vw,460px);max-height:92vh;overflow:auto;border:0;border-
 <dialog id="msgdlg"><h2>Mensajes recibidos</h2><p id="msgt">Cargando…</p><div id="msgl"></div><div id="msgm" role="status"></div><div class="fr"><button type="button" id="msgx">Cerrar</button></div></dialog>
 <dialog id="admdlg"><h2>Usuarios</h2><p>Las cuentas nuevas empiezan como «consulta»: pueden usar la app y ver mapas compartidos, pero no guardar ni compartir proyectos en la nube. Pase a «editor» a quien deba hacerlo y fije cuántos proyectos puede tener en la nube.</p><input type="search" id="adq" placeholder="Buscar por nombre, correo, organización…" autocomplete="off"><div id="adl"></div><p id="adm" role="status"></p><button type="button" id="adx">Cerrar</button></dialog>
 <dialog id="asdlg"><h2 id="astit">Asignar formulario</h2><p id="assub"></p><div id="asbody"></div><div id="asmsg" role="status"></div><div><button type="button" id="ascls">Cerrar</button></div></dialog>
-<dialog id="fadlg"><h2>Formularios asignados</h2><p>Formularios de otros proyectos que le pidieron llenar. Mientras usted los tiene, su dueño solo puede verlos. Sincronícelos con la nube para que el dueño vea sus avances.</p><div id="falist"></div><div id="famsg" role="status"></div><div><button type="button" id="facls">Cerrar</button></div></dialog>
+
 <dialog id="qdlg"><h2 id="qtit">Compartir el mapa</h2><p>Quien escanee este código verá el mapa del incendio (solo lectura) sin crear cuenta. No verá los formularios ni el registro de víctimas.</p><div class="qr" id="qimg"></div><div class="ql" id="qurl"></div><div id="qinfo" style="font-size:13px;color:var(--mut)"></div>
 <div class="fr"><button type="button" class="main" id="qcopy">Copiar enlace</button><button type="button" id="qshare">Compartir…</button><button type="button" id="qprint">Imprimir</button></div>
 <div class="fr"><button type="button" class="dn" id="qrev">Revocar código y accesos</button><button type="button" id="qcls">Cerrar</button></div><div id="qmsg" role="status"></div></dialog>
+<script src="carpetas.js"></script>
 <script>/* Tkabi · nube (cuentas + proyectos en Firestore). Se carga solo cuando se necesita. */
 /* Tkabi · validación estricta de los datos de la persona (la misma lista de caracteres que exigen las reglas de Firestore). */
 (function(){
@@ -721,7 +760,7 @@ function subirNuevo(id){
   return exigirEditor().then(function(p){
     var max=p&&p.max!=null?p.max:3;
     return B().listar(u.uid).then(function(l){
-      var mios=l.filter(function(c){return c.owner===u.uid}),usados={};mios.forEach(function(c){usados[c.id]=1});
+      var mios=l.filter(function(c){return c.owner===u.uid&&c.id!==u.uid+'_g'}),usados={};mios.forEach(function(c){usados[c.id]=1});
       if(p&&p.rol!=='admin'&&mios.length>=max)throw new Error('Llegó a su límite de '+max+' proyecto'+(max===1?'':'s')+' en la nube. Quite uno de la nube o pida al administrador ampliar su límite.');
       var k=1;while(usados[u.uid+'_'+k])k++;
       if(p&&p.rol!=='admin'&&k>max)throw new Error('No hay ranuras libres en la nube. Quite un proyecto de la nube o pida al administrador ampliar su límite.');
@@ -732,6 +771,20 @@ function subirNuevo(id){
       });
     });
   });
+}
+/* La versión de prueba 0.9 guardaba el Mapa General en Firebase («uid_g»). Ya no: se trae lo que haya a este dispositivo y se borra de ahí. */
+function quitarGeneral(){
+  var u=pedir(),K='mapa-incendio',cid=u.uid+'_g',C=window.TKCAR,fl='tkabi-gen-fb:'+u.uid,ls=window.localStorage;
+  if(ls.getItem(fl))return Promise.resolve();
+  var leerM=function(t){var m=null;try{m=JSON.parse(t||'null')}catch(e){}return Array.isArray(m)?{areas:m}:m};
+  return B().listar(u.uid).then(function(l){
+    if(!l.some(function(x){return x.id===cid}))return;
+    return traerCompleto(cid).then(function(r){
+      var g=TKP.genPara(u.uid),nub=leerM(r.datos[K]);
+      if(nub)TKP.escribirForm(g,K,JSON.stringify(C.unir(leerM(TKP.leerForm(g,K))||{},nub)));
+      TKP.nubeFijar(g,null);return B().borrar(cid,idsDe(r.c.claves));
+    });
+  }).then(function(){ls.setItem(fl,'1')});
 }
 function urlVisor(pid,tok){return location.href.split('#')[0].split('?')[0].replace(/index\.html$/,'').replace(/[^\/]*$/,'')+'ver/?p='+pid+'&k='+tok}
 function compartir(id){
@@ -988,6 +1041,7 @@ var API={
       return{estado:l&&r?'conflicto':l?'local':r?'nube':'aldia',rol:rol};
     });
   }),
+  quitarGeneral:envolver(quitarGeneral),
   subir:envolver(subirNuevo),empujar:envolver(empujar),traer:envolver(traer),
   compartir:envolver(compartir),
   revocar:envolver(function(id){var n=TKP.nube(id);if(!n)return;return B().revocarTodo(n.id).then(function(){TKP.compFijar(id,null)})}),
@@ -1016,7 +1070,7 @@ var API={
   /* proyectos de la cuenta que aún no están en este dispositivo */
   disponibles:envolver(function(){
     var u=pedir(),ya={};TKP.lista().forEach(function(p){var n=TKP.nube(p.id);if(n)ya[n.id]=1});
-    return B().listar(u.uid).then(function(l){return l.filter(function(c){return!ya[c.id]}).map(function(c){return{id:c.id,nom:c.nom,mod:c.mod,rol:rolDe(c,u)}})});
+    return B().listar(u.uid).then(function(l){return l.filter(function(c){return!ya[c.id]&&!/_g$/.test(c.id)}).map(function(c){return{id:c.id,nom:c.nom,mod:c.mod,rol:rolDe(c,u)}})});
   }),
   descargar:envolver(function(cid){
     pedir();return traerCompleto(cid).then(function(r){return TKP.crearDesdeNube(r.c.nom,r.datos,{id:cid,rev:r.c.rev||0})});
@@ -1027,7 +1081,12 @@ window.TKN=API;
 </script>
 <script>
 (function(){
-var T=window.TKP,N=window.TKN,U=null,PF=undefined,MAS={},EST={},DIS=null,FLAG='tkabi-nube',$=function(s){return document.querySelector(s)},dlg=$('#pdlg');
+/* ---------- vistas del menú: «» (inicio), proyectos, proyecto, asignados y compartidos; cada una tiene su dirección (#proyectos…) ---------- */
+var VISTAS={proyectos:1,proyecto:1,asignados:1,compartidos:1};
+function actual(){var h=location.hash.replace('#','');return VISTAS[h]?h:''}
+function irV(v){if(actual()===v)mostrar(true);else location.hash=v}
+function vis(v){return{get open(){return actual()===v},showModal:function(){irV(v)}}}
+var T=window.TKP,N=window.TKN,U=null,PF=undefined,MAS={},EST={},DIS=null,FLAG='tkabi-nube',$=function(s){return document.querySelector(s)},dlg=vis('proyectos');
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 /* ---------- campos de datos de la persona (mismos en el registro y en «Mis datos») ---------- */
 var TKV=window.TKV;
@@ -1067,7 +1126,7 @@ function nubeTxt(p){
   return'<div class="nb'+(/aldia/.test(e.estado)?'':' w')+'">'+(m[e.estado]||'')+rol+'</div>';
 }
 function pintar(){
-  var a=T.act();$('#pnom').textContent=a.nom;
+  var a=T.act();$('#pnom').textContent=a.nom;estados();
   $('#plist').innerHTML=T.lista().map(function(p){
     var on=p.id===a.id,r=T.resumen(p.id).map(function(k){return T.etiquetas[k]}).join(', '),n=T.nube(p.id);
     var nube=U&&PF!==undefined&&(!PF||PF.rol!=='consulta');
@@ -1085,10 +1144,10 @@ function pintar(){
     var B=function(a,t,c){return'<button type="button"'+(c?' class="'+c+'"':'')+' data-a="'+a+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[a]+'</svg>'+t+'</button>'};
     /* acción principal de la nube: «Subir» si aún no está, «Sincronizar» si ya está (las cuentas de consulta no escriben en la nube) */
     var nubePri=!U||!nube?'':n?B('sync','Sincronizar'):B('up','Subir a la nube');
-    var pri=(on?'':B('open','Abrir','main'))+nubePri;
+    var pri=B('open','Abrir','main')+nubePri;
     var mas=(U&&nube&&n?B('shr','Compartir (QR)'):'')+B('ren','Renombrar')+B('dup','Duplicar')+B('exp','Exportar')+(U&&nube&&n?B('unc','Quitar de la nube','dn'):'');
     var tr='<button type="button" class="tr" data-a="del" aria-label="Eliminar proyecto" title="Eliminar proyecto"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC.del+'</svg></button>';
-    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on?'<span class="bd">Abierto</span>':'')+tr+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+(pri?'<div class="pp">'+pri+'</div>':'')+'<details class="mas"'+(MAS[p.id]?' open':'')+'><summary>Más acciones</summary><div class="mg">'+mas+'</div></details></div>';
+    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on&&T.lista().length>1?'<span class="bd">Último abierto</span>':'')+tr+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+(pri?'<div class="pp">'+pri+'</div>':'')+'<details class="mas"'+(MAS[p.id]?' open':'')+'><summary>Más acciones</summary><div class="mg">'+mas+'</div></details></div>';
   }).join('');
   pintarCuenta();pintarDis();
 }
@@ -1113,7 +1172,7 @@ $('#ucls').onclick=function(){ud.close()};
 function pintarRol(){
   var t=!U||PF===undefined?'':!PF?'':PF.rol==='admin'?'Administrador':PF.rol==='editor'?'Editor · hasta '+PF.max+' proyecto'+(PF.max===1?'':'s')+' en la nube':'Consulta · sin guardar en la nube';
   $('#urol').textContent=t;$('#uadm').hidden=$('#umsg').hidden=!(U&&PF&&PF.rol==='admin');$('#usg').hidden=$('#upf').hidden=$('#uelim').hidden=!U;
-  var r=!PF?'':PF.rol==='consulta'?'<p><b>Su cuenta es de consulta.</b> Puede usar todas las herramientas, ver mapas compartidos y guardar proyectos en este dispositivo. Guardar en la nube y compartir proyectos requiere la autorización del administrador: puede pedirla en «Sugerencias y soporte».</p>':PF.rol==='editor'?'<p><b>Su cuenta es de editor.</b> Puede tener hasta <b>'+PF.max+'</b> proyecto'+(PF.max===1?'':'s')+' en la nube y compartirlos con un código QR.</p>':'<p><b>Administrador.</b> Puede cambiar el rol y el límite de proyectos de cada cuenta y leer los mensajes recibidos.</p>';
+  var r=!PF?'':PF.rol==='consulta'?'<p><b>Su cuenta es de consulta.</b> Puede usar todas las herramientas, ver mapas compartidos y guardar proyectos en este dispositivo. Guardar en la nube y compartir proyectos requiere la autorización del administrador: puede pedirla en «Sugerencias y soporte».</p>':PF.rol==='editor'?'<p><b>Su cuenta es de editor.</b> Puede tener hasta <b>'+PF.max+'</b> proyecto'+(PF.max===1?'':'s')+' en la nube y compartirlos con un código QR. Su Mapa General puede sincronizarse con su propio Google Drive.</p>':'<p><b>Administrador.</b> Puede cambiar el rol y el límite de proyectos de cada cuenta y leer los mensajes recibidos.</p>';
   var inf=$('#uinfo');inf.innerHTML=r+'<p>☁ La nube guarda el mapa y todos los informes de cada proyecto, incluido el registro de víctimas (SCI-207), que son datos personales: cuide con quién comparte el proyecto. No sube las fotos ni las capas de referencia (se quedan en este dispositivo).</p>';
   $('#uinf').hidden=!U||!PF;if(!U||!PF)inf.hidden=true;
 }
@@ -1203,8 +1262,8 @@ function pintarFx(){var on=document.documentElement.classList.contains('fx');[].
 $('#ufx').onclick=function(e){var b=e.target.closest('[data-f]');if(!b)return;var on=b.dataset.f==='1';document.documentElement.classList.toggle('fx',on);try{localStorage.setItem('tkabi-fx',on?'1':'0')}catch(x){}pintarFx()};
 $('#utema').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;T.tema(b.dataset.t);pintarTema()};
 $('#uout').onclick=function(){
-  if(!confirm('¿Cerrar sesión?\n\nSus proyectos siguen en este dispositivo, pero el menú volverá a mostrar solo el mapa y los mapas compartidos.'))return;
-  N.salir().then(function(){ud.close();dlg.close()}).catch(function(x){alert(x.message)});
+  if(!confirm('¿Cerrar sesión?\n\nSus proyectos siguen en este dispositivo, pero para verlos tendrá que volver a entrar. El Mapa General y los mapas compartidos se pueden usar sin cuenta.'))return;
+  N.salir().then(function(){ud.close();irV('')}).catch(function(x){alert(x.message)});
 };
 /* ---------- eliminar la cuenta ---------- */
 var ed=$('#edlg'),EDP=false,EDO=false,EDQ=false;
@@ -1220,7 +1279,7 @@ function abrirElim(){
 }
 $('#uelim').onclick=function(){ud.close();abrirElim()};
 $('#edsi').onchange=function(){$('#edok').disabled=!this.checked||EDO};
-$('#edexp').onclick=function(){ed.close();abrir()};
+$('#edexp').onclick=function(){ed.close();irV('proyectos')};
 $('#edno').onclick=function(){if(EDP){location.replace(location.pathname);return}ed.close()};
 ed.addEventListener('cancel',function(e){if(EDO||EDP)e.preventDefault()});
 $('#edok').onclick=function(){
@@ -1244,7 +1303,7 @@ function lmsg(t,bad){var m=$('#lmsg');m.textContent=t||'';m.className=bad===fals
 function modo(m){MODO=m;$('#ltab1').classList.toggle('on',m==='in');$('#ltab2').classList.toggle('on',m==='new');$('#lok').textContent=m==='in'?'Entrar':'Crear cuenta';$('#lol').hidden=m!=='in';$('#lreg').hidden=m!=='new';$('#lterm').hidden=m!=='new';$('#lnote').hidden=m==='new';$('#lpw').autocomplete=m==='in'?'current-password':'new-password';lmsg('')}
 function abrirLogin(){modo('in');lmsg('');if(!ld.open)ld.showModal();N.cargar().then(conectar).catch(function(x){lmsg(x.message)})}
 $('#ltab1').onclick=function(){modo('in')};$('#ltab2').onclick=function(){modo('new')};
-$('#lcl').onclick=function(){EDQ=false;ld.close()};
+$('#lcl').onclick=function(){EDQ=false;PIDE='';ld.close()};
 $('#lver').onclick=function(){var i=$('#lpw');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Ver':'Ocultar'};
 var TV=1;
 function ocupado(b,t){['#lok','#lgo','#lol'].forEach(function(q){$(q).disabled=b});if(t)lmsg(t,false)}
@@ -1270,33 +1329,30 @@ $('#lol').onclick=function(){
   var em=$('#lem').value.trim();if(!em){lmsg('Escriba su correo arriba y vuelva a tocar «Olvidé mi contraseña».');return}
   N.olvide(em).then(function(){lmsg('Le enviamos un correo para crear una nueva contraseña (revise también el spam).',false)}).catch(function(x){lmsg(x.message)});
 };
-['#glogin','#hlogin'].forEach(function(q){var b=$(q);if(b)b.onclick=abrirLogin});
+['#hlogin'].forEach(function(q){var b=$(q);if(b)b.onclick=abrirLogin});
 function vista(){document.documentElement.classList.toggle('ses',!!U||sesionGuardada())}
 function sesionGuardada(){try{return localStorage.getItem(FLAG)==='1'}catch(e){return false}}
 function aSesion(u){
   if(u&&u.anonimo)u=null;
   U=u;PF=undefined;EST={};DIS=null;
-  if(u)N.perfil().then(function(p){if(U===u){PF=p;saludo();pintar();pedirDatos();cargarAsig();revisarEnlace()}});
+  if(u)N.perfil().then(function(p){if(U===u){PF=p;saludo();pintar();pedirDatos();cargarAsig();revisarEnlace();general();if(fad.open)entrarFA();if(CMP){CMP=false;compartirMapa()}}});
   try{if(u){localStorage.setItem(FLAG,'1');localStorage.setItem('tkabi-nube-nom',nombreCorto(u))}else{localStorage.removeItem(FLAG);localStorage.removeItem('tkabi-nube-nom')}}catch(e){}
-  saludo();if(u&&ld.open){ld.close()}if(u&&EDQ)setTimeout(abrirElim,0);
+  saludo();if(u&&ld.open){ld.close();if(PIDE){var pv=PIDE;PIDE='';irV(pv)}}if(!u){if(actual()&&actual()!=='compartidos')irV('')}if(u&&EDQ)setTimeout(abrirElim,0);
   vista();pintar();pintarAsig();if(u&&dlg.open)refrescar();
 }
 /* ---------- mapas compartidos (solo vista) ---------- */
-var sd=$('#sdlg');
 function visores(){try{return JSON.parse(localStorage.getItem('tkabi-visor')||'[]')}catch(e){return[]}}
 function pintarVis(){
   var l=visores(),box=$('#svlist');
-  box.innerHTML=(U||sesionGuardada())?(l.length?'<h3>Guardados en este dispositivo</h3>'+l.map(function(x){return'<div class="pi" data-p="'+esc(x.p)+'"><div class="ph"><b>'+esc(x.nom)+'</b></div><div class="pb"><a class="main" href="ver/?p='+encodeURIComponent(x.p)+'&k='+encodeURIComponent(x.k)+'">Abrir</a><button type="button" class="dn" data-a="svq">Quitar</button></div></div>'}).join(''):'<p class="nt">Los mapas que abra con un QR o enlace quedarán guardados aquí.</p>'):'';
+  box.innerHTML=(l.length||U||sesionGuardada())?(l.length?'<h3>Guardados en este dispositivo</h3>'+l.map(function(x){return'<div class="pi" data-p="'+esc(x.p)+'"><div class="ph"><b>'+esc(x.nom)+'</b></div><div class="pb"><a class="main" href="ver/?p='+encodeURIComponent(x.p)+'&k='+encodeURIComponent(x.k)+'">Abrir</a><button type="button" class="dn" data-a="svq">Quitar</button></div></div>'}).join(''):'<p class="nt">Los mapas que abra con un QR o enlace quedarán guardados aquí.</p>'):'';
 }
-function abrirVis(){$('#svmsg').textContent='';$('#svurl').value='';pintarVis();if(!sd.open)sd.showModal()}
+function abrirVis(){$('#svmsg').textContent='';$('#svurl').value='';pintarVis()}
 function irA(t){
   t=(t||'').trim();var p=null,k=null;
   try{var q=new URLSearchParams((t.indexOf('?')>=0?t.slice(t.indexOf('?')+1):t).split('#')[0]);p=q.get('p');k=q.get('k')}catch(e){}
   if(!p||!k){$('#svmsg').textContent='Ese enlace no es de un mapa compartido de Tkabi.';return false}
   location.href='ver/?p='+encodeURIComponent(p)+'&k='+encodeURIComponent(k);return true;
 }
-['#gshare','#hshare'].forEach(function(q){var b=$(q);if(b)b.onclick=abrirVis});
-$('#svcls').onclick=function(){pararScan();sd.close()};
 $('#svgo').onclick=function(){irA($('#svurl').value)};
 $('#svurl').onkeydown=function(e){if(e.key==='Enter')irA(this.value)};
 $('#svlist').onclick=function(e){
@@ -1307,7 +1363,7 @@ $('#svlist').onclick=function(e){
 
 /* ---------- formularios asignados ---------- */
 var ASG=[],FKEY={'primer-reporte/':'primer-reporte','segundo-reporte/':'segundo-reporte','sci-201/':'sci201','sci-202/':'sci202','sci-205/':'sci205','sci-206/':'sci206','sci-207/':'sci207','sci-211/':'sci211','informe-situacion/':'informe'};
-var ENL={},asd=$('#asdlg'),fad=$('#fadlg'),ASF=null;
+var ENL={},asd=$('#asdlg'),fad=vis('asignados'),ASF=null;
 function esEd(){return!!(U&&PF&&(PF.rol==='editor'||PF.rol==='admin'))}
 function etq(k){return(N.formularios&&N.formularios[k])||k}
 var EST_T={pendiente:'pendiente de aceptar',aceptada:'lo está llenando',terminada:'terminado',rechazada:'rechazado'};
@@ -1332,21 +1388,14 @@ function pintarAsig(){
     else if(l||a){var e=(a&&a.estado)||l.e;t='🔒 Asignado'+((a&&a.toEmail)||l&&l.a?' a '+((a&&a.toEmail)||l.a):' (enlace sin tomar)')+' · '+(EST_T[e]||e)}
     if(c&&c.classList.contains('ach')){c.hidden=!t;c.textContent=t;c.classList.toggle('r',r)}
   });
-  var h=$('#hasg');if(h)h.hidden=!ed;
 }
 function cargarAsig(){
   if(!esEd())return Promise.resolve();
   var a=T.act();
   var p1=!a.ws&&T.nube(a.id)?N.asignadasDe(a.id).then(function(l){ASG=l;pintarAsig()}).catch(function(){pintarAsig()}):(ASG=[],pintarAsig(),Promise.resolve());
-  var p2=N.misAsig().then(function(r){var n=r.lista.filter(function(x){return x.estado==='pendiente'}).length;var h=$('#hasg');if(h){var s=h.querySelector('.nbd');if(s)s.remove();if(n){s=document.createElement('span');s.className='nbd';s.textContent=n+' pendiente'+(n===1?'':'s');h.querySelector('.gt b').appendChild(s)}}}).catch(function(){});
+  var p2=N.misAsig().then(function(r){var l=r.lista.filter(function(x){return x.estado!=='rechazada'}),n=l.filter(function(x){return x.estado==='pendiente'}).length,e=$('#easg');e.className=n?'av':'';e.textContent=n?n+(n===1?' nuevo por aceptar':' nuevos por aceptar'):l.length?l.length+(l.length===1?' informe':' informes'):''}).catch(function(){});
   return Promise.all([p1,p2]);
 }
-(function(){
-  var g=$('#ginf');if(!g||$('#hasg'))return;
-  var b=document.createElement('button');b.type='button';b.className='grp lnk';b.id='hasg';b.hidden=true;
-  b.innerHTML='<span class="gi">📥</span><span class="gt"><b>Formularios asignados</b><small>Formularios que otra persona le pidió llenar.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-  g.parentNode.insertBefore(b,g.nextSibling);b.onclick=abrirFA;
-})();
 function amsg(t,ok){var m=$('#asmsg');m.textContent=t||'';m.className=ok?'ok':''}
 function copiar(t){return(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){return true},function(){return false})}
 function pintarAS(){
@@ -1373,7 +1422,7 @@ function pintarAS(){
 function abrirAS(k){
   var a=T.act();ASF=k;amsg('');
   if(a.ws){return}
-  if(!T.nube(a.id)){alert('Para asignar un formulario el proyecto debe estar en la nube.\n\nAbra «Mis proyectos» y use «Subir a la nube».');return}
+  if(!T.nube(a.id)){alert('Para asignar un formulario el proyecto debe estar en la nube.\n\nEn «Mis proyectos» use «Subir a la nube».');return}
   pintarAS();if(!asd.open)asd.showModal();
   amsg('Comprobando…');
   N.asignadasDe(a.id).then(function(l){ASG=l;amsg('');pintarAS();pintarAsig()}).catch(function(x){amsg(x.message)});
@@ -1398,7 +1447,13 @@ $('#asbody').onclick=function(e){
   }
 };
 /* ---- lado de quien recibe ---- */
-function abrirFA(){$('#famsg').textContent='';pintarFA(null);if(!fad.open)fad.showModal();cargarFA()}
+function abrirFA(){if(!fad.open){fad.showModal();return}entrarFA()}
+function entrarFA(){
+  fmsg('');
+  if(!U||PF===undefined){$('#falist').innerHTML=sesionGuardada()?'<p>Cargando…</p>':'';return}
+  if(!esEd()){$('#falist').innerHTML='<p>Su cuenta es de consulta. Para recibir informes asignados necesita permiso de editor: puede pedirlo en «Hola», opción «Sugerencias y soporte».</p>';return}
+  cargarFA();
+}
 var FAL=[];
 function cargarFA(){
   $('#falist').innerHTML='<p>Cargando…</p>';
@@ -1407,7 +1462,7 @@ function cargarFA(){
 function pintarFA(en){
   var L=$('#falist');if(!L)return;
   if(en===null){return}
-  if(!FAL.length){L.innerHTML='<p>No tiene formularios asignados.</p>'+(en?'':'<p>Sin internet: no se pudo comprobar si hay nuevos.</p>');return}
+  if(!FAL.length){L.innerHTML='<p>No tiene informes asignados.</p>'+(en?'':'<p>Sin internet: no se pudo comprobar si hay nuevos.</p>');return}
   L.innerHTML=(en?'':'<p>Sin internet: se muestra lo último que se vio.</p>')+FAL.map(function(x){
     var ws=T.wsDe(x.id),bt='';
     if(x.estado==='pendiente')bt='<button type="button" class="main" data-a="ac">Aceptar</button><button type="button" class="dn" data-a="rz">Rechazar</button>';
@@ -1417,7 +1472,6 @@ function pintarFA(en){
   }).join('');
 }
 function fmsg(t,ok){var m=$('#famsg');m.textContent=t||'';m.className=ok?'ok':''}
-$('#facls').onclick=function(){fad.close()};
 $('#falist').onclick=function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;var aid=b.closest('.pi').dataset.id,a=b.dataset.a,x=FAL.filter(function(y){return y.id===aid})[0];
   var er=function(z){b.disabled=false;if(z&&z.code==='tkabi/conflicto')fmsg('La nube tiene cambios más nuevos que los suyos (por ejemplo, desde otro dispositivo). Use «Traer de la nube» o sincronice forzando.');else fmsg(z.message)};
@@ -1501,6 +1555,22 @@ function abrirQR(id,nom){
     N.visitantes(id).then(function(n){$('#qinfo').textContent+=' Personas que ya lo abrieron: '+n+'.'}).catch(function(){});
   }).catch(function(x){qmsg(x.message)});
 }
+/* «Compartir mapa» dentro del proyecto: si hace falta, primero sube el proyecto o sus últimos cambios */
+function compartirMapa(){
+  var a=T.act(),b=$('#pshr'),t=$('#pshi'),d='Código QR o enlace para que otras personas lo vean.';
+  var no=function(x){b.disabled=false;t.textContent=x||d};
+  if(!U||PF===undefined){if(!sesionGuardada())abrirLogin();else no('Conectando con su cuenta… intente de nuevo en unos segundos. Se necesita internet.');return}
+  if(!esEd()){no('Su cuenta es de consulta. Para compartir mapas pida permiso de editor en «Hola», opción «Sugerencias y soporte».');return}
+  var n=T.nube(a.id);
+  if(!n&&!confirm('Para compartirlo, «'+a.nom+'» se guardará en la nube con su mapa y sus informes.\n\nQuien reciba el código solo podrá ver el mapa. ¿Continuar?'))return;
+  b.disabled=true;t.textContent=n?'Subiendo los últimos cambios…':'Subiendo el proyecto…';
+  (n?N.estado(a.id).then(function(e){
+    if(e.rol&&e.rol!=='owner')throw new Error('Solo el dueño puede compartir el proyecto.');
+    if(e.estado==='local')return N.empujar(a.id);
+    if(e.estado==='conflicto')throw new Error('El proyecto cambió aquí y en la nube. Sincronícelo primero en «Mis proyectos».');
+  }):N.subir(a.id)).then(function(){delete EST[a.id];no('');abrirQR(a.id,a.nom)}).catch(function(x){no(x.message)});
+}
+$('#pshr').onclick=compartirMapa;
 $('#qcls').onclick=function(){$('#qdlg').close()};
 $('#qcopy').onclick=function(){
   if(!QURL)return;
@@ -1547,11 +1617,55 @@ function sincronizar(id,b){
   }).catch(falla);
 }
 function fin2(t){msg(t);pintar();refrescar()}
-function abrir(){msg('');pintar();if(!dlg.open)dlg.showModal();if(sesionGuardada()||U){conectar();if(U)refrescar()}}
-$('#pbtn').onclick=abrir;$('#pcls').onclick=function(){dlg.close()};
+function abrir(){msg('');pintar();if(sesionGuardada()||U){conectar();if(U)refrescar()}}
+/* ---------- cambio de vista ---------- */
+var PIDE='';
+function mostrar(foco){
+  var v=actual(),con=!!U||sesionGuardada();
+  if(v&&v!=='compartidos'&&!con){PIDE=v;history.replaceState(null,'',location.pathname);v='';abrirLogin()}
+  if(v!=='compartidos')pararScan();
+  $('#v-ini').hidden=!!v;Object.keys(VISTAS).forEach(function(k){$('#v-'+k).hidden=k!==v});
+  if(v==='proyectos')abrir();else if(v==='proyecto'){pintar();pintarAsig();cargarAsig()}else if(v==='asignados')entrarFA();else if(v==='compartidos')abrirVis();else estados();
+  if(foco){scrollTo(0,0);var h=v&&$('#v-'+v+' h1');if(h)h.focus({preventScroll:true})}
+}
+addEventListener('hashchange',function(){mostrar(true)});
+/* al volver con «atrás» desde una herramienta, los datos pueden haber cambiado */
+addEventListener('pageshow',function(e){if(e.persisted)location.reload()});
+/* línea de estado de cada opción */
+function estados(){
+  var con=!!U||sesionGuardada(),l=T.lista(),v=visores().length;
+  $('#egen').textContent=con?driveTxt():'';
+  $('#epro').textContent=!con?'Inicie sesión para usarlos':l.length===1?'1 proyecto':l.length+' proyectos';
+  if(!con){$('#easg').className='';$('#easg').textContent='Inicie sesión para verlos'}else if(/^Inicie/.test($('#easg').textContent))$('#easg').textContent='';
+  $('#ecom').textContent=v?v+(v===1?' mapa guardado':' mapas guardados'):'';
+}
+/* ---------- Mapa General: en este dispositivo y, si la persona lo conecta, en su Google Drive (drive.js) ---------- */
+function driveTxt(){
+  try{var d=JSON.parse(localStorage.getItem('tkabi-drive:'+T.gen())||'{}');if(!d.on)return'';return d.er==='p'?'Google Drive: abra el mapa para sincronizar':d.t?'Google Drive: '+fecha(d.t):'Google Drive conectado'}catch(e){return''}
+}
+function general(){
+  if(!U||PF===undefined)return;
+  T.genPara(U.uid);estados();N.quitarGeneral().catch(function(){});
+}
+/* quien usaba el mapa sin cuenta lo tenía en «Proyecto 1»: se copia una sola vez al Mapa General para que lo siga viendo */
+(function(){
+  try{
+    if(localStorage.getItem('tkabi-gen-mig'))return;
+    var l=T.lista(),C=window.TKCAR,g=T.gen();
+    if(!sesionGuardada()&&l.length===1){
+      var m=JSON.parse(T.leerForm(l[0].id,'mapa-incendio')||'null');if(Array.isArray(m))m={areas:m};
+      if(m&&!C.vacio(m)&&!T.leerForm(g,'mapa-incendio')){
+        if((m.tracks||[]).some(function(t){return t.rec}))return;
+        C.norm(m);var ids=new Set();C.CL.forEach(function(k){m[k].forEach(function(x){ids.add(x.id)})});m.carp.forEach(function(x){ids.add(x.id)});
+        C.copiarA(l[0].id,g,C.parte(m,ids,true),'');
+      }
+    }
+    localStorage.setItem('tkabi-gen-mig','1');
+  }catch(e){}
+})();
 $('#pnew').onclick=function(){
   var n=prompt('Nombre del proyecto (por ejemplo: Incendio La Gloria)','');if(n===null)return;
-  T.nuevo(n);pintar();msg('Proyecto creado y abierto.');
+  T.nuevo(n);pintar();irV('proyecto');
 };
 $('#pimp').onclick=function(){$('#pfile').click()};
 $('#pfile').onchange=function(){
@@ -1563,7 +1677,7 @@ $('#plist').addEventListener('toggle',function(e){var d=e.target;if(d.classList&
 $('#plist').onclick=function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;
   var id=b.closest('.pi').dataset.id,a=b.dataset.a,p=T.lista().filter(function(x){return x.id===id})[0];if(!p)return;
-  if(a==='open'){T.abrir(id);dlg.close();pintar();return}
+  if(a==='open'){T.abrir(id);ASG=[];irV('proyecto');return}
   if(a==='up'){b.disabled=true;msg('Subiendo…');N.subir(id).then(function(){delete EST[id];fin2('Proyecto subido a la nube.')}).catch(function(x){b.disabled=false;msg(x.message)});return}
   if(a==='sync'){sincronizar(id,b);return}
   if(a==='shr'){abrirQR(id,p.nom);return}
@@ -1596,9 +1710,11 @@ $('#plist').onclick=function(e){
 };
 (function(){var g=$('#ginf');if(!g)return;try{g.open=localStorage.getItem('tkabi-inf')==='1'}catch(e){}g.addEventListener('toggle',function(){try{localStorage.setItem('tkabi-inf',g.open?'1':'0')}catch(e){}})})();
 if(T.act().ws)T.salirWS();guardarEnlace();vista();saludo();pintar();pintarAsig();if(sesionGuardada())N.cargar().then(conectar).catch(function(){});
-if(/[?&]asignados\b/.test(location.search)){setTimeout(function(){if(sesionGuardada()||U)abrirFA()},300);try{history.replaceState(null,'',location.pathname)}catch(e){}}
+if(/[?&]asignados\b/.test(location.search)){try{history.replaceState(null,'',location.pathname+'#asignados')}catch(e){}}
 if(/[?&]eliminar\b/.test(location.search)){N.cargar().then(function(){conectar();setTimeout(abrirElim,400)}).catch(function(x){alert(x.message)});try{history.replaceState(null,'',location.pathname)}catch(e){}}
-if(/[?&]proyectos\b/.test(location.search)){if(sesionGuardada()||U)setTimeout(abrir,50);try{history.replaceState(null,'',location.pathname)}catch(e){}}
+var CMP=/[?&]compartir\b/.test(location.search);if(CMP){try{history.replaceState(null,'',location.pathname+'#proyecto')}catch(e){}}
+if(/[?&]proyectos\b/.test(location.search)){try{history.replaceState(null,'',location.pathname+'#proyectos')}catch(e){}}
+mostrar(false);
 })();
 </script>
 

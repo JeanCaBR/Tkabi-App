@@ -13,7 +13,12 @@ var R=null;try{R=JSON.parse(raw(REG)||'null')}catch(e){}
 if(!R||!R.list||!R.list.length){var n=Date.now();R={v:1,act:'p1',list:[{id:'p1',nom:'Proyecto 1',t:n,mod:n,legacy:true}]};rawSet(REG,JSON.stringify(R))}
 function guardarReg(){rawSet(REG,JSON.stringify(R))}
 function get(id){for(var i=0;i<R.list.length;i++)if(R.list[i].id===id)return R.list[i];return null}
-var act=get(R.act)||R.list[0];if(R.act!==act.id){R.act=act.id;guardarReg()}
+/* Mapa General: un espacio oculto en la lista de proyectos, uno por cuenta (du). Solo se abre con «mapa/?g=1» y no cambia el proyecto abierto. */
+function vis(){return R.list.filter(function(x){return!x.ws&&!x.gen})}
+function genAct(){var p=get(R.gen);if(!p||!p.gen){p=crear('Mapa General');p.gen=1;R.gen=p.id;guardarReg()}return p}
+var SEG=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'').split('/').pop(),ESG=SEG==='mapa'&&/[?&]g=1(&|$)/.test(location.search);
+var act=get(R.act);if(!act||act.gen)act=vis()[0]||crear('Proyecto 1');if(R.act!==act.id){R.act=act.id;guardarReg()}
+if(ESG)act=genAct();
 function pk(p,k){return p.legacy?k:'p:'+p.id+':'+k}
 var tm=null;function tocar(){act.mod=Date.now();clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
 addEventListener('pagehide',function(){if(tm){clearTimeout(tm);guardarReg()}});
@@ -52,8 +57,21 @@ function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return p.nom==
 function crear(nom,extra){var t=Date.now(),p={id:nuevoId(),nom:nom,t:t,mod:t};R.list.push(p);guardarReg();return p}
 function bytesB64(b){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(f.result)};f.onerror=function(){no(f.error)};f.readAsDataURL(b)})}
 window.TKP={
-  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws}},
-  lista:function(){return R.list.filter(function(p){return!p.ws}).map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
+  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws,gen:!!act.gen}},
+  lista:function(){return vis().map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
+  gen:function(){return genAct().id},
+  /* cada cuenta usa su propio Mapa General; el que se dibujó sin cuenta pasa a la primera que entra */
+  genPara:function(uid){
+    var a=R.list.filter(function(p){return p.gen&&p.du===uid})[0]||R.list.filter(function(p){return p.gen&&!p.du})[0];
+    if(!a){a=crear('Mapa General');a.gen=1}
+    if(a.du!==uid||R.gen!==a.id){a.du=uid;R.gen=a.id;guardarReg()}return a.id;
+  },
+  /* copia fotos entre mapas; pares: [[id de origen, id nuevo], …] */
+  copiarFotos:function(a,b,pares){
+    var A=get(a),B=get(b);if(!A||!B||!pares.length)return Promise.resolve();
+    return Promise.all([abrirDB(dbOf(A)),abrirDB(dbOf(B))]).then(function(ds){return todo(ds[0],'fotos').then(function(it){
+      var m={};it.forEach(function(x){m[x[0]]=x[1]});return poner(ds[1],'fotos',pares.filter(function(x){return m[x[0]]}).map(function(x){return[x[1],m[x[0]]]}))}).then(function(){ds[0].close();ds[1].close()})});
+  },
   db:function(){return dbOf(act)},
   etiquetas:LAB,
   resumen:function(id){
@@ -61,7 +79,7 @@ window.TKP={
     return claves(p).filter(function(c){return LAB[c[0]]}).filter(function(c){try{return!vacio(JSON.parse(raw(c[1])))}catch(e){return false}}).map(function(c){return c[0]});
   },
   nuevo:function(nom){
-    nom=(nom||'').trim()||('Proyecto '+(R.list.length+1));var p=crear(nombreLibre(nom));R.act=p.id;act=p;guardarReg();return p.id;
+    nom=(nom||'').trim()||('Proyecto '+(vis().length+1));var p=crear(nombreLibre(nom));R.act=p.id;act=p;guardarReg();return p.id;
   },
   abrir:function(id){var p=get(id);if(p){R.act=id;act=p;guardarReg()}},
   renombrar:function(id,nom){var p=get(id);nom=(nom||'').trim();if(p&&nom){p.nom=nom;p.mod=Date.now();guardarReg()}},
@@ -92,14 +110,14 @@ window.TKP={
     var p=get(id);if(!p||!p.ws)return;
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
-    if(R.act===id){var v=R.list.filter(function(x){return!x.ws}),q=get(R.prev);if(!q||q.ws)q=v[0]||crear('Proyecto 1');R.act=q.id;act=q}
+    if(R.act===id){var v=vis(),q=get(R.prev);if(!q||q.ws)q=v[0]||crear('Proyecto 1');R.act=q.id;act=q}
     guardarReg();
   },
   entrarWS:function(id){var p=get(id);if(!p||!p.ws)return;if(!act.ws)R.prev=act.id;R.act=id;act=p;guardarReg()},
   /* al volver al inicio se deja el espacio de trabajo y se retoma el proyecto que estaba abierto */
   salirWS:function(){
     if(!act.ws)return false;
-    var q=get(R.prev);if(!q||q.ws)q=R.list.filter(function(x){return!x.ws})[0];
+    var q=get(R.prev);if(!q||q.ws)q=vis()[0];
     if(!q){q=crear('Proyecto 1')}
     R.act=q.id;act=q;guardarReg();return true;
   },
@@ -132,9 +150,9 @@ window.TKP={
     var p=get(id);if(!p)return Promise.resolve();
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
-    var vis=R.list.filter(function(x){return!x.ws});
-    if(!vis.length){var q=crear('Proyecto 1');R.act=q.id}
-    else if(R.act===id)R.act=vis[0].id;act=get(R.act);
+    var v=vis();
+    if(!v.length){var q=crear('Proyecto 1');R.act=q.id}
+    else if(R.act===id)R.act=v[0].id;act=get(R.act);
     guardarReg();
     return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(dbOf(p));r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}});
   },
@@ -179,6 +197,19 @@ function aplicarTema(){
 TKP.tema=function(t){if(t){if(t==='auto')rawDel('tkabi-tema');else rawSet('tkabi-tema',t);aplicarTema()}return temaActual()};
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',aplicarTema)}else aplicarTema();
 addEventListener('load',aplicarTema);
+/* «Volver» lleva a la vista de donde se abrió la herramienta */
+TKP.volver=SEG==='ver'?'../#compartidos':act.ws?'../#asignados':act.gen?'../':'../#proyecto';
+function volver(){
+  [].forEach.call(document.querySelectorAll('a[href="../"]'),function(a){
+    if(a.closest('#tk-asg'))return;a.setAttribute('href',TKP.volver);
+    a.addEventListener('click',function(e){
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
+      var b=location.href.split(/[?#]/)[0].replace(/index\.html$/,'').replace(/[^\/]+\/$/,''),r=(document.referrer||'').split(/[?#]/)[0].replace(/index\.html$/,'');
+      if(r===b&&history.length>1&&!location.hash&&!act.ws){e.preventDefault();history.back()}
+    });
+  });
+}
+if(SEG&&!/^(Tkabi-App|index\.html)$/.test(SEG)){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',volver);else volver()}
 /* indicador del proyecto abierto en cada herramienta */
 function pastilla(){
   if(location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')===''||document.getElementById('pbar'))return;
@@ -186,10 +217,10 @@ function pastilla(){
   if(sw&&!sw.querySelector('.tkp')){
     var st=document.createElement('style');st.textContent='@media screen{.sw{display:flex!important;align-items:center;justify-content:space-between;gap:8px}.tkp{display:inline-block;max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px system-ui,sans-serif;line-height:40px;padding:0 12px;border-radius:8px;background:#ffffff26;color:#fff;text-decoration:none}}';
     document.head.appendChild(st);
-    var a=document.createElement('a');a.className='tkp';a.href='../?proyectos';a.textContent='📁 '+nom;a.title='Proyecto abierto: '+nom+' (toque para cambiar)';sw.appendChild(a);
+    var a=document.createElement('a');a.className='tkp';a.href='../#proyectos';a.textContent='📁 '+nom;a.title='Proyecto abierto: '+nom+' (toque para cambiar)';sw.appendChild(a);
   }
   var tt=document.querySelector('.tt');
-  if(tt&&!document.getElementById('tn')&&!tt.dataset.tkp){tt.dataset.tkp=1;var tb=tt.querySelector('b'),sp=tt.querySelector('span');if(tb)tb.textContent=nom;if(sp)sp.remove();tt.style.cursor='pointer';tt.title='Proyecto abierto: '+nom+' (toque para cambiar)';tt.onclick=function(){location.href='../?proyectos'}}
+  if(tt&&!document.getElementById('tn')&&!tt.dataset.tkp){tt.dataset.tkp=1;var tb=tt.querySelector('b'),sp=tt.querySelector('span');if(tb)tb.textContent=nom;if(sp)sp.remove();if(act.gen)return;tt.style.cursor='pointer';tt.title='Proyecto abierto: '+nom+' (toque para cambiar)';tt.onclick=function(){location.href='../#proyectos'}}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pastilla);else pastilla();
 /* formularios asignados: aviso en la página y modo solo lectura */
@@ -198,8 +229,8 @@ function asigPagina(){
   var seg=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'').split('/').pop(),key=RUTAS[seg];if(!key)return;
   var ro=false,txt='',enl='../',lab='Inicio';
   if(act.ws){
-    if(act.ws.key===key){txt='Formulario asignado por '+act.ws.por+' · proyecto «'+act.ws.nomP+'». Se guarda en este dispositivo; para subirlo a la nube use «Sincronizar» en Formularios asignados.';enl='../?asignados';lab='Formularios asignados'}
-    else{ro=true;txt='Solo lectura: este no es el formulario que le asignaron.';enl='../?asignados';lab='Formularios asignados'}
+    if(act.ws.key===key){txt='Formulario asignado por '+act.ws.por+' · proyecto «'+act.ws.nomP+'». Se guarda en este dispositivo; para subirlo a la nube use «Sincronizar» en Mis informes asignados.';enl='../?asignados';lab='Mis informes asignados'}
+    else{ro=true;txt='Solo lectura: este no es el formulario que le asignaron.';enl='../?asignados';lab='Mis informes asignados'}
   }else if(act.lk&&act.lk[key]){
     var l=act.lk[key];ro=true;txt='🔒 Asignado a '+(l.a||'otra persona')+' ('+({pendiente:'pendiente de aceptar',aceptada:'lo está llenando',terminada:'terminado'}[l.e]||l.e)+'). Solo lectura: usted lo puede ver pero no editar. Para llenarlo usted, revoque la asignación en Inicio.';lab='Inicio';
   }
@@ -476,7 +507,15 @@ const AT={
   segura:['Zona segura','#2f9e44',null,.18,'SEGURA'],
   trabajo:['Área de trabajo','#1c7ed6','8 6',.12,'TRABAJO']
 };
-const atipo=a=>(a&&AT[a.t])?a.t:'quemada';
+/* área personalizada (t='per'): cada nombre, color y trazo se registra como un tipo más, «per_…» */
+const atipo=a=>{
+  if(a&&a.t==='per'){
+    const n=String(a.n||'').replace(/[<>&"]/g,'').trim()||'Área personalizada',c=/^#[0-9a-f]{6}$/i.test(a.c||'')?a.c:'#1c7ed6',f=a.f||'s';
+    let h=0;for(const q of n+c+f)h=(h*31+q.codePointAt(0))>>>0;const k='per_'+h.toString(36);
+    if(!AT[k])AT[k]=[n,c,{d:'8 6',p:'2 7',dp:'12 6 1 6'}[f]||null,.18,'PERSONALIZADA'];return k;
+  }
+  return(a&&AT[a.t])?a.t:'quemada';
+};
 /* ---- Coordenadas: CR-SIRGAS / CRTM05 (EPSG:8908) y WGS84, buscador de coordenadas ---- */
 const TKC=(()=>{
   const A=6378137,F=1/298.257222101,N=F/(2-F),K0=.9999,L0=-84*Math.PI/180,FE=500000,FN=0,D=Math.PI/180;
