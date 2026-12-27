@@ -157,9 +157,9 @@
 
   /* ---------- aviso previo al permiso de ubicación (una vez, al aceptar) ---------- */
   function avisoUbicacion() {
-    try { if (localStorage.getItem('tkabi-aviso-gps') === '1') return true; } catch (e) {}
-    var ok = confirm('Tkabi App recopila su ubicación para grabar el track (recorrido), incluso cuando la app está cerrada o no se está usando, por ejemplo con la pantalla bloqueada.\n\nSolo ocurre mientras usted graba un track. El recorrido se guarda en su teléfono y llega a la nube únicamente si usted guarda ahí el proyecto.\n\n¿Continuar?');
-    if (ok) try { localStorage.setItem('tkabi-aviso-gps', '1'); } catch (e) {}
+    try { if (localStorage.getItem('tkabi-aviso-gps') === '2') return true; } catch (e) {}
+    var ok = confirm('Tkabi App recopila su ubicación para grabar el track (recorrido), incluso cuando la app está cerrada o no se está usando, por ejemplo con la pantalla bloqueada.\n\nSolo ocurre mientras usted graba un track. El recorrido se guarda en su teléfono. Llega a la nube si usted guarda ahí el proyecto, o si lo graba en el Mapa General con una cuenta de editor.\n\n¿Continuar?');
+    if (ok) try { localStorage.setItem('tkabi-aviso-gps', '2'); } catch (e) {}
     return ok;
   }
 
