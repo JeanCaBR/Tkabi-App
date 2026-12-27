@@ -102,12 +102,14 @@ La sesión queda guardada y el menú abre sin conexión. La protección real de 
 
 ## Mapa General y carpetas
 
-- `carpetas.js` (lo cargan `index.html` y `mapa/`): `M.carp=[{id,nom,pa}]`, y en cada dibujo `id` y `c` (carpeta; vacío = «Sin carpeta»). Funciona en el Mapa General y en el mapa de cada proyecto.
+- `carpetas.js` (lo cargan `index.html` y `mapa/`): `M.carp=[{id,nom,pa}]`, y en cada dibujo `id` y `cp` (carpeta; vacío = «Sin carpeta»). Funciona en el Mapa General y en el mapa de cada proyecto.
 - Ocultar carpetas o dibujos solo cambia esa pantalla: no afecta informes, mapas compartidos ni descargas.
 - Exportar: se eligen carpetas o dibujos. KML y KMZ llevan las carpetas; GeoPackage y GeoJSON, un campo `carpeta` con la ruta.
 - Copiar a otro mapa incluye las fotos. Al copiar al Mapa General se crea una carpeta con el nombre del proyecto.
-- **Editor y administrador:** el Mapa General se sincroniza al abrir el menú, en `proyectos/{uid}_g`, sin contar en el límite de proyectos. Si cambió en dos dispositivos, los cambios se unen (queda el más reciente de cada dibujo). Las fotos no se suben. Requiere publicar `firebase/firestore.rules`.
-- **Consulta o sin cuenta:** se guarda en el dispositivo. *Carpetas → Copia de seguridad* genera un archivo `.tkabi` (con fotos) para guardarlo en Drive, OneDrive o Dropbox.
+- **Guardado:** el Mapa General queda en el dispositivo; no usa Firebase. Con sesión iniciada (editor o consulta) puede conectarse a su Google Drive (`drive.js`, permiso `drive.file`): carpeta «Tkabi App» con `Mapa General.tkabi` y una imagen por foto. Se sincroniza al abrir el mapa y después de cada cambio; si cambió en dos dispositivos, los cambios se unen. En la web Google pide un toque cada hora; en la app se renueva solo.
+- Requisitos en Google Cloud (proyecto de Firebase): Google Drive API activada, permiso `drive.file` en la pantalla de consentimiento y `https://jeancabr.github.io` como origen autorizado del cliente web.
+- *Carpetas → Copia en un archivo* genera un `.tkabi` (con fotos) para guardarlo en cualquier otro lugar.
+- **Tamaño de íconos:** botón «+» del mapa. Es una preferencia de cada dispositivo (`tkabi-tam`).
 
 ## Mapas y uso sin internet
 

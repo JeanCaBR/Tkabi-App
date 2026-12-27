@@ -507,7 +507,15 @@ const AT={
   segura:['Zona segura','#2f9e44',null,.18,'SEGURA'],
   trabajo:['Área de trabajo','#1c7ed6','8 6',.12,'TRABAJO']
 };
-const atipo=a=>(a&&AT[a.t])?a.t:'quemada';
+/* área personalizada (t='per'): cada nombre, color y trazo se registra como un tipo más, «per_…» */
+const atipo=a=>{
+  if(a&&a.t==='per'){
+    const n=String(a.n||'').replace(/[<>&"]/g,'').trim()||'Área personalizada',c=/^#[0-9a-f]{6}$/i.test(a.c||'')?a.c:'#1c7ed6',f=a.f||'s';
+    let h=0;for(const q of n+c+f)h=(h*31+q.codePointAt(0))>>>0;const k='per_'+h.toString(36);
+    if(!AT[k])AT[k]=[n,c,{d:'8 6',p:'2 7',dp:'12 6 1 6'}[f]||null,.18,'PERSONALIZADA'];return k;
+  }
+  return(a&&AT[a.t])?a.t:'quemada';
+};
 /* ---- Coordenadas: CR-SIRGAS / CRTM05 (EPSG:8908) y WGS84, buscador de coordenadas ---- */
 const TKC=(()=>{
   const A=6378137,F=1/298.257222101,N=F/(2-F),K0=.9999,L0=-84*Math.PI/180,FE=500000,FN=0,D=Math.PI/180;

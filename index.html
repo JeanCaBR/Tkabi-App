@@ -347,6 +347,7 @@ main{padding-top:20px}
 .vista h1{outline:none;overflow-wrap:anywhere}.vista .sub{margin-bottom:16px}
 .atr{display:inline-flex;align-items:center;min-height:44px;margin:0 0 4px -4px;padding:0 10px 0 4px;border-radius:8px;color:var(--pri);font:600 16px system-ui,sans-serif;text-decoration:none}
 #v-proyecto h1{margin-bottom:16px}
+.cmp{width:100%;font:inherit;text-align:left;cursor:pointer}.cmp:disabled{opacity:.6}.cmp:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
 <body>
@@ -369,7 +370,8 @@ main{padding-top:20px}
 <input type="file" id="pfile" accept=".tkabi,.json,application/json" hidden>
 <div id="plist"></div><div id="pdis"></div><div id="pmsg" role="status"></div></div></section>
 <section id="v-proyecto" class="vista" hidden><a class="atr" href="#proyectos">← Mis proyectos</a><h1 id="pnom" tabindex="-1"></h1>
-<a class="grp lnk" href="mapa/"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2.500 6 2.500 6-2.500v14L15 20l-6-2.500L3 20z"/><path d="M9 3.500v14M15 6v14"/></svg></span><span class="gt"><b>Mapa del incendio</b><small>Contorno, líneas, símbolos, grilla y track de este proyecto.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+<a class="grp lnk" href="mapa/"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2.500 6 2.500 6-2.500v14L15 20l-6-2.500L3 20z"/><path d="M9 3.500v14M15 6v14"/></svg></span><span class="gt"><b>Mapa del incendio</b><small>Áreas, líneas, puntos, grilla y track de este proyecto.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+<button type="button" class="grp lnk cmp" id="pshr"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="m8.300 10.800 7.400-4.600M8.300 13.200l7.400 4.600"/></svg></span><span class="gt"><b>Compartir mapa</b><small id="pshi">Código QR o enlace para que otras personas lo vean.</small></span></button>
 <details class="grp" id="ginf"><summary><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg></span><span class="gt"><b>Informes</b><small>Reportes y formularios SCI</small></span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
 <div class="rows">
 <a class="row" href="primer-reporte/"><i>1</i><span><b>Primer reporte</b><small>Primeros 10 minutos: ubicación, combustible, amenaza, complejidad, recursos inmediatos y tiempo.</small></span></a>
@@ -770,28 +772,19 @@ function subirNuevo(id){
     });
   });
 }
-/* ---------- Mapa General en la cuenta: «uid_g», aparte del límite de proyectos ----------
-   Siempre se une con lo que haya en la nube (carpetas.js), así el celular y la computadora no se pisan. Las fotos no se suben. */
-function sincGeneral(){
-  var u=pedir(),K='mapa-incendio',cid=u.uid+'_g',C=window.TKCAR;
+/* La versión de prueba 0.9 guardaba el Mapa General en Firebase («uid_g»). Ya no: se trae lo que haya a este dispositivo y se borra de ahí. */
+function quitarGeneral(){
+  var u=pedir(),K='mapa-incendio',cid=u.uid+'_g',C=window.TKCAR,fl='tkabi-gen-fb:'+u.uid,ls=window.localStorage;
+  if(ls.getItem(fl))return Promise.resolve();
   var leerM=function(t){var m=null;try{m=JSON.parse(t||'null')}catch(e){}return Array.isArray(m)?{areas:m}:m};
-  return exigirEditor().then(function(){return B().listar(u.uid)}).then(function(l){
-    var g=TKP.genPara(u.uid),n=TKP.nube(g),c=l.filter(function(x){return x.id===cid})[0];
-    var camb=function(){return!n||n.id!==cid||TKP.info(g).mod>n.lm};
-    if(!c&&C.vacio(leerM(TKP.leerForm(g,K))))return'vacio';
-    if(c&&n&&n.id===cid&&n.rev===(c.rev||0)&&!camb())return'aldia';
-    var t=Date.now(),mm={};mm[u.uid]='owner';
-    var pr=c?((c.rev||0)>0?traerCompleto(cid):Promise.resolve({c:c,datos:{}}))
-      :B().crear(cid,{nom:'Mapa General',owner:u.uid,uids:[u.uid],miembros:mm,rev:0,mod:t,creado:t,claves:{}}).then(function(){return{c:{rev:0,claves:{}},datos:{}}});
-    return pr.then(function(r){
-      var sub=camb(),loc=leerM(TKP.leerForm(g,K)),nub=leerM(r.datos[K]),x=nub?C.unir(loc||{},nub):C.norm(loc||{}),rev=r.c.rev||0;
-      if(nub)TKP.escribirForm(g,K,JSON.stringify(x));
-      var lm=TKP.info(g).mod;
-      if(!sub){TKP.nubeFijar(g,{id:cid,rev:rev,lm:lm});return'aldia'}
-      var o={};o[K]=JSON.stringify(C.subible(x));var tz=trozos(o),nv={};tz.docs.forEach(function(d){nv[d[0]]=1});
-      return B().subir(cid,rev,{nom:'Mapa General',docs:tz.docs,borrar:idsDe(r.c.claves).filter(function(y){return!nv[y]}),claves:tz.claves}).then(function(rv){TKP.nubeFijar(g,{id:cid,rev:rv,lm:lm});return'aldia'});
+  return B().listar(u.uid).then(function(l){
+    if(!l.some(function(x){return x.id===cid}))return;
+    return traerCompleto(cid).then(function(r){
+      var g=TKP.genPara(u.uid),nub=leerM(r.datos[K]);
+      if(nub)TKP.escribirForm(g,K,JSON.stringify(C.unir(leerM(TKP.leerForm(g,K))||{},nub)));
+      TKP.nubeFijar(g,null);return B().borrar(cid,idsDe(r.c.claves));
     });
-  });
+  }).then(function(){ls.setItem(fl,'1')});
 }
 function urlVisor(pid,tok){return location.href.split('#')[0].split('?')[0].replace(/index\.html$/,'').replace(/[^\/]*$/,'')+'ver/?p='+pid+'&k='+tok}
 function compartir(id){
@@ -1048,7 +1041,7 @@ var API={
       return{estado:l&&r?'conflicto':l?'local':r?'nube':'aldia',rol:rol};
     });
   }),
-  sincGeneral:envolver(sincGeneral),
+  quitarGeneral:envolver(quitarGeneral),
   subir:envolver(subirNuevo),empujar:envolver(empujar),traer:envolver(traer),
   compartir:envolver(compartir),
   revocar:envolver(function(id){var n=TKP.nube(id);if(!n)return;return B().revocarTodo(n.id).then(function(){TKP.compFijar(id,null)})}),
@@ -1179,7 +1172,7 @@ $('#ucls').onclick=function(){ud.close()};
 function pintarRol(){
   var t=!U||PF===undefined?'':!PF?'':PF.rol==='admin'?'Administrador':PF.rol==='editor'?'Editor · hasta '+PF.max+' proyecto'+(PF.max===1?'':'s')+' en la nube':'Consulta · sin guardar en la nube';
   $('#urol').textContent=t;$('#uadm').hidden=$('#umsg').hidden=!(U&&PF&&PF.rol==='admin');$('#usg').hidden=$('#upf').hidden=$('#uelim').hidden=!U;
-  var r=!PF?'':PF.rol==='consulta'?'<p><b>Su cuenta es de consulta.</b> Puede usar todas las herramientas, ver mapas compartidos y guardar proyectos en este dispositivo. Guardar en la nube y compartir proyectos requiere la autorización del administrador: puede pedirla en «Sugerencias y soporte».</p>':PF.rol==='editor'?'<p><b>Su cuenta es de editor.</b> Puede tener hasta <b>'+PF.max+'</b> proyecto'+(PF.max===1?'':'s')+' en la nube y compartirlos con un código QR. Su Mapa General también se guarda en la cuenta y no cuenta como proyecto.</p>':'<p><b>Administrador.</b> Puede cambiar el rol y el límite de proyectos de cada cuenta y leer los mensajes recibidos.</p>';
+  var r=!PF?'':PF.rol==='consulta'?'<p><b>Su cuenta es de consulta.</b> Puede usar todas las herramientas, ver mapas compartidos y guardar proyectos en este dispositivo. Guardar en la nube y compartir proyectos requiere la autorización del administrador: puede pedirla en «Sugerencias y soporte».</p>':PF.rol==='editor'?'<p><b>Su cuenta es de editor.</b> Puede tener hasta <b>'+PF.max+'</b> proyecto'+(PF.max===1?'':'s')+' en la nube y compartirlos con un código QR. Su Mapa General puede sincronizarse con su propio Google Drive.</p>':'<p><b>Administrador.</b> Puede cambiar el rol y el límite de proyectos de cada cuenta y leer los mensajes recibidos.</p>';
   var inf=$('#uinfo');inf.innerHTML=r+'<p>☁ La nube guarda el mapa y todos los informes de cada proyecto, incluido el registro de víctimas (SCI-207), que son datos personales: cuide con quién comparte el proyecto. No sube las fotos ni las capas de referencia (se quedan en este dispositivo).</p>';
   $('#uinf').hidden=!U||!PF;if(!U||!PF)inf.hidden=true;
 }
@@ -1342,9 +1335,9 @@ function sesionGuardada(){try{return localStorage.getItem(FLAG)==='1'}catch(e){r
 function aSesion(u){
   if(u&&u.anonimo)u=null;
   U=u;PF=undefined;EST={};DIS=null;
-  if(u)N.perfil().then(function(p){if(U===u){PF=p;saludo();pintar();pedirDatos();cargarAsig();revisarEnlace();general();if(fad.open)entrarFA()}});
+  if(u)N.perfil().then(function(p){if(U===u){PF=p;saludo();pintar();pedirDatos();cargarAsig();revisarEnlace();general();if(fad.open)entrarFA();if(CMP){CMP=false;compartirMapa()}}});
   try{if(u){localStorage.setItem(FLAG,'1');localStorage.setItem('tkabi-nube-nom',nombreCorto(u))}else{localStorage.removeItem(FLAG);localStorage.removeItem('tkabi-nube-nom')}}catch(e){}
-  saludo();if(u&&ld.open){ld.close();if(PIDE){var pv=PIDE;PIDE='';irV(pv)}}if(!u){EG='';if(actual()&&actual()!=='compartidos')irV('')}if(u&&EDQ)setTimeout(abrirElim,0);
+  saludo();if(u&&ld.open){ld.close();if(PIDE){var pv=PIDE;PIDE='';irV(pv)}}if(!u){if(actual()&&actual()!=='compartidos')irV('')}if(u&&EDQ)setTimeout(abrirElim,0);
   vista();pintar();pintarAsig();if(u&&dlg.open)refrescar();
 }
 /* ---------- mapas compartidos (solo vista) ---------- */
@@ -1562,6 +1555,22 @@ function abrirQR(id,nom){
     N.visitantes(id).then(function(n){$('#qinfo').textContent+=' Personas que ya lo abrieron: '+n+'.'}).catch(function(){});
   }).catch(function(x){qmsg(x.message)});
 }
+/* «Compartir mapa» dentro del proyecto: si hace falta, primero sube el proyecto o sus últimos cambios */
+function compartirMapa(){
+  var a=T.act(),b=$('#pshr'),t=$('#pshi'),d='Código QR o enlace para que otras personas lo vean.';
+  var no=function(x){b.disabled=false;t.textContent=x||d};
+  if(!U||PF===undefined){if(!sesionGuardada())abrirLogin();else no('Conectando con su cuenta… intente de nuevo en unos segundos. Se necesita internet.');return}
+  if(!esEd()){no('Su cuenta es de consulta. Para compartir mapas pida permiso de editor en «Hola», opción «Sugerencias y soporte».');return}
+  var n=T.nube(a.id);
+  if(!n&&!confirm('Para compartirlo, «'+a.nom+'» se guardará en la nube con su mapa y sus informes.\n\nQuien reciba el código solo podrá ver el mapa. ¿Continuar?'))return;
+  b.disabled=true;t.textContent=n?'Subiendo los últimos cambios…':'Subiendo el proyecto…';
+  (n?N.estado(a.id).then(function(e){
+    if(e.rol&&e.rol!=='owner')throw new Error('Solo el dueño puede compartir el proyecto.');
+    if(e.estado==='local')return N.empujar(a.id);
+    if(e.estado==='conflicto')throw new Error('El proyecto cambió aquí y en la nube. Sincronícelo primero en «Mis proyectos».');
+  }):N.subir(a.id)).then(function(){delete EST[a.id];no('');abrirQR(a.id,a.nom)}).catch(function(x){no(x.message)});
+}
+$('#pshr').onclick=compartirMapa;
 $('#qcls').onclick=function(){$('#qdlg').close()};
 $('#qcopy').onclick=function(){
   if(!QURL)return;
@@ -1623,21 +1632,20 @@ addEventListener('hashchange',function(){mostrar(true)});
 /* al volver con «atrás» desde una herramienta, los datos pueden haber cambiado */
 addEventListener('pageshow',function(e){if(e.persisted)location.reload()});
 /* línea de estado de cada opción */
-var EG='';
 function estados(){
   var con=!!U||sesionGuardada(),l=T.lista(),v=visores().length;
-  $('#egen').textContent=EG;
+  $('#egen').textContent=con?driveTxt():'';
   $('#epro').textContent=!con?'Inicie sesión para usarlos':l.length===1?'1 proyecto':l.length+' proyectos';
   if(!con){$('#easg').className='';$('#easg').textContent='Inicie sesión para verlos'}else if(/^Inicie/.test($('#easg').textContent))$('#easg').textContent='';
   $('#ecom').textContent=v?v+(v===1?' mapa guardado':' mapas guardados'):'';
 }
-/* ---------- Mapa General: en la cuenta (editor) o solo en este dispositivo ---------- */
+/* ---------- Mapa General: en este dispositivo y, si la persona lo conecta, en su Google Drive (drive.js) ---------- */
+function driveTxt(){
+  try{var d=JSON.parse(localStorage.getItem('tkabi-drive:'+T.gen())||'{}');if(!d.on)return'';return d.er==='p'?'Google Drive: abra el mapa para sincronizar':d.t?'Google Drive: '+fecha(d.t):'Google Drive conectado'}catch(e){return''}
+}
 function general(){
   if(!U||PF===undefined)return;
-  T.genPara(U.uid);
-  if(!esEd()){EG='Guardado en este dispositivo';estados();return}
-  EG='Sincronizando…';estados();
-  N.sincGeneral().then(function(r){EG=r==='vacio'?'Se guarda en su cuenta':'Sincronizado con su cuenta'}).catch(function(x){EG=/permission-denied/.test(x.code||'')?'Sin copia en la nube: falta activarla (administrador)':'Guardado aquí; se sincronizará con internet'}).then(estados);
+  T.genPara(U.uid);estados();N.quitarGeneral().catch(function(){});
 }
 /* quien usaba el mapa sin cuenta lo tenía en «Proyecto 1»: se copia una sola vez al Mapa General para que lo siga viendo */
 (function(){
@@ -1704,6 +1712,7 @@ $('#plist').onclick=function(e){
 if(T.act().ws)T.salirWS();guardarEnlace();vista();saludo();pintar();pintarAsig();if(sesionGuardada())N.cargar().then(conectar).catch(function(){});
 if(/[?&]asignados\b/.test(location.search)){try{history.replaceState(null,'',location.pathname+'#asignados')}catch(e){}}
 if(/[?&]eliminar\b/.test(location.search)){N.cargar().then(function(){conectar();setTimeout(abrirElim,400)}).catch(function(x){alert(x.message)});try{history.replaceState(null,'',location.pathname)}catch(e){}}
+var CMP=/[?&]compartir\b/.test(location.search);if(CMP){try{history.replaceState(null,'',location.pathname+'#proyecto')}catch(e){}}
 if(/[?&]proyectos\b/.test(location.search)){try{history.replaceState(null,'',location.pathname+'#proyectos')}catch(e){}}
 mostrar(false);
 })();

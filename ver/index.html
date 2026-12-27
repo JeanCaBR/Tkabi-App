@@ -1607,7 +1607,15 @@ const AT={
   segura:['Zona segura','#2f9e44',null,.18,'SEGURA'],
   trabajo:['Área de trabajo','#1c7ed6','8 6',.12,'TRABAJO']
 };
-const atipo=a=>(a&&AT[a.t])?a.t:'quemada';
+/* área personalizada (t='per'): cada nombre, color y trazo se registra como un tipo más, «per_…» */
+const atipo=a=>{
+  if(a&&a.t==='per'){
+    const n=String(a.n||'').replace(/[<>&"]/g,'').trim()||'Área personalizada',c=/^#[0-9a-f]{6}$/i.test(a.c||'')?a.c:'#1c7ed6',f=a.f||'s';
+    let h=0;for(const q of n+c+f)h=(h*31+q.codePointAt(0))>>>0;const k='per_'+h.toString(36);
+    if(!AT[k])AT[k]=[n,c,{d:'8 6',p:'2 7',dp:'12 6 1 6'}[f]||null,.18,'PERSONALIZADA'];return k;
+  }
+  return(a&&AT[a.t])?a.t:'quemada';
+};
 /* ---- Coordenadas: CR-SIRGAS / CRTM05 (EPSG:8908) y WGS84, buscador de coordenadas ---- */
 const TKC=(()=>{
   const A=6378137,F=1/298.257222101,N=F/(2-F),K0=.9999,L0=-84*Math.PI/180,FE=500000,FN=0,D=Math.PI/180;
@@ -2398,7 +2406,9 @@ function pintarMio(){
 /* ---------- track personal ---------- */
 const PREC_OK=20,ESPERA_MAX=45000;
 let TKW=null,REC=null;
-function mostrarYo(c){YO.clearLayers();L.circle([c.latitude,c.longitude],{radius:c.accuracy,color:'#1d6fd8',weight:1,fillOpacity:.1,interactive:false}).addTo(YO);L.circleMarker([c.latitude,c.longitude],{radius:7,color:'#fff',weight:2,fillColor:'#1d6fd8',fillOpacity:1,interactive:false}).addTo(YO)}
+/* mi ubicación va en un panel propio, por encima de los puntos dibujados */
+const puntoYo=ll=>{if(!map.getPane('yo')){const p=map.createPane('yo');p.style.zIndex=650;p.style.pointerEvents='none'}return L.marker(ll,{pane:'yo',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[18,18],html:'<i class="yop"></i>'})})};
+function mostrarYo(c){YO.clearLayers();L.circle([c.latitude,c.longitude],{radius:c.accuracy,color:'#1d6fd8',weight:1,fillOpacity:.1,interactive:false}).addTo(YO);puntoYo([c.latitude,c.longitude]).addTo(YO)}
 function elapsed(){const t=REC.t,n=Date.now();return n-t.t0-(t.pz||0)-(REC.estado==='pausa'&&t.p0?n-t.p0:0)}
 function recUI(){if(!REC)return;const sinS=REC.estado==='rec'&&Date.now()-REC.ult>25000;$('#rect').textContent=(REC.estado==='pausa'?'En pausa · ':sinS?'Sin señal GPS · ':'Grabando · ')+fmtT(elapsed())+' · '+fmtD(tdist(REC.t.pts))}
 function recRender(){
@@ -2481,7 +2491,7 @@ $('#bloc').onclick=()=>{
   if(!navigator.geolocation){toast('Este navegador no tiene GPS',3000);return}
   toast('Buscando su ubicación…',0);
   navigator.geolocation.getCurrentPosition(p=>{$('#hint').hidden=true;const ll=[p.coords.latitude,p.coords.longitude];YO.clearLayers();
-    L.circle(ll,{radius:p.coords.accuracy,color:'#1d6fd8',weight:1,fillOpacity:.1,interactive:false}).addTo(YO);L.circleMarker(ll,{radius:7,color:'#fff',weight:2,fillColor:'#1d6fd8',fillOpacity:1,interactive:false}).addTo(YO);
+    L.circle(ll,{radius:p.coords.accuracy,color:'#1d6fd8',weight:1,fillOpacity:.1,interactive:false}).addTo(YO);puntoYo(ll).addTo(YO);
     map.setView(ll,Math.max(map.getZoom(),16))},()=>toast('No se pudo obtener su ubicación',3500),{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
 };
 $('#bv').onclick=()=>{if(BND.length){try{map.fitBounds(L.latLngBounds(BND),{padding:[40,40],maxZoom:17})}catch(e){}}else toast('Todavía no hay nada dibujado',2500)};

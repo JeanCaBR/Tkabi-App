@@ -1,5 +1,5 @@
 /* Tkabi · carpetas del mapa (Mapa General y mapa de cada proyecto).
-   Datos en el mapa: M.carp=[{id,nom,pa}] y, en cada dibujo, «c» (carpeta; vacío = Sin carpeta) e «id».
+   Datos en el mapa: M.carp=[{id,nom,pa}] y, en cada dibujo, «cp» (carpeta; vacío = Sin carpeta) e «id».
    Lo que solo es de esta pantalla (carpetas abiertas, dibujos ocultos, carpeta de destino) se guarda aparte y no afecta informes ni descargas. */
 (function(){
 'use strict';
@@ -25,7 +25,10 @@ function norm(m){
     /* los dibujos anteriores no tenían identificador: se calcula del contenido para que siempre dé el mismo */
     let i=x.id||k[0]+'_'+h32(JSON.stringify(k==='marks'?[x.k,x.lat,x.lng,x.txt]:[x.t||x.t0,x.pts])),n=2;
     const b=i;while(ids.has(i))i=b+'_'+(n++);
-    x.id=i;ids.add(i);if(!x.c||!por.has(x.c))x.c='';
+    x.id=i;ids.add(i);
+    /* «c» es el color en líneas y áreas personalizadas; la versión de prueba 0.9 guardaba ahí la carpeta */
+    if(x.cp===undefined&&por.has(x.c)){x.cp=x.c;delete x.c}else if(x.c==='')delete x.c;
+    if(!x.cp||!por.has(x.cp))x.cp='';
   }));
   return m;
 }
@@ -54,7 +57,7 @@ const subible=m=>Object.assign({},m,{tracks:(m.tracks||[]).filter(t=>!t.rec)});
 /* parte del mapa: ids = dibujos y carpetas elegidos */
 function parte(m,ids,extra){
   const o={capa:m.capa},cs=new Set();
-  CL.forEach(k=>{o[k]=m[k].filter(x=>ids.has(x.id)&&!x.rec);o[k].forEach(x=>cs.add(x.c))});
+  CL.forEach(k=>{o[k]=m[k].filter(x=>ids.has(x.id)&&!x.rec);o[k].forEach(x=>cs.add(x.cp))});
   m.carp.forEach(c=>{if(ids.has(c.id))cs.add(c.id)});
   [...cs].forEach(i=>{let c=carpeta(m,i),n=0;while(c&&n++<60){cs.add(c.id);c=carpeta(m,c.pa)}});
   o.carp=m.carp.filter(c=>cs.has(c.id));
@@ -71,7 +74,7 @@ function pegar(dst,p,envoltura){
   p.carp.forEach(c=>{map[c.id]=nid('c')});
   p.carp.forEach(c=>dst.carp.push({id:map[c.id],nom:c.nom,pa:c.pa?map[c.pa]:raiz,m:t}));
   CL.forEach(k=>p[k].forEach(x=>{
-    x.id=nid(k[0]);x.c=x.c?map[x.c]:raiz;x.m=t;delete x.rec;delete x.estado;
+    x.id=nid(k[0]);x.cp=x.cp?map[x.cp]:raiz;x.m=t;delete x.rec;delete x.estado;
     if(x.foto&&!x.fotos)x.fotos=[x.foto];delete x.foto;
     if(x.fotos)x.fotos=x.fotos.filter(Boolean).map(f=>{const n=nid('f');fotos.push([f,n]);return n});
     dst[k].push(x);
@@ -104,20 +107,34 @@ API.cargar=m=>{
   norm(m);
   if(GEN){snap=new Map();CL.concat('carp').forEach(k=>m[k].forEach(x=>snap.set(x.id,txt(x))));top0=topj(m)}
 };
+/* resumen del contenido, para saber si dos copias del mapa son iguales */
+API.firma=m=>{const s=subible(m),x=CL.concat('carp').flatMap(k=>(s[k]||[]).map(y=>y.id+'|'+(y.m||0)+'|'+h32(JSON.stringify(Object.keys(y).filter(q=>q!=='m').sort().map(q=>[q,y[q]]))))).sort().join('\n');return h32(x+topj(m)+Object.keys(m.del||{}).sort().join())};
+/* reemplaza el mapa abierto por «u» sin perder lo que esté en uso: los dibujos conservados son los mismos objetos */
+API.aplicar=u=>{
+  CL.concat('carp').forEach(k=>{
+    const v=new Map(M[k].map(x=>[x.id,x]));
+    const l=u[k].map(x=>{const o=v.get(x.id);if(!o)return x;if(!o.rec){Object.keys(o).forEach(q=>{delete o[q]});Object.assign(o,x)}return o});
+    const g=k==='tracks'&&REC&&REC.t;if(g&&!l.includes(g))l.push(g);M[k]=l;
+  });
+  M.grid=u.grid;M.cuad=u.cuad;M.mt=u.mt;M.del=u.del;U=[];
+  snap=new Map();CL.concat('carp').forEach(k=>M[k].forEach(x=>snap.set(x.id,txt(x))));top0=topj(M);
+  try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}pintar();
+};
 const dest=m=>ui.dest&&carpeta(m,ui.dest)?ui.dest:'';
 /* antes de guardar: a lo nuevo se le pone identificador y carpeta; en el Mapa General se anota qué cambió y qué se borró */
 API.marcar=m=>{
   if(!m.carp)m.carp=[];
-  CL.forEach(k=>m[k].forEach(x=>{if(!x.id)x.id=nid(k[0]);if(x.c===undefined)x.c=dest(m)}));
+  CL.forEach(k=>m[k].forEach(x=>{if(!x.id)x.id=nid(k[0]);if(x.cp===undefined)x.cp=dest(m)}));
   if(!GEN||!snap)return;
+  if(window.TKDRIVE)TKDRIVE.programar();
   const t=Date.now(),v=new Set();if(!m.del)m.del={};
   CL.concat('carp').forEach(k=>m[k].forEach(x=>{const j=txt(x);v.add(x.id);if(snap.get(x.id)!==j){x.m=t;snap.set(x.id,j)}if(m.del[x.id])delete m.del[x.id]}));
   [...snap.keys()].forEach(i=>{if(!v.has(i)){m.del[i]=t;snap.delete(i)}});
   const q=topj(m);if(q!==top0){m.mt=t;top0=q}
 };
 API.oculto=x=>{
-  if(ui.oc[x.id])return true;if(!x.c)return!!ui.oc['-'];
-  let c=carpeta(M,x.c),n=0;while(c&&n++<60){if(ui.oc[c.id])return true;c=carpeta(M,c.pa)}return false;
+  if(ui.oc[x.id])return true;if(!x.cp)return!!ui.oc['-'];
+  let c=carpeta(M,x.cp),n=0;while(c&&n++<60){if(ui.oc[c.id])return true;c=carpeta(M,c.pa)}return false;
 };
 API.destino=()=>{const d=dest(M);return d?carpeta(M,d).nom:SIN};
 
@@ -154,6 +171,7 @@ st.textContent=`
 .cvz{padding:26px 20px;color:var(--mut);font-size:15px;text-align:center}
 #cbar{border-top:1px solid var(--line);padding:9px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #cbar p{grid-column:1/-1;margin:0;font-size:14px;color:var(--mut)}#cbar .w{grid-column:1/-1}
+#cbar .drv{border-top:1px solid var(--line);padding-top:8px}#cbar .drv b{font-size:15px}#cbar .drv p{margin:1px 0 7px}#cbar .drv .mal{color:#c92a2a}#cbar .drv .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #cbar details{grid-column:1/-1;font-size:14px;color:var(--mut)}#cbar summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:700;color:var(--ink)}#cbar details p{margin:0 0 8px}#cbar details .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #carp button:focus-visible,#bcarp:focus-visible,#cdl button:focus-visible{outline:3px solid var(--acc);outline-offset:-2px}
 dialog#cdl{width:min(92vw,400px);max-height:86vh;overflow:auto;border:0;border-radius:16px;padding:16px;background:var(--card);color:var(--ink)}dialog#cdl::backdrop{background:#0008}
@@ -178,7 +196,7 @@ document.body.insertAdjacentHTML('beforeend','<button type="button" id="bcarp" a
 const P=$('#carp'),TR=$('#ctree'),BR=$('#cbar'),D=$('#cdl');let abierto=false,sel=null;
 function abrir(v){
   if(v===abierto)return;abierto=v;P.classList.toggle('cz',!v);$('#cvel').hidden=!v;$('#bcarp').setAttribute('aria-expanded',String(v));
-  if(v){map.closePopup();render()}else{sel=null}
+  if(v){map.closePopup();render();if(GEN&&window.TKDRIVE&&sesion())TKDRIVE.preparar()}else{sel=null}
 }
 API.cerrar=()=>{if(D.open){D.close();return true}if(abierto){if(sel){sel=null;render()}else abrir(false);return true}return false};
 $('#bcarp').onclick=()=>{if(mode){toast('Termine el dibujo antes de abrir las carpetas',2500);return}abrir(true)};
@@ -188,9 +206,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&abierto&&!D.open)AP
 /* ---------- árbol ---------- */
 const nArea=()=>{const n={},o={};M.areas.forEach(a=>{const k=atipo(a);n[k]=(n[k]||0)+1;o[a.id]=AT[k][0]+' '+n[k]});return o};
 let NA={};
-const TIPO={areas:'Área',lines:'Línea',tracks:'Track',marks:'Símbolo'};
-const nombre=(k,x)=>k==='areas'?(x.nom||NA[x.id]):k==='lines'?(x.nom||(lt(x)||['Línea'])[0]):k==='tracks'?(x.nom||'Track'):(x.txt||(SY[x.k]||['Símbolo'])[0]);
-const detalle=(k,x)=>k==='areas'?AT[atipo(x)][0]+' · '+f(ha(x.pts),2)+' ha':k==='lines'?(lt(x)||['Línea'])[0]+' · '+fmtD(lenL(x.pts)):k==='tracks'?'Track · '+fmtD(tdist(x.pts)):(SY[x.k]||['Símbolo'])[0]+(TKF.lista(x).length?' · '+TKF.lista(x).length+' foto'+(TKF.lista(x).length>1?'s':''):'');
+const TIPO={areas:'Área',lines:'Línea',tracks:'Track',marks:'Punto'};
+const nombre=(k,x)=>k==='areas'?(x.nom||NA[x.id]):k==='lines'?(x.nom||(lt(x)||['Línea'])[0]):k==='tracks'?(x.nom||'Track'):(x.txt||(SY[x.k]||['Punto'])[0]);
+const detalle=(k,x)=>k==='areas'?AT[atipo(x)][0]+' · '+f(ha(x.pts),2)+' ha':k==='lines'?(lt(x)||['Línea'])[0]+' · '+fmtD(lenL(x.pts)):k==='tracks'?'Track · '+fmtD(tdist(x.pts)):(SY[x.k]||['Punto'])[0]+(TKF.lista(x).length?' · '+TKF.lista(x).length+' foto'+(TKF.lista(x).length>1?'s':''):'');
 function muestra(k,x){
   if(k==='areas'){const c=x.color||AT[atipo(x)][1];return'<i style="width:19px;height:16px;border:2.500px solid '+c+';background:'+c+'55;border-radius:3px"></i>'}
   if(k==='lines'){const t=lt(x);return'<i style="width:21px;height:7px;border-radius:4px;border:1px solid #0007;background:'+(t?t[1]:'#888')+'"></i>'}
@@ -199,11 +217,11 @@ function muestra(k,x){
 }
 const todos=()=>CL.flatMap(k=>M[k].filter(x=>!x.rec).map(x=>({k,x})));
 const buscar=id=>{for(const k of CL){const x=M[k].find(y=>y.id===id);if(x)return{k,x}}return null};
-const cuenta=ids=>todos().filter(o=>ids.has(o.x.c||'')).length;
+const cuenta=ids=>todos().filter(o=>ids.has(o.x.cp||'')).length;
 const mas=(n,s)=>n+' '+s+(n===1?'':'s');
 function idsDe(id){ /* la carpeta con todo lo de adentro; '-' = lo que no tiene carpeta */
-  const s=new Set();if(id==='-'){todos().forEach(o=>{if(!o.x.c)s.add(o.x.id)});return s}
-  const c=dentro(M,id);c.forEach(i=>s.add(i));todos().forEach(o=>{if(o.x.c&&c.has(o.x.c))s.add(o.x.id)});return s;
+  const s=new Set();if(id==='-'){todos().forEach(o=>{if(!o.x.cp)s.add(o.x.id)});return s}
+  const c=dentro(M,id);c.forEach(i=>s.add(i));todos().forEach(o=>{if(o.x.cp&&c.has(o.x.cp))s.add(o.x.id)});return s;
 }
 function fila(o,niv,ocP){
   const x=o.x,oc=!!ui.oc[x.id];
@@ -213,7 +231,7 @@ function fila(o,niv,ocP){
    +(sel?'':'<button type="button" class="ib" data-x="mi" aria-label="Opciones de '+esc(nombre(o.k,x))+'">'+ic('pun')+'</button>')+'</div>';
 }
 function rama(id,nom,niv,T,ocP){
-  const fijo=id==='-',sub=fijo?[]:hijas(M,id),it=T.filter(o=>(o.x.c||'-')===id),ab=!!ui.ab[id],oc=!!ui.oc[id],n=fijo?it.length:cuenta(dentro(M,id));
+  const fijo=id==='-',sub=fijo?[]:hijas(M,id),it=T.filter(o=>(o.x.cp||'-')===id),ab=!!ui.ab[id],oc=!!ui.oc[id],n=fijo?it.length:cuenta(dentro(M,id));
   const todo=idsDe(id),el=sel?[...todo].filter(i=>sel.has(i)).length:0;
   let h='<div class="cf fo'+(oc||ocP?' oc':'')+((dest(M)||'-')===id?' aq':'')+'" style="padding-left:'+(niv*18)+'px" data-f="'+esc(id)+'">'
    +'<button type="button" class="ib'+(sub.length||it.length?'':' hu')+'" data-x="ab" aria-label="'+(ab?'Cerrar ':'Abrir ')+esc(nom)+'" aria-expanded="'+ab+'"><span class="cv'+(ab?' ab':'')+'" style="display:grid">'+ic('cv')+'</span></button>'
@@ -238,9 +256,16 @@ function render(){
      +'<button type="button" class="cbt d" data-x="sdel"'+(v?' disabled':'')+'>Eliminar</button><button type="button" class="cbt" data-x="scan">Listo</button>';
   }else{
     BR.innerHTML='<button type="button" class="cbt m" data-x="exp"'+(T.length?'':' disabled')+'>Exportar</button><button type="button" class="cbt" data-x="sel"'+(T.length||M.carp.length?'':' disabled')+'>Elegir varios</button>'
-     +(GEN?'<details'+(render.cs?' open':'')+'><summary>Copia de seguridad</summary><p>Un solo archivo con todo el Mapa General y sus fotos. Puede guardarlo en Google Drive, OneDrive o Dropbox y abrirlo en otro dispositivo.</p><div class="g"><button type="button" class="cbt" data-x="cgu">Guardar copia</button><button type="button" class="cbt" data-x="cab">Abrir copia</button></div></details>':'');
-    const d=BR.querySelector('details');if(d)d.addEventListener('toggle',()=>{render.cs=d.open});
+     +(GEN&&window.TKDRIVE?drive():'')+(GEN?'<details'+(render.cs?' open':'')+'><summary>Copia en un archivo</summary><p>Un solo archivo con todo el Mapa General y sus fotos. Puede guardarlo donde quiera, por ejemplo en OneDrive o Dropbox, y abrirlo en otro dispositivo.</p><div class="g"><button type="button" class="cbt" data-x="cgu">Guardar copia</button><button type="button" class="cbt" data-x="cab">Abrir copia</button></div></details>':'');
+    const d=BR.querySelector('details:not(.dr)');if(d)d.addEventListener('toggle',()=>{render.cs=d.open});
   }
+}
+const sesion=()=>{try{return localStorage.getItem('tkabi-nube')==='1'}catch(e){return false}};
+function drive(){
+  const i=TKDRIVE.info();
+  if(!sesion())return'<p class="w">Para sincronizar con su Google Drive, inicie sesión en Tkabi.</p>';
+  return'<div class="w drv"><b>Google Drive</b><p'+(i.mal?' class="mal"':'')+'>'+esc(i.on?i.txt||'Conectado':'Guarde su Mapa General en su propio Drive y véalo en todos sus dispositivos. Tkabi solo puede ver los archivos que él mismo crea.')+'</p><div class="g">'
+   +(i.on?'<button type="button" class="cbt" data-x="dsi"'+(i.ocupado?' disabled':'')+'>Sincronizar</button><button type="button" class="cbt" data-x="dsa">Desconectar</button>':'<button type="button" class="cbt m w" data-x="dsi"'+(i.ocupado?' disabled':'')+'>Conectar Google Drive</button>')+'</div></div>';
 }
 API.refrescar=()=>{render()};
 const cambio=()=>{U=[];guardar();pintar()}; /* pintar() vuelve a dibujar este panel */
@@ -270,7 +295,7 @@ function mover(ids){
   const no=new Set();M.carp.forEach(c=>{if(ids.has(c.id))dentro(M,c.id).forEach(i=>no.add(i))});
   elegirCarpeta('Mover a…',no,null,d=>{
     M.carp.forEach(c=>{if(ids.has(c.id)&&!ids.has(c.pa))c.pa=d});
-    todos().forEach(o=>{if(ids.has(o.x.id)&&!(o.x.c&&ids.has(o.x.c)))o.x.c=d});
+    todos().forEach(o=>{if(ids.has(o.x.id)&&!(o.x.cp&&ids.has(o.x.cp)))o.x.cp=d});
     if(d)ui.ab[d]=1;guardarUI();sel=null;cambio();toast('Movido a «'+(d?carpeta(M,d).nom:SIN)+'»',2500);
   });
 }
@@ -313,7 +338,7 @@ function renombrar(k,x){
   cambio();
 }
 function ir(o){
-  let c=o.x.c?carpeta(M,o.x.c):null,q=0;if(ui.oc[o.x.id]||API.oculto(o.x)){delete ui.oc[o.x.id];if(!o.x.c)delete ui.oc['-'];while(c&&q++<60){delete ui.oc[c.id];c=carpeta(M,c.pa)}guardarUI();pintar()}
+  let c=o.x.cp?carpeta(M,o.x.cp):null,q=0;if(ui.oc[o.x.id]||API.oculto(o.x)){delete ui.oc[o.x.id];if(!o.x.cp)delete ui.oc['-'];while(c&&q++<60){delete ui.oc[c.id];c=carpeta(M,c.pa)}guardarUI();pintar()}
   abrir(false);if(window.TKB)TKB.seguir&&TKB.estado().seg&&TKB.seguir(false);
   if(o.k==='marks')map.setView([o.x.lat,o.x.lng],Math.max(map.getZoom(),17));
   else map.fitBounds(L.latLngBounds(o.x.pts.map(p=>[p[0],p[1]])),{padding:[50,50],maxZoom:18});
@@ -346,7 +371,7 @@ function quitarCarpeta(c,s){
   ventana('<h2>Eliminar «'+esc(c.nom)+'»</h2><p>Contiene '+[cs?mas(cs,'carpeta'):'',n?mas(n,'dibujo'):''].filter(Boolean).join(' y ')+'.</p>'+op('so','mov','Quitar solo la carpeta y conservar lo de adentro')+op('to','del','Eliminar la carpeta y todo su contenido','d')+PIE,v=>{
     D.close();
     if(v==='to'){if(confirm('Se eliminará todo lo que hay en «'+c.nom+'». No se puede deshacer.\n\n¿Continuar?'))borrar(s);return}
-    M.carp.forEach(x=>{if(x.pa===c.id)x.pa=c.pa});CL.forEach(k=>M[k].forEach(x=>{if(x.c===c.id)x.c=c.pa||''}));M.carp=M.carp.filter(x=>x!==c);cambio();
+    M.carp.forEach(x=>{if(x.pa===c.id)x.pa=c.pa});CL.forEach(k=>M[k].forEach(x=>{if(x.cp===c.id)x.cp=c.pa||''}));M.carp=M.carp.filter(x=>x!==c);cambio();
   });
 }
 P.onclick=e=>{
@@ -360,12 +385,13 @@ P.onclick=e=>{
   else if(x==='sel'){sel=new Set();render()}else if(x==='scan'){sel=null;render()}
   else if(x==='exp')API.exportarElegir();
   else if(x==='sexp')exportar(sel,todos().every(q=>sel.has(q.x.id))?'todo el mapa':'');else if(x==='smov')mover(sel);else if(x==='scop')copiar(sel);else if(x==='sdel')eliminar(sel);
+  else if(x==='dsi')TKDRIVE.sinc(true);else if(x==='dsa')TKDRIVE.salir();
   else if(x==='cgu')guardarCopia(b);else if(x==='cab')$('#ccop').click();
 };
 TR.addEventListener('change',e=>{
   const s=e.target.dataset.s;if(!s||!sel)return;const l=s.startsWith('f:')?idsDe(s.slice(2)):new Set([s]);
   l.forEach(i=>{e.target.checked?sel.add(i):sel.delete(i)});
-  if(!e.target.checked){let r=buscar(s),c=r?r.x.c:s.startsWith('f:')&&s!=='f:-'?carpeta(M,s.slice(2)).pa:'';while(c){sel.delete(c);c=carpeta(M,c).pa}}
+  if(!e.target.checked){let r=buscar(s),c=r?r.x.cp:s.startsWith('f:')&&s!=='f:-'?carpeta(M,s.slice(2)).pa:'';while(c){sel.delete(c);c=carpeta(M,c).pa}}
   render();
 });
 
@@ -407,6 +433,6 @@ $('#ccop').onchange=async e=>{
 /* ---------- carpeta de destino mientras se dibuja ---------- */
 API.chip=()=>'<button type="button" class="cdd" data-dest="1" aria-label="Cambiar la carpeta donde se guarda"><svg viewBox="0 0 24 24" aria-hidden="true">'+I.carp+'</svg><span>Se guarda en «'+esc(API.destino())+'»</span></button>';
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-dest]')){e.stopPropagation();API.elegirDestino()}},true);
-API.boton=x=>{const b=document.createElement('button');b.type='button';b.textContent='Carpeta: '+(x.c?carpeta(M,x.c).nom:SIN);b.style.cssText='display:block;margin-top:6px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:36px;padding:0 12px;font:600 14px system-ui;border-radius:8px;border:2px solid #1f4d3a;background:#fff;color:#1f4d3a;cursor:pointer';b.onclick=()=>{map.closePopup();mover(new Set([x.id]))};return b};
+API.boton=x=>{const b=document.createElement('button');b.type='button';b.textContent='Carpeta: '+(x.cp?carpeta(M,x.cp).nom:SIN);b.style.cssText='display:block;margin-top:6px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:36px;padding:0 12px;font:600 14px system-ui;border-radius:8px;border:2px solid #1f4d3a;background:#fff;color:#1f4d3a;cursor:pointer';b.onclick=()=>{map.closePopup();mover(new Set([x.id]))};return b};
 };
 })();

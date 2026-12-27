@@ -18,9 +18,7 @@ service cloud.firestore {
       return admin()
         || (perfil().data.rol == 'editor'
             && pid.matches(request.auth.uid + '_[1-9][0-9]*')
-            && int(pid.split('_')[1]) <= perfil().data.max)
-        // «uid_g» es el Mapa General de la persona: uno por cuenta, aparte del límite de proyectos
-        || (perfil().data.rol == 'editor' && pid == request.auth.uid + '_g');
+            && int(pid.split('_')[1]) <= perfil().data.max);
     }
     function proy(pid) { return get(/databases/$(database)/documents/proyectos/$(pid)); }
     function esDueno(pid) { return login() && proy(pid).data.owner == request.auth.uid; }

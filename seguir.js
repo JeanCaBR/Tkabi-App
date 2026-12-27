@@ -16,7 +16,12 @@ st.textContent=`#mgiro{position:absolute;top:44px;left:0;right:0;bottom:calc(var
 .fabs button.on{background:var(--pri);color:var(--card)}
 #bbr{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#bbr.lib{box-shadow:0 0 0 3px var(--pri),0 2px 8px #0005}#bbr.gira{cursor:grabbing}
 #bbr svg{transition:none;pointer-events:none}#bbr .n{fill:#e03131;stroke:#e03131}#bbr .s{fill:currentColor;fill-opacity:.35}
+.yop{display:block;box-sizing:border-box;width:18px;height:18px;border-radius:50%;background:#1d6fd8;border:3px solid #fff;box-shadow:0 0 0 1px #0005,0 1px 4px #0007}
+.mk,.gn,.rg{scale:var(--tm,1)}#map.chico .sl{display:none}.mk.mv{scale:1}#map.chico .mk.mv .sl{display:block}
+#tkt{position:absolute;left:10px;right:10px;bottom:calc(var(--dock,60px) + env(safe-area-inset-bottom) + 12px);z-index:960;max-width:420px;margin:0 auto;padding:12px 14px;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 3px 16px #0007;font:15px system-ui,sans-serif}#tkt[hidden]{display:none}
+#tkt b{font-size:16px}#tkt .f{display:flex;align-items:center;gap:10px;min-height:44px}#tkt input[type=range]{flex:1;min-width:0;height:36px;accent-color:var(--pri)}#tkt label{display:flex;flex:1;align-items:center;gap:9px;min-height:44px}#tkt input[type=checkbox]{width:22px;height:22px;accent-color:var(--pri)}#tkt i{flex:none;border-radius:50%;background:var(--pri)}#tkt button{min-height:42px;padding:0 18px;border:0;border-radius:10px;background:var(--pri);color:var(--onpri,#fff);font:700 15px system-ui,sans-serif}
 .tkcono{position:absolute;left:-17px;top:-37px;width:34px;height:34px;pointer-events:none;transform-origin:17px 37px}
+@media (max-height:720px){#ftools{gap:5px}#ftools button{height:37px}}
 @media (max-height:480px){.fabs{top:52px}.tkcr{right:62px}}
 @media print{#mgiro{position:static;overflow:visible}}`;
 document.head.appendChild(st);
@@ -74,7 +79,7 @@ const vivo=()=>!!ult&&(SEG||(REC&&REC.estado==='rec')||Date.now()-ultT<60000);
 function ponerCono(){
   if(cara==null||!vivo()){if(cono){cono.remove();cono=null;conoA=null}return}
   if(cono){if(cono._ll!==ult){cono._ll=ult;cono.setLatLng(ult)}}
-  else{cono=L.marker(ult,{interactive:false,keyboard:false,zIndexOffset:-500,icon:L.divIcon({className:'',iconSize:[0,0],html:'<svg class="tkcono" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 33 4 5Q17-3 30 5z" fill="#1d6fd8" fill-opacity=".55" stroke="#fff" stroke-opacity=".7" stroke-width="1"/></svg>'})}).addTo(map);cono._ll=ult}
+  else{cono=L.marker(ult,{interactive:false,keyboard:false,pane:map.getPane('yo')?'yo':'markerPane',zIndexOffset:-500,icon:L.divIcon({className:'',iconSize:[0,0],html:'<svg class="tkcono" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 33 4 5Q17-3 30 5z" fill="#1d6fd8" fill-opacity=".55" stroke="#fff" stroke-opacity=".7" stroke-width="1"/></svg>'})}).addTo(map);cono._ll=ult}
   if(!rafC)rafC=requestAnimationFrame(girarCono);
 }
 function girarCono(){
@@ -283,6 +288,28 @@ document.addEventListener('visibilitychange',()=>{
   if(SEG){vigila(v);pantalla(v)}
   sensor();
 });
+/* ---------- tamaño de íconos y líneas: lo elige la persona y, si quiere, se achican al alejar el mapa ---------- */
+let TAM={k:1,a:1},FL=1;
+try{TAM=Object.assign(TAM,JSON.parse(localStorage.getItem('tkabi-tam')||'{}'))}catch(e){}
+const US=L.SVG.prototype._updateStyle;
+L.SVG.prototype._updateStyle=function(l){US.call(this,l);const o=l.options;if(l._path&&o.stroke&&o.opacity!==.001&&o.weight>=2.500&&FL!==1)l._path.setAttribute('stroke-width',(o.weight*FL).toFixed(2))};
+function tamano(){
+  const z=map.getZoom(),a=TAM.a?Math.min(1,Math.max(.3,1-(17-z)*.115)):1,t=Math.max(.25,TAM.k*a),f=Math.max(.35,Math.min(1.500,Math.sqrt(TAM.k)*(TAM.a?Math.min(1,Math.max(.45,1-(16-z)*.09)):1)));
+  el.style.setProperty('--tm',t.toFixed(3));el.classList.toggle('chico',t<.68);
+  if(Math.abs(f-FL)>.01){FL=f;map.eachLayer(l=>{if(l instanceof L.Path&&l._renderer&&l._renderer instanceof L.SVG&&l._path)l._renderer._updateStyle(l)})}
+}
+map.on('zoomend',tamano);tamano();
+{const ft=$i('ftools');if(ft){
+  const b=document.createElement('button');b.type='button';b.id='btam';b.dataset.t='Tamaño de íconos';b.setAttribute('aria-label','Tamaño de íconos');
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.500" cy="16" r="3"/><circle cx="16" cy="12" r="5.500"/></svg>';ft.appendChild(b);
+  const p=document.createElement('div');p.id='tkt';p.hidden=true;
+  p.innerHTML='<b>Tamaño de íconos y líneas</b><div class="f"><i style="width:9px;height:9px"></i><input type="range" min="40" max="160" step="10" aria-label="Tamaño de íconos"><i style="width:22px;height:22px"></i></div><div class="f"><label><input type="checkbox">Achicar al alejar el mapa</label><button type="button">Listo</button></div>';
+  raiz.querySelector('body').appendChild(p);
+  const r=p.querySelector('[type=range]'),c=p.querySelector('[type=checkbox]'),g=()=>{TAM={k:r.value/100,a:c.checked?1:0};try{localStorage.setItem('tkabi-tam',JSON.stringify(TAM))}catch(e){}tamano()};
+  r.value=Math.round(TAM.k*100);c.checked=!!TAM.a;r.oninput=g;c.onchange=g;
+  p.querySelector('button').onclick=()=>{p.hidden=true};
+  b.onclick=()=>{p.hidden=!p.hidden;ft.hidden=true;const m=document.querySelector('[aria-controls=ftools]');if(m)m.setAttribute('aria-expanded','false')};
+}}
 /* los mensajes se muestran debajo del panel del track, para que uno no tape al otro */
 const rec=$i('rec'),hin=$i('hint');
 if(rec&&hin&&window.ResizeObserver)new ResizeObserver(()=>{hin.style.top=rec.offsetHeight?rec.offsetTop+rec.offsetHeight+8+'px':''}).observe(rec);

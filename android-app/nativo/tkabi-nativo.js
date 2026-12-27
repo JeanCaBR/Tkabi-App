@@ -140,6 +140,8 @@
     var d = Array.from(document.querySelectorAll('dialog[open]')).pop();
     if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true })) && d.open) d.close(); return true; }
     if (window.TKCAR && TKCAR.cerrar && TKCAR.cerrar()) return true;
+    var tk = document.getElementById('tkt');
+    if (tk && !tk.hidden) { tk.hidden = true; return true; }
     var sh = document.getElementById('sheet');
     if (sh && !sh.hidden) { sh.hidden = true; return true; }
     if (location.pathname !== INICIO && location.pathname !== INICIO + 'index.html') { location.href = (window.TKP && TKP.volver) || INICIO + 'index.html'; return true; }
@@ -155,15 +157,24 @@
     });
   }
 
+  /* ---------- permiso de Google Drive: Android lo renueva solo mientras la persona no lo quite ---------- */
+  function driveToken(inter) {
+    return N().driveToken({ interactivo: !!inter }).then(function (r) { return r.token; }).catch(function (e) {
+      var c = (e && e.code) || '';
+      throw Object.assign(new Error(c === 'sinpermiso' ? '' : (e && e.message) || 'No se pudo conectar con Google Drive.'), { code: c || 'google' });
+    });
+  }
+  function driveOlvidar(t) { return N().driveOlvidar({ token: t }); }
+
   /* ---------- aviso previo al permiso de ubicación (una vez, al aceptar) ---------- */
   function avisoUbicacion() {
-    try { if (localStorage.getItem('tkabi-aviso-gps') === '2') return true; } catch (e) {}
-    var ok = confirm('Tkabi App recopila su ubicación para grabar el track (recorrido), incluso cuando la app está cerrada o no se está usando, por ejemplo con la pantalla bloqueada.\n\nSolo ocurre mientras usted graba un track. El recorrido se guarda en su teléfono. Llega a la nube si usted guarda ahí el proyecto, o si lo graba en el Mapa General con una cuenta de editor.\n\n¿Continuar?');
-    if (ok) try { localStorage.setItem('tkabi-aviso-gps', '2'); } catch (e) {}
+    try { if (localStorage.getItem('tkabi-aviso-gps') === '3') return true; } catch (e) {}
+    var ok = confirm('Tkabi App recopila su ubicación para grabar el track (recorrido), incluso cuando la app está cerrada o no se está usando, por ejemplo con la pantalla bloqueada.\n\nSolo ocurre mientras usted graba un track. El recorrido se guarda en su teléfono. Sale del teléfono solo si usted guarda el proyecto en la nube, o si conecta su Google Drive al Mapa General.\n\n¿Continuar?');
+    if (ok) try { localStorage.setItem('tkabi-aviso-gps', '3'); } catch (e) {}
     return ok;
   }
 
-  window.TKNativo = { avisoUbicacion: avisoUbicacion, google: google, borrarTracks: function () { return N().trackBorrar({}); }, seguir: seguir, leerYa: leer, atras: atras };
+  window.TKNativo = { avisoUbicacion: avisoUbicacion, google: google, driveToken: driveToken, driveOlvidar: driveOlvidar, borrarTracks: function () { return N().trackBorrar({}); }, seguir: seguir, leerYa: leer, atras: atras };
   document.addEventListener('DOMContentLoaded', function () {
     var s = document.createElement('style'); s.textContent = '#recau{display:none!important}'; document.head.appendChild(s);
   });

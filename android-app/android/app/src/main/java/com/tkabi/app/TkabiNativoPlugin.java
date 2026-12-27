@@ -23,6 +23,9 @@ import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.MimeTypeMap;
 import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.credentials.Credential;
@@ -43,6 +46,12 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import com.google.android.gms.auth.GoogleAuthUtil;
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.Scope;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import java.io.File;
@@ -53,6 +62,7 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.UUID;
 
 /** Lo que la parte web de Tkabi le pide a Android: track, archivos, compartir e impresión. */
@@ -212,6 +222,78 @@ public class TkabiNativoPlugin extends Plugin {
                 }
             }
         );
+    }
+
+    // ---------- permiso de Google Drive (solo los archivos que crea Tkabi) ----------
+
+    private static final String PERMISO_DRIVE = "https://www.googleapis.com/auth/drive.file";
+    private ActivityResultLauncher<IntentSenderRequest> ventanaDrive;
+    private PluginCall pedidoDrive;
+
+    @Override
+    public void load() {
+        ventanaDrive = bridge.registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), (r) -> {
+            PluginCall call = pedidoDrive;
+            pedidoDrive = null;
+            if (call == null) return;
+            try {
+                entregarDrive(call, Identity.getAuthorizationClient(getActivity()).getAuthorizationResultFromIntent(r.getData()));
+            } catch (ApiException e) {
+                if (e.getStatusCode() == 16 || e.getStatusCode() == 12501) call.reject("Se canceló el permiso de Google.", "cancelado");
+                else call.reject("No se pudo conectar con Google Drive (" + e.getStatusCode() + ").", "google");
+            }
+        });
+    }
+
+    /** Sin «interactivo» no muestra nada: si falta el permiso, responde «sinpermiso». */
+    @PluginMethod
+    public void driveToken(PluginCall call) {
+        boolean interactivo = Boolean.TRUE.equals(call.getBoolean("interactivo", false));
+        AuthorizationRequest pedido = AuthorizationRequest.builder()
+            .setRequestedScopes(Collections.singletonList(new Scope(PERMISO_DRIVE)))
+            .build();
+        Identity.getAuthorizationClient(getActivity())
+            .authorize(pedido)
+            .addOnSuccessListener((r) -> {
+                if (!r.hasResolution()) {
+                    entregarDrive(call, r);
+                } else if (!interactivo || r.getPendingIntent() == null) {
+                    call.reject("Falta el permiso de Google Drive.", "sinpermiso");
+                } else {
+                    if (pedidoDrive != null) pedidoDrive.reject("Se canceló el permiso de Google.", "cancelado");
+                    pedidoDrive = call;
+                    ventanaDrive.launch(new IntentSenderRequest.Builder(r.getPendingIntent().getIntentSender()).build());
+                }
+            })
+            .addOnFailureListener((e) -> {
+                int c = e instanceof ApiException ? ((ApiException) e).getStatusCode() : -1;
+                if (c == 7) call.reject("Sin internet.", "red");
+                else call.reject("No se pudo conectar con Google Drive (" + c + ").", "google");
+            });
+    }
+
+    private void entregarDrive(PluginCall call, AuthorizationResult r) {
+        if (r.getAccessToken() == null || !r.getGrantedScopes().contains(PERMISO_DRIVE)) {
+            call.reject("Google no dio el permiso para guardar en Drive.", "cancelado");
+            return;
+        }
+        JSObject o = new JSObject();
+        o.put("token", r.getAccessToken());
+        call.resolve(o);
+    }
+
+    /** Android guarda el permiso temporal; se descarta cuando Google ya no lo acepta. */
+    @PluginMethod
+    public void driveOlvidar(PluginCall call) {
+        String t = call.getString("token", "");
+        new Thread(() -> {
+            try {
+                GoogleAuthUtil.clearToken(getContext(), t);
+            } catch (Exception e) {
+                // ya no servía
+            }
+            call.resolve();
+        }).start();
     }
 
     // ---------- archivos ----------
