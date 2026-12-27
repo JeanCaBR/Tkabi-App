@@ -139,7 +139,12 @@
   function atras() {
     var d = Array.from(document.querySelectorAll('dialog[open]')).pop();
     if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true })) && d.open) d.close(); return true; }
-    if (location.pathname !== INICIO && location.pathname !== INICIO + 'index.html') { location.href = INICIO + 'index.html'; return true; }
+    if (window.TKCAR && TKCAR.cerrar && TKCAR.cerrar()) return true;
+    var sh = document.getElementById('sheet');
+    if (sh && !sh.hidden) { sh.hidden = true; return true; }
+    if (location.pathname !== INICIO && location.pathname !== INICIO + 'index.html') { location.href = (window.TKP && TKP.volver) || INICIO + 'index.html'; return true; }
+    var h = location.hash;
+    if (h.length > 1) { location.hash = h === '#proyecto' ? 'proyectos' : ''; return true; }
     return false;
   }
 

@@ -92,12 +92,22 @@ El dueño de un proyecto en la nube toca **Compartir (QR)** y obtiene un código
 - El visor guarda la última versión vista y la muestra sin internet.
 - Requiere activar el método **Anónimo** en Firebase Authentication y publicar `firebase/firestore.rules`.
 
-### Pantalla de inicio
+### Menú principal
 
-- **Sin iniciar sesión:** solo se ofrecen el mapa del incendio (como siempre, en este dispositivo), abrir un mapa compartido (escaneando el QR o pegando el enlace) e iniciar sesión.
-- **Con sesión:** arriba aparece «Hola, <nombre>» (menú con apariencia automática, clara u oscura, y cerrar sesión), luego Mis proyectos y debajo Informes, Mapa del incendio y Mapas compartidos (los ya abiertos por QR o enlace). La sesión queda guardada: después del primer ingreso (con internet) el menú completo se abre también sin conexión.
-- Esta separación es de la interfaz del menú. La protección real de los datos en la nube la dan las reglas de Firestore.
-- Las líneas y tracks del mapa tienen una zona táctil ampliada para seleccionarlos con el dedo.
+- **Mapa General** (`mapa/?g=1`): mapa de la persona, aparte de los proyectos. Funciona sin cuenta.
+- **Mis proyectos** (`#proyectos`): lista de incendios; al abrir uno (`#proyecto`) están su mapa y sus informes.
+- **Mis informes asignados** (`#asignados`) y **Mis mapas compartidos** (`#compartidos`). Proyectos y asignados piden iniciar sesión.
+
+La sesión queda guardada y el menú abre sin conexión. La protección real de los datos en la nube la dan las reglas de Firestore. Quien usaba el mapa sin cuenta recibe una copia de ese mapa en el Mapa General, una sola vez.
+
+## Mapa General y carpetas
+
+- `carpetas.js` (lo cargan `index.html` y `mapa/`): `M.carp=[{id,nom,pa}]`, y en cada dibujo `id` y `c` (carpeta; vacío = «Sin carpeta»). Funciona en el Mapa General y en el mapa de cada proyecto.
+- Ocultar carpetas o dibujos solo cambia esa pantalla: no afecta informes, mapas compartidos ni descargas.
+- Exportar: se eligen carpetas o dibujos. KML y KMZ llevan las carpetas; GeoPackage y GeoJSON, un campo `carpeta` con la ruta.
+- Copiar a otro mapa incluye las fotos. Al copiar al Mapa General se crea una carpeta con el nombre del proyecto.
+- **Editor y administrador:** el Mapa General se sincroniza al abrir el menú, en `proyectos/{uid}_g`, sin contar en el límite de proyectos. Si cambió en dos dispositivos, los cambios se unen (queda el más reciente de cada dibujo). Las fotos no se suben. Requiere publicar `firebase/firestore.rules`.
+- **Consulta o sin cuenta:** se guarda en el dispositivo. *Carpetas → Copia de seguridad* genera un archivo `.tkabi` (con fotos) para guardarlo en Drive, OneDrive o Dropbox.
 
 ## Mapas y uso sin internet
 
