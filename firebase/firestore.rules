@@ -266,6 +266,39 @@ service cloud.firestore {
           && request.resource.data.exp is number;
       }
 
+      // Ubicación de quienes están en campo: un documento por persona, que se reemplaza en cada envío.
+      // La envía solo quien entró con el QR, con cuenta, correo confirmado y nombre en su perfil, y solo si el dueño
+      // lo activó («ubi»). La lee solo el dueño. Como mucho un envío cada 50 segundos por persona, y de tamaño limitado.
+      function ubicOk() {
+        let d = request.resource.data;
+        let p = perfil().data;
+        return d.keys().hasOnly(['nom', 'org', 'lat', 'lng', 'ac', 'tg', 'pts', 'fin', 'ini', 't'])
+          && d.nom is string && d.nom.size() >= 2 && d.nom == p.get('nom', '')
+          && d.org is string && d.org == p.get('org', '')
+          && d.lat is number && d.lat >= -90 && d.lat <= 90
+          && d.lng is number && d.lng >= -180 && d.lng <= 180
+          && d.ac is number && d.tg is number
+          && d.pts is string && d.pts.size() <= 8000
+          && d.fin is bool && d.ini is timestamp && d.t == request.time;
+      }
+      match /ubic/{uid} {
+        allow get: if login() && (request.auth.uid == uid || esDueno(pid));
+        allow list: if esDueno(pid);
+        allow create: if login() && request.auth.uid == uid
+          && request.auth.token.get('email_verified', false) == true
+          && proy(pid).data.get('ubi', false) == true && esVisor(pid)
+          && ubicOk() && request.resource.data.ini == request.time;
+        allow update: if login() && request.auth.uid == uid
+          && request.auth.token.get('email_verified', false) == true
+          && proy(pid).data.get('ubi', false) == true && esVisor(pid)
+          && ubicOk()
+          && (request.resource.data.ini == resource.data.ini || request.resource.data.ini == request.time)
+          && (request.time > resource.data.t + duration.value(50, 's')
+              || (request.resource.data.fin == true && resource.data.fin == false));
+        allow delete: if esDueno(pid)
+          || (login() && request.auth.uid == uid && request.time > resource.data.t + duration.value(50, 's'));
+      }
+
       // Quien abre el QR deja aquí su registro de visor (solo si el código existe y no venció).
       match /union/{uid} {
         allow get: if login() && (request.auth.uid == uid || esDueno(pid));

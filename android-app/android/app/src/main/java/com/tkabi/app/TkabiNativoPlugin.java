@@ -63,6 +63,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Properties;
 import java.util.UUID;
 
 /** Lo que la parte web de Tkabi le pide a Android: track, archivos, compartir e impresión. */
@@ -128,8 +129,103 @@ public class TkabiNativoPlugin extends Plugin {
 
     @PluginMethod
     public void trackDetener(PluginCall call) {
-        getContext().stopService(new Intent(getContext(), TrackService.class));
+        TrackArchivo.activo(getContext()).delete();
+        revisarServicio();
         call.resolve();
+    }
+
+    /** Si queda algo por hacer (track o ubicación) el servicio sigue; si no, se detiene. */
+    private void revisarServicio() {
+        Context c = getContext();
+        Intent i = new Intent(c, TrackService.class);
+        boolean queda = TrackArchivo.activo(c).exists() || UbicEnvio.config(TrackArchivo.carpeta(c)).exists();
+        if (!queda) c.stopService(i);
+        else try {
+            c.startService(i);
+        } catch (RuntimeException e) {
+            // el servicio lo nota solo en su próxima revisión
+        }
+    }
+
+    // ---------- ubicación para el responsable del mapa ----------
+
+    @PluginMethod
+    public void ubicIniciar(PluginCall call) {
+        if (getPermissionState("ubicacion") != PermissionState.GRANTED) {
+            requestPermissionForAlias("ubicacion", call, "trasUbicacion2");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33 && !avisosPedidos && getPermissionState("avisos") != PermissionState.GRANTED) {
+            avisosPedidos = true;
+            requestPermissionForAlias("avisos", call, "trasAvisos2");
+            return;
+        }
+        Context c = getContext();
+        Properties p = new Properties();
+        for (String k : new String[] { "pid", "uid", "nom", "org", "titulo", "refresco", "llave" }) p.setProperty(k, String.valueOf(call.getString(k, "")));
+        if (!p.getProperty("pid").matches("[A-Za-z0-9_-]{3,120}") || !p.getProperty("uid").matches("[A-Za-z0-9_-]{3,128}") || p.getProperty("refresco").isEmpty()) {
+            call.reject("Faltan datos para compartir la ubicación. Vuelva a entrar en su cuenta.");
+            return;
+        }
+        p.setProperty("id", String.valueOf(System.currentTimeMillis()));
+        p.setProperty("hasta", String.valueOf(call.getLong("hasta", System.currentTimeMillis() + 12 * 60 * UbicEnvio.MINUTO)));
+        try {
+            UbicEnvio.escribir(UbicEnvio.config(TrackArchivo.carpeta(c)), p);
+            ContextCompat.startForegroundService(c, new Intent(c, TrackService.class));
+        } catch (IOException | RuntimeException e) {
+            UbicEnvio.borrar(TrackArchivo.carpeta(c));
+            call.reject("Android no permitió compartir la ubicación. Intente de nuevo.", e);
+            return;
+        }
+        PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        JSObject r = new JSObject();
+        r.put("optimizada", !pm.isIgnoringBatteryOptimizations(c.getPackageName()));
+        call.resolve(r);
+    }
+
+    @PermissionCallback
+    private void trasUbicacion2(PluginCall call) {
+        if (getPermissionState("ubicacion") == PermissionState.GRANTED) ubicIniciar(call);
+        else call.reject("Permita la ubicación «precisa» para compartirla.");
+    }
+
+    @PermissionCallback
+    private void trasAvisos2(PluginCall call) {
+        ubicIniciar(call);
+    }
+
+    @PluginMethod
+    public void ubicDetener(PluginCall call) {
+        UbicEnvio.borrar(TrackArchivo.carpeta(getContext()));
+        revisarServicio();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void ubicAhora(PluginCall call) {
+        if (UbicEnvio.config(TrackArchivo.carpeta(getContext())).exists()) {
+            getContext().startService(new Intent(getContext(), TrackService.class).putExtra(TrackService.EXTRA_AHORA, true));
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void ubicEstado(PluginCall call) {
+        File d = TrackArchivo.carpeta(getContext());
+        JSObject r = new JSObject();
+        boolean activo = UbicEnvio.config(d).exists();
+        r.put("activo", activo);
+        try {
+            Properties c = UbicEnvio.leer(UbicEnvio.config(d)), e = UbicEnvio.leer(UbicEnvio.estado(d));
+            if (!activo || c.getProperty("id", "").equals(e.getProperty("id", ""))) {
+                r.put("ult", Long.parseLong(e.getProperty("ult", "0")));
+                r.put("sin", "1".equals(e.getProperty("sin")));
+                r.put("err", e.getProperty("err", ""));
+            }
+        } catch (IOException | NumberFormatException e) {
+            // se está escribiendo: se lee en la próxima consulta
+        }
+        call.resolve(r);
     }
 
     /** Detiene la grabación y borra los puntos guardados de todos los tracks. */

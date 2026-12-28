@@ -139,6 +139,8 @@
   function atras() {
     var d = Array.from(document.querySelectorAll('dialog[open]')).pop();
     if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true })) && d.open) d.close(); return true; }
+    if (window.TKNOD && TKNOD.cerrar()) return true;
+    if (window.TKUBI && TKUBI.cerrar()) return true;
     if (window.TKGEO && TKGEO.cerrar()) return true;
     if (window.TKCAR && TKCAR.cerrar && TKCAR.cerrar()) return true;
     var tk = document.getElementById('tkt');
@@ -170,12 +172,15 @@
   /* ---------- aviso previo al permiso de ubicación (una vez, al aceptar) ---------- */
   function avisoUbicacion() {
     try { if (localStorage.getItem('tkabi-aviso-gps') === '3') return true; } catch (e) {}
-    var ok = confirm('Tkabi App recopila su ubicación para grabar el track (recorrido), incluso cuando la app está cerrada o no se está usando, por ejemplo con la pantalla bloqueada.\n\nSolo ocurre mientras usted graba un track. El recorrido se guarda en su teléfono. Sale del teléfono solo si usted guarda el proyecto en la nube, o si conecta su Google Drive al Mapa General.\n\n¿Continuar?');
+    var ok = confirm('Tkabi App recopila su ubicación para grabar el track (recorrido), incluso cuando la app está cerrada o no se está usando, por ejemplo con la pantalla bloqueada.\n\nSolo ocurre mientras usted graba un track o, si usted lo activa, mientras comparte su ubicación con el responsable de un mapa. El recorrido se guarda en su teléfono. Sale del teléfono solo si usted guarda el proyecto en la nube, o si conecta su Google Drive al Mapa General.\n\n¿Continuar?');
     if (ok) try { localStorage.setItem('tkabi-aviso-gps', '3'); } catch (e) {}
     return ok;
   }
 
-  window.TKNativo = { avisoUbicacion: avisoUbicacion, google: google, driveToken: driveToken, driveOlvidar: driveOlvidar, borrarTracks: function () { return N().trackBorrar({}); }, seguir: seguir, leerYa: leer, atras: atras };
+  /* ---------- ubicación para el responsable del mapa: la envía el servicio de Android ---------- */
+  function ubic(n) { return function (o) { return N()[n](o || {}).catch(function (e) { throw new Error((e && e.message) || 'No se pudo compartir la ubicación.'); }); }; }
+
+  window.TKNativo = { ubicIniciar: ubic('ubicIniciar'), ubicDetener: ubic('ubicDetener'), ubicEstado: ubic('ubicEstado'), ubicAhora: ubic('ubicAhora'), ajustes: function () { return N().abrirAjustes(); }, avisoUbicacion: avisoUbicacion, google: google, driveToken: driveToken, driveOlvidar: driveOlvidar, borrarTracks: function () { return N().trackBorrar({}); }, seguir: seguir, leerYa: leer, atras: atras };
   document.addEventListener('DOMContentLoaded', function () {
     var s = document.createElement('style'); s.textContent = '#recau{display:none!important}'; document.head.appendChild(s);
   });
