@@ -125,6 +125,7 @@ const dest=m=>ui.dest&&carpeta(m,ui.dest)?ui.dest:'';
 API.marcar=m=>{
   if(!m.carp)m.carp=[];
   CL.forEach(k=>m[k].forEach(x=>{if(!x.id)x.id=nid(k[0]);if(x.cp===undefined)x.cp=dest(m)}));
+  if(window.TKDRV)TKDRV.programar();
   if(!GEN||!snap)return;
   if(window.TKDRIVE)TKDRIVE.programar();
   const t=Date.now(),v=new Set();if(!m.del)m.del={};
