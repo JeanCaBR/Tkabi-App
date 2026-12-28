@@ -347,7 +347,10 @@ main{padding-top:20px}
 .vista h1{outline:none;overflow-wrap:anywhere}.vista .sub{margin-bottom:16px}
 .atr{display:inline-flex;align-items:center;min-height:44px;margin:0 0 4px -4px;padding:0 10px 0 4px;border-radius:8px;color:var(--pri);font:600 16px system-ui,sans-serif;text-decoration:none}
 #v-proyecto h1{margin-bottom:16px}
-.cmp{width:100%;font:inherit;text-align:left;cursor:pointer}.cmp:disabled{opacity:.6}.cmp:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grp.mapc{display:block;padding:0;overflow:hidden}html.fx .grp.mapc{border-left:6px solid #e8590c}html.fx .mapc .gi{background:#e8590c;color:#fff}
+.mapc .lnk{display:flex;align-items:center;gap:12px;padding:16px 14px;color:var(--ink);text-decoration:none}.mapc .lnk .gt{flex:1;min-width:0}.mapc .lnk .gi{flex:none}.mapc .lnk:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.mac{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}.mac>*{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;color:var(--pri);font:700 15.5px system-ui,sans-serif;cursor:pointer}.mac>*+*{border-left:1px solid var(--line)}.mac>*:hover{background:var(--bg)}.mac>*:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}.mac>:disabled{opacity:.5}.mac svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pshi{margin:0;padding:10px 14px;border-top:1px solid var(--line);font-size:14.5px}#pshi:empty{display:none}
 </style>
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
 <body>
@@ -370,8 +373,7 @@ main{padding-top:20px}
 <input type="file" id="pfile" accept=".tkabi,.json,application/json" hidden>
 <div id="plist"></div><div id="pdis"></div><div id="pmsg" role="status"></div></div></section>
 <section id="v-proyecto" class="vista" hidden><a class="atr" href="#proyectos">← Mis proyectos</a><h1 id="pnom" tabindex="-1"></h1>
-<a class="grp lnk" href="mapa/"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2.500 6 2.500 6-2.500v14L15 20l-6-2.500L3 20z"/><path d="M9 3.500v14M15 6v14"/></svg></span><span class="gt"><b>Mapa del incendio</b><small>Áreas, líneas, puntos, grilla y track de este proyecto.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-<button type="button" class="grp lnk cmp" id="pshr"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="m8.300 10.800 7.400-4.600M8.300 13.200l7.400 4.600"/></svg></span><span class="gt"><b>Compartir mapa</b><small id="pshi">Código QR o enlace para que otras personas lo vean.</small></span></button>
+<div class="grp mapc"><a class="lnk" href="mapa/"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2.500 6 2.500 6-2.500v14L15 20l-6-2.500L3 20z"/><path d="M9 3.500v14M15 6v14"/></svg></span><span class="gt"><b>Mapa del incendio</b><small>Áreas, líneas, puntos, grilla y track de este proyecto.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><div class="mac"><button type="button" id="pshr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="m8.300 10.800 7.400-4.600M8.300 13.200l7.400 4.600"/></svg>Compartir</button><a href="mapa/?descargar" id="pdes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/></svg>Descargar</a></div><p id="pshi" role="status"></p></div>
 <details class="grp" id="ginf"><summary><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg></span><span class="gt"><b>Informes</b><small>Reportes y formularios SCI</small></span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
 <div class="rows">
 <a class="row" href="primer-reporte/"><i>1</i><span><b>Primer reporte</b><small>Primeros 10 minutos: ubicación, combustible, amenaza, complejidad, recursos inmediatos y tiempo.</small></span></a>
@@ -1557,7 +1559,7 @@ function abrirQR(id,nom){
 }
 /* «Compartir mapa» dentro del proyecto: si hace falta, primero sube el proyecto o sus últimos cambios */
 function compartirMapa(){
-  var a=T.act(),b=$('#pshr'),t=$('#pshi'),d='Código QR o enlace para que otras personas lo vean.';
+  var a=T.act(),b=$('#pshr'),t=$('#pshi'),d='';
   var no=function(x){b.disabled=false;t.textContent=x||d};
   if(!U||PF===undefined){if(!sesionGuardada())abrirLogin();else no('Conectando con su cuenta… intente de nuevo en unos segundos. Se necesita internet.');return}
   if(!esEd()){no('Su cuenta es de consulta. Para compartir mapas pida permiso de editor en «Hola», opción «Sugerencias y soporte».');return}
