@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 const el=map.getContainer(),raiz=document.documentElement,$i=id=>document.getElementById(id);
-let SEG=false,BRU=false,LIB=false,GIRO=false,ang=0,meta=0,raf=0,W=null,wl=null,ult=null,ultT=0,ajena=0,primero=false,conSensor=false,tSensor=0,propio=false,cono=null,ref=null,LADO=0,cara=null,conoA=null,rafC=0;
+let SEG=false,VER=false,BRU=false,LIB=false,GIRO=false,ang=0,meta=0,raf=0,W=null,wl=null,ult=null,ultT=0,ajena=0,primero=false,conSensor=false,tSensor=0,propio=false,cono=null,ref=null,LADO=0,cara=null,conoA=null,rafC=0,ultC=null;
 
 /* ---------- estructura ---------- */
 const st=document.createElement('style');
@@ -77,7 +77,7 @@ const A0=L.Popup.prototype._adjustPan;
 L.Popup.prototype._adjustPan=function(){if(!GIRO)return A0.apply(this,arguments)};
 
 /* cono que muestra hacia dónde apunta el teléfono: se ve en todos los modos mientras el punto de ubicación esté al día */
-const vivo=()=>!!ult&&(SEG||(REC&&REC.estado==='rec')||Date.now()-ultT<60000);
+const vivo=()=>!!ult&&(VER||(REC&&REC.estado==='rec')||Date.now()-ultT<60000);
 function ponerCono(){
   if(cara==null||!vivo()){if(cono){cono.remove();cono=null;conoA=null}return}
   if(cono){if(cono._ll!==ult){cono._ll=ult;cono.setLatLng(ult)}}
@@ -179,6 +179,7 @@ function libre(v,callado){
   if(v){
     if(BRU)callar();
     LIB=true;girar(true);meta=ang;acomodar();
+    if(!COMPU)mirar(true);
     if(!callado)toast(COMPU?'Giro libre: mantenga apretado el botón de la brújula y mueva el mouse hacia arriba o hacia abajo.':'Giro libre: gire el mapa con dos dedos, o deslice el dedo desde el botón de la brújula.',5000);
   }else{LIB=false;girar(false)}
   botones();
@@ -226,7 +227,7 @@ function centrar(){
 const yo0=mostrarYo;
 mostrarYo=function(c){
   yo0(c);if(!propioGPS)ajena=Date.now();
-  ult=[c.latitude,c.longitude];ultT=Date.now();
+  ult=[c.latitude,c.longitude];ultT=Date.now();ultC=c;
   if(!conSensor){
     if(!ref)ref=ult;
     else if(map.distance(ref,ult)>Math.max(8,(c.accuracy||0)*.6)){
@@ -240,15 +241,25 @@ mostrarYo=function(c){
 let propioGPS=false;
 function vigila(v){
   if(W!=null){navigator.geolocation.clearWatch(W);W=null}
-  if(!v||document.visibilityState!=='visible')return;
+  if(!v||document.visibilityState!=='visible'||TKW)return; /* mientras se espera señal para un track, esa espera usa el GPS */
   W=navigator.geolocation.watchPosition(p=>{
-    if(!SEG||Date.now()-ajena<6000)return; /* al grabar un track, la posición ya viene de la grabación */
+    if(!VER||Date.now()-ajena<6000)return; /* al grabar un track, la posición ya viene de la grabación */
     propioGPS=true;try{mostrarYo(p.coords)}finally{propioGPS=false}
   },e=>{
-    if(!SEG)return;
-    if(e.code===1){seguir(false);if(BRU)brujula(false);toast('Active el GPS y permita el acceso a la ubicación.',4000)}
-    else if(primero)toast('Buscando señal GPS… salga a cielo abierto.',4000);
+    if(!VER)return;
+    if(e.code===1){VER=false;vigila(false);seguir(false);if(BRU)brujula(false);toast('Active el GPS y permita el acceso a la ubicación.',4000)}
+    else if(primero||!ult)toast('Buscando señal GPS… salga a cielo abierto.',4000);
   },{enableHighAccuracy:true,timeout:30000,maximumAge:2000});
+}
+/* «Ver» y «seguir» son cosas distintas: el punto azul sigue al día al usar la brújula, el giro libre o al arrastrar el mapa,
+   aunque el mapa ya no se centre en la persona. El GPS se apaga al salir del mapa o dejar la pantalla. */
+function mirar(v){
+  if(v===VER||(v&&!navigator.geolocation))return;
+  VER=v;vigila(v);
+  /* mientras el GPS se afina, se muestra enseguida la última posición que el teléfono ya conocía */
+  if(v&&(!ult||Date.now()-ultT>15000))navigator.geolocation.getCurrentPosition(p=>{
+    if(!VER||(ult&&Date.now()-ultT<15000))return;propioGPS=true;try{mostrarYo(p.coords)}finally{propioGPS=false}
+  },()=>{},{enableHighAccuracy:false,timeout:8000,maximumAge:120000});
 }
 async function pantalla(v){
   try{if(wl){wl.release().catch(()=>{});wl=null}if(v&&navigator.wakeLock&&document.visibilityState==='visible'){const x=await navigator.wakeLock.request('screen');if(SEG)wl=x;else x.release()}}catch(e){}
@@ -257,7 +268,7 @@ function seguir(v,callado){
   if(v&&!navigator.geolocation){toast('Este navegador no tiene GPS',3000);return}
   if(v===SEG)return;
   if(v)permiso();
-  SEG=v;botones();vigila(v);pantalla(v);
+  SEG=v;botones();if(v)mirar(true);pantalla(v);
   if(v){
     primero=true;bg.classList.add('busy');
     if(ult&&Date.now()-ultT<15000)centrar();
@@ -282,12 +293,14 @@ map.setView=function(c,z,o){
 };
 const F0=map.fitBounds;map.fitBounds=function(){if(SEG)seguir(false);return F0.apply(this,arguments)};
 /* al grabar un track el mapa avanza con la persona */
-const R0=arrancarRec;arrancarRec=function(){const r=R0.apply(this,arguments);if(REC&&REC.estado==='rec')seguir(true,true);return r};
+const EG0=esperarGPS;esperarGPS=function(){if(VER&&!TKW&&!REC)vigila(false);const r=EG0.apply(this,arguments);if(!TKW&&VER)vigila(true);return r};
+const CE0=cancelarEspera;cancelarEspera=function(){const r=CE0.apply(this,arguments);if(VER){if(ultC)yo0(ultC);vigila(true)}return r};
+const R0=arrancarRec;arrancarRec=function(){const r=R0.apply(this,arguments);if(VER)vigila(true);if(REC&&REC.estado==='rec')seguir(true,true);return r};
 const RE0=reanudarTrack;reanudarTrack=function(){const r=RE0.apply(this,arguments);if(REC&&REC.estado==='rec')seguir(true,true);return r};
 if(REC&&REC.estado==='rec')seguir(true,true);
 document.addEventListener('visibilitychange',()=>{
   const v=document.visibilityState==='visible';
-  if(SEG){vigila(v);pantalla(v)}
+  if(VER)vigila(v);if(SEG)pantalla(v);
   sensor();
 });
 /* ---------- tamaño de íconos y líneas: lo elige la persona y, si quiere, se achican al alejar el mapa ---------- */
@@ -315,5 +328,5 @@ map.on('zoomend',tamano);tamano();
 /* los mensajes se muestran debajo del panel del track, para que uno no tape al otro */
 const rec=$i('rec'),hin=$i('hint');
 if(rec&&hin&&window.ResizeObserver)new ResizeObserver(()=>{hin.style.top=rec.offsetHeight?rec.offsetTop+rec.offsetHeight+8+'px':''}).observe(rec);
-window.TKB={norte(){if(BRU)brujula(false);else if(LIB)libre(false)},seguir,brujula,estado:()=>({seg:SEG,bru:BRU,lib:LIB,giro:GIRO,ang,meta})};
+window.TKB={norte(){if(BRU)brujula(false);else if(LIB)libre(false)},seguir,brujula,estado:()=>({seg:SEG,ver:VER,bru:BRU,lib:LIB,giro:GIRO,ang,meta})};
 })();
