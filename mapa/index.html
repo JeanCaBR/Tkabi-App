@@ -2736,7 +2736,7 @@ function abrirResumen(){
 }
 function abrirSheet(){
   const PA=TKP.act();
-  let h='<h3>Descargar</h3><button type="button" id="xgeo" class="cbtn" style="margin-bottom:10px">GeoPDF o datos del mapa…</button>'+(PA.gen||PA.ws?'':'<h3>Compartir mapa</h3><p class="m" style="margin-bottom:8px">Cree un código QR o un enlace para que otras personas vean este mapa.</p><button type="button" id="xshr" class="cbtn" style="margin-bottom:10px">Compartir mapa (QR o enlace)</button>')+capasHTML();
+  let h='<h3>Descargar</h3><button type="button" id="xgeo" class="cbtn" style="margin-bottom:10px">GeoPDF o datos del mapa…</button>'+(PA.gen||PA.ws?'':'<h3>Compartir mapa</h3><p class="m" style="margin-bottom:8px">Cree un código QR o un enlace para que otras personas vean este mapa.</p><button type="button" id="xshr" class="cbtn" style="margin-bottom:10px">Compartir mapa (QR o enlace)</button>'+(TKDRV.comp(PA.id)?'<button type="button" id="xdac" class="cbtn" style="margin-bottom:10px">'+(TKDRV.pend(PA.id)?'Enviar cambios al mapa compartido':'Mapa compartido por Drive: al día')+'</button>':''))+capasHTML();if(TKDRV.comp(PA.id))TKDRV.preparar();
   h+=offHTML();
   h+='<div class="row2"><button type="button" id="sc" class="dng">Borrar todo</button><button type="button" id="sx">Cerrar</button></div>';
   $('#pn').innerHTML=h;$('#sheet').hidden=false;offInit();
@@ -2830,6 +2830,7 @@ $('#sheet').onclick=e=>{
   if(b.dataset.go!==undefined){const x=M.marks[+b.dataset.go];if(x){$('#sheet').hidden=true;map.setView([x.lat,x.lng],Math.max(map.getZoom(),17));toast((x.txt||SY[x.k][0])+(x.des?' · '+x.des:''),4000)}return}
   if(b.dataset.tk!==undefined){const t=M.tracks[+b.dataset.tk];if(t&&t.pts.length){$('#sheet').hidden=true;map.fitBounds(L.latLngBounds(t.pts.map(p=>[p[0],p[1]])),{padding:[40,40]})}return}
   if(b.id==='xgeo'){$('#sheet').hidden=true;TKGEO.abrir();return}
+  if(b.id==='xdac'){b.disabled=true;b.textContent='Enviando a Google Drive…';const id=TKP.act().id;TKDRV.publicar(id,true).then(()=>{b.textContent='Mapa compartido por Drive: al día'}).catch(e=>{b.textContent='Enviar cambios al mapa compartido';toast(e.message,6000)}).finally(()=>{b.disabled=false});return}
   if(b.id==='xshr'){location.href='../?compartir#proyecto';return}
   if(b.id==='cabrir'){$('#cfile').click();return}
   if(b.dataset.cz){const c=CAPAS.find(x=>x.id===b.dataset.cz);if(c)verCapa(c);return}

@@ -350,7 +350,7 @@ main{padding-top:20px}
 .grp.mapc{display:block;padding:0;overflow:hidden}html.fx .grp.mapc{border-left:6px solid #e8590c}html.fx .mapc .gi{background:#e8590c;color:#fff}
 .mapc .lnk{display:flex;align-items:center;gap:12px;padding:16px 14px;color:var(--ink);text-decoration:none}.mapc .lnk .gt{flex:1;min-width:0}.mapc .lnk .gi{flex:none}.mapc .lnk:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .mac{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}.mac>*{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;color:var(--pri);font:700 15.5px system-ui,sans-serif;cursor:pointer}.mac>*+*{border-left:1px solid var(--line)}.mac>*:hover{background:var(--bg)}.mac>*:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}.mac>:disabled{opacity:.5}.mac svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#pshi{margin:0;padding:10px 14px;border-top:1px solid var(--line);font-size:14.5px}#pshi:empty{display:none}
+#pshi{margin:0;padding:10px 14px;border-top:1px solid var(--line);font-size:14.5px}#pshi:empty{display:none}#pshd{padding:10px 14px;border-top:1px solid var(--line);font-size:14.5px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}#pshd[hidden],#pshd button[hidden]{display:none}#pshd button{font:600 15px system-ui,sans-serif;min-height:42px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer}
 </style>
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
 <body>
@@ -373,7 +373,7 @@ main{padding-top:20px}
 <input type="file" id="pfile" accept=".tkabi,.json,application/json" hidden>
 <div id="plist"></div><div id="pdis"></div><div id="pmsg" role="status"></div></div></section>
 <section id="v-proyecto" class="vista" hidden><a class="atr" href="#proyectos">← Mis proyectos</a><h1 id="pnom" tabindex="-1"></h1>
-<div class="grp mapc"><a class="lnk" href="mapa/"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2.500 6 2.500 6-2.500v14L15 20l-6-2.500L3 20z"/><path d="M9 3.500v14M15 6v14"/></svg></span><span class="gt"><b>Mapa del incendio</b><small>Áreas, líneas, puntos, grilla y track de este proyecto.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><div class="mac"><button type="button" id="pshr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="m8.300 10.800 7.400-4.600M8.300 13.200l7.400 4.600"/></svg>Compartir</button><a href="mapa/?descargar" id="pdes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/></svg>Descargar</a></div><p id="pshi" role="status"></p></div>
+<div class="grp mapc"><a class="lnk" href="mapa/"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2.500 6 2.500 6-2.500v14L15 20l-6-2.500L3 20z"/><path d="M9 3.500v14M15 6v14"/></svg></span><span class="gt"><b>Mapa del incendio</b><small>Áreas, líneas, puntos, grilla y track de este proyecto.</small></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><div class="mac"><button type="button" id="pshr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="m8.300 10.800 7.400-4.600M8.300 13.200l7.400 4.600"/></svg>Compartir</button><a href="mapa/?descargar" id="pdes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/></svg>Descargar</a></div><p id="pshi" role="status"></p><div id="pshd" hidden><span></span><button type="button">Actualizar</button></div></div>
 <details class="grp" id="ginf"><summary><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg></span><span class="gt"><b>Informes</b><small>Reportes y formularios SCI</small></span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
 <div class="rows">
 <a class="row" href="primer-reporte/"><i>1</i><span><b>Primer reporte</b><small>Primeros 10 minutos: ubicación, combustible, amenaza, complejidad, recursos inmediatos y tiempo.</small></span></a>
@@ -455,6 +455,7 @@ dialog#asdlg::backdrop{background:#0009}
 #fadlg .pi{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
 #fadlg .pi b{display:block;font-size:17px}#fadlg .pi .pm{font-size:13px;color:var(--mut);margin:2px 0 8px}#fadlg .pi .bdg{display:inline-block;background:#92400e;color:#fff;border-radius:99px;font-size:12px;padding:1px 8px;margin-left:6px}
 .grp .nbd{background:#c92a2a;color:#fff;border-radius:99px;font-size:13px;padding:1px 8px;margin-left:8px;vertical-align:middle}
+dialog#cdlg{width:min(94vw,440px);max-height:94vh;overflow:auto;border:0;border-radius:18px;padding:20px;background:var(--bg);color:var(--ink)}dialog#cdlg::backdrop{background:#0009}#cdlg h2{margin:0 0 4px;font-size:21px}#cdlg p{margin:0 0 12px;color:var(--mut)}#cdlg .co{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin:0 0 10px;cursor:pointer}#cdlg .co:focus-visible,#cdlg .co:hover{border-color:var(--pri)}#cdlg .co:disabled{opacity:.6;cursor:default}#cdlg .co b{display:block;font-size:17px;color:var(--pri)}#cdlg .co small{display:block;font-size:14.5px;line-height:1.4;margin-top:4px;color:var(--mut)}#cdlg .co[hidden]{display:none}#cdlg .fr{display:flex;justify-content:flex-end}#cdlg .fr button{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 16px;cursor:pointer}#cmsg{font-size:14.5px;margin:0 0 10px}#cmsg:empty{display:none}
 dialog#qdlg{width:min(94vw,420px);border:0;border-radius:16px;padding:16px;background:var(--bg);color:var(--ink);text-align:center}
 dialog#qdlg::backdrop{background:#0009}
 #qdlg h2{margin:0 0 4px;font-size:20px}#qdlg p{margin:0 0 10px;color:var(--mut);font-size:14px}
@@ -578,13 +579,15 @@ dialog#edlg{width:min(94vw,460px);max-height:92vh;overflow:auto;border:0;border-
 <textarea id="sgtxt" maxlength="300" placeholder="Escriba su mensaje (máximo 300 caracteres)"></textarea><div class="cn"><span id="sgn">0</span>/300 · <span id="sghoy"></span></div>
 <div class="fr"><button type="button" class="main" id="sgenv">Enviar</button><button type="button" id="sgx">Cerrar</button></div><div id="sgmsg" role="status"></div></dialog>
 <dialog id="msgdlg"><h2>Mensajes recibidos</h2><p id="msgt">Cargando…</p><div id="msgl"></div><div id="msgm" role="status"></div><div class="fr"><button type="button" id="msgx">Cerrar</button></div></dialog>
-<dialog id="admdlg"><h2>Usuarios</h2><p>Las cuentas nuevas empiezan como «consulta»: pueden usar la app y ver mapas compartidos, pero no guardar ni compartir proyectos en la nube. Pase a «editor» a quien deba hacerlo y fije cuántos proyectos puede tener en la nube.</p><input type="search" id="adq" placeholder="Buscar por nombre, correo, organización…" autocomplete="off"><div id="adl"></div><p id="adm" role="status"></p><button type="button" id="adx">Cerrar</button></dialog>
+<dialog id="admdlg"><h2>Usuarios</h2><p>Las cuentas nuevas empiezan como «consulta»: pueden usar la app y compartir mapas con su propio Google Drive, pero no guardar ni compartir proyectos en la nube. Pase a «editor» a quien deba hacerlo y fije cuántos proyectos puede tener en la nube.</p><input type="search" id="adq" placeholder="Buscar por nombre, correo, organización…" autocomplete="off"><div id="adl"></div><p id="adm" role="status"></p><button type="button" id="adx">Cerrar</button></dialog>
 <dialog id="asdlg"><h2 id="astit">Asignar formulario</h2><p id="assub"></p><div id="asbody"></div><div id="asmsg" role="status"></div><div><button type="button" id="ascls">Cerrar</button></div></dialog>
 
-<dialog id="qdlg"><h2 id="qtit">Compartir el mapa</h2><p>Quien escanee este código verá el mapa del incendio (solo lectura) sin crear cuenta. No verá los formularios ni el registro de víctimas.</p><div class="qr" id="qimg"></div><div class="ql" id="qurl"></div><div id="qinfo" style="font-size:13px;color:var(--mut)"></div>
+<dialog id="cdlg"><h2>¿Cómo quiere compartirlo?</h2><p id="cnom"></p><button type="button" class="co" id="cnub"><b>Con la nube de Tkabi</b><small></small></button><button type="button" class="co" id="cdrv"><b>Con mi Google Drive</b><small></small></button><div id="cmsg" role="status"></div><div class="fr"><button type="button" id="ccls">Cancelar</button></div></dialog>
+<dialog id="qdlg"><h2 id="qtit">Compartir el mapa</h2><p id="qtxt">Quien escanee este código verá el mapa del incendio (solo lectura) sin crear cuenta. No verá los formularios ni el registro de víctimas.</p><div class="qr" id="qimg"></div><div class="ql" id="qurl"></div><div id="qinfo" style="font-size:13px;color:var(--mut)"></div>
 <div class="fr"><button type="button" class="main" id="qcopy">Copiar enlace</button><button type="button" id="qshare">Compartir…</button><button type="button" id="qprint">Imprimir</button></div>
 <div class="fr"><button type="button" class="dn" id="qrev">Revocar código y accesos</button><button type="button" id="qcls">Cerrar</button></div><div id="qmsg" role="status"></div></dialog>
 <script src="carpetas.js"></script>
+<script src="drive.js"></script>
 <script>/* Tkabi · nube (cuentas + proyectos en Firestore). Se carga solo cuando se necesita. */
 /* Tkabi · validación estricta de los datos de la persona (la misma lista de caracteres que exigen las reglas de Firestore). */
 (function(){
@@ -706,6 +709,28 @@ function enviarMensaje(tipo,txt){
 }
 function pedir(){var u=usuario();if(!u)throw new Error('Inicie sesión primero.');return u}
 function idNuevo(){var a=new Uint8Array(15);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return(x%36).toString(36)}).join('')}
+/* Los datos se guardan comprimidos («z1:» + deflate en base64): ocupan cerca de un tercio. Lo anterior, sin comprimir, se sigue leyendo.
+   COMPRIME se activa cuando la web publicada ya sabe leerlo; si no, una página vieja no entendería lo que guarda una nueva. */
+var COMPRIME=false;
+function comprimir(v){
+  var si=COMPRIME;try{si=si||localStorage.getItem('tkabi-z')==='1'}catch(e){}
+  if(!si||v.length<1500||typeof CompressionStream==='undefined')return Promise.resolve(v);
+  return new Response(new Blob([v]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer().then(function(b){
+    var u=new Uint8Array(b),t='';for(var i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+    t='z1:'+btoa(t);return t.length<v.length?t:v;
+  }).catch(function(){return v});
+}
+function abrirZ(v){
+  if(v.slice(0,3)!=='z1:')return Promise.resolve(v);
+  if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('Este navegador es muy antiguo para abrir los datos de la nube. Actualícelo e intente de nuevo.'));
+  return Promise.resolve().then(function(){
+    var t=atob(v.slice(3)),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);
+    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+  }).catch(function(){throw new Error('Los datos de la nube llegaron incompletos. Intente de nuevo.')});
+}
+function comprimirDatos(d){
+  var o={};return Promise.all(Object.keys(d).map(function(k){return comprimir(d[k]).then(function(v){o[k]=v})})).then(function(){return o});
+}
 /* datos <-> documentos (cada valor se parte en trozos para no pasar el límite de 1 MiB por documento) */
 function trozos(datos){
   var docs=[],claves={};
@@ -721,7 +746,7 @@ function leerTodo(c){
   return Promise.all(ks.map(function(k){
     return Promise.all(Array.apply(null,Array(c.claves[k])).map(function(_,i){return B().leerDato(c.id,i?k+'~'+i:k)})).then(function(ps){
       if(ps.some(function(x){return!x}))throw new Error('Faltan datos en la nube. Pida al dueño que vuelva a sincronizar.');
-      out[k]=ps.map(function(x){return x.v}).join('');
+      return abrirZ(ps.map(function(x){return x.v}).join('')).then(function(v){out[k]=v});
     });
   })).then(function(){return out});
 }
@@ -739,11 +764,14 @@ function traerCompleto(cid,intento){
 function rolDe(c,u){return c&&c.miembros&&c.miembros[u.uid]||null}
 function empujar(id){
   var u=pedir(),n=TKP.nube(id),inf=TKP.info(id);if(!n||!inf)return Promise.reject(new Error('El proyecto no está en la nube.'));
+  var cero;
   return exigirEditor().then(function(){return B().leer(n.id)}).then(function(c){
     if(!c)throw Object.assign(new Error('x'),{code:'tkabi/no-existe'});
     var r=rolDe(c,u);if(r!=='owner'&&r!=='editor')throw new Error('Tiene acceso de solo lectura a este proyecto.');
     if((c.rev||0)!==n.rev)throw Object.assign(new Error('x'),{code:'tkabi/conflicto'});
-    var t=trozos(TKP.leerDatos(id)),nuevos={};t.docs.forEach(function(d){nuevos[d[0]]=1});
+    cero=c;inf=TKP.info(id);return comprimirDatos(TKP.leerDatos(id));
+  }).then(function(dz){
+    var c=cero,t=trozos(dz),nuevos={};t.docs.forEach(function(d){nuevos[d[0]]=1});
     var borrar=idsDe(c.claves).filter(function(x){return!nuevos[x]});
     return B().subir(n.id,n.rev,{nom:inf.nom,docs:t.docs,borrar:borrar,claves:t.claves}).then(function(rev){
       TKP.nubeFijar(id,{id:n.id,rev:rev,lm:inf.mod});return rev;
@@ -811,8 +839,10 @@ function visorLeer(pid,revConocida){
     var n=(c.claves||{})['mapa-incendio']||0;if(!n)return{rev:rev,nom:c.nom,mod:c.mod,M:null};
     return Promise.all(Array.apply(null,Array(n)).map(function(_,i){return B().leerDato(pid,i?'mapa-incendio~'+i:'mapa-incendio')})).then(function(ps){
       if(ps.some(function(x){return!x}))throw new Error('El mapa aún se está subiendo. Intente de nuevo en un momento.');
-      var M=null;try{M=JSON.parse(ps.map(function(x){return x.v}).join(''))}catch(e){}
-      return{rev:rev,nom:c.nom,mod:c.mod,M:M,raw:ps.map(function(x){return x.v}).join('')};
+      return abrirZ(ps.map(function(x){return x.v}).join('')).then(function(raw){
+        var M=null;try{M=JSON.parse(raw)}catch(e){}
+        return{rev:rev,nom:c.nom,mod:c.mod,M:M,raw:raw};
+      });
     });
   });
 }
@@ -830,7 +860,7 @@ function idsChunks(pref,n){var o=[];for(var i=0;i<n;i++)o.push(i?pref+'~'+i:pref
 function leerChunks(aid,pref,n){
   return Promise.all(idsChunks(pref,n).map(function(d){return B().asigDato(aid,d)})).then(function(ps){
     if(ps.some(function(x){return!x}))throw new Error('Faltan datos de la asignación. Intente de nuevo en un momento.');
-    return ps.map(function(x){return x.v}).join('');
+    return abrirZ(ps.map(function(x){return x.v}).join(''));
   });
 }
 function urlAsig(aid,tok){return location.href.split('#')[0].split('?')[0].replace(/index\.html$/,'').replace(/[^\/]*$/,'')+'?asig='+encodeURIComponent(aid)+'&k='+encodeURIComponent(tok)}
@@ -860,13 +890,15 @@ function asignar(id,form,o){
     var pm=(CTXF[form]||[]).indexOf('mapa-incendio')>=0?compartir(id).then(function(r){var q=new URL(r.url).searchParams;return{p:q.get('p'),k:q.get('k')}}).catch(function(){return null}):Promise.resolve(null);
     return pm.then(function(ref){
     if(ref)ctx.__mapa=JSON.stringify(ref);
-    var pay=chunksDe('p',datos[form]||''),cx=chunksDe('x',JSON.stringify(ctx)),t=Date.now();
+    return Promise.all([comprimir(datos[form]||''),comprimir(JSON.stringify(ctx))]).then(function(z){
+    var pay=chunksDe('p',z[0]),cx=chunksDe('x',z[1]),t=Date.now();
     var tok=o.enlace?idNuevo()+idNuevo().slice(0,6):null,exp=o.enlace?t+7*86400000:0;
     var cab={pid:n.id,form:form,nomP:String(inf.nom).slice(0,80),owner:u.uid,ownerEmail:u.email||'',to:dest.to,toEmail:dest.toEmail,modo:o.enlace?'enlace':'correo',estado:'pendiente',rev:0,n:pay.n,nx:cx.n,t:t,mod:t};
     return B().asigCrear(aid,cab,pay.docs.concat(cx.docs),tok?{tok:tok,exp:exp}:null).then(function(){
       var lk=TKP.lk(id);lk[form]={e:'pendiente',a:dest.toEmail,m:cab.modo,r:-1};if(tok){lk[form].tok=tok;lk[form].exp=exp}
       TKP.lkFijar(id,lk);
       return{aid:aid,url:tok?urlAsig(aid,tok):'',exp:exp};
+    });
     });
     });
   });
@@ -951,9 +983,11 @@ function sincAsig(aid,forzar){
   return B().asigLeer(aid).then(function(a){
     if(!a||a.to!==u.uid)throw Object.assign(new Error('x'),{code:'tkabi/no-existe'});
     if(a.estado!=='aceptada')throw Object.assign(new Error('x'),{code:'tkabi/estado'});
-    var base=forzar?(a.rev||0):info.rev;
-    var pay=chunksDe('p',TKP.leerForm(ws,info.key)||''),borrar=idsChunks('p',Math.max(a.n,pay.n)).filter(function(d){return pay.docs.every(function(x){return x[0]!==d})});
-    return B().asigSubir(aid,base,{docs:pay.docs,borrar:borrar,n:pay.n}).then(function(rev){TKP.wsFijar(ws,{rev:rev,lm:TKP.info(ws).mod});return rev});
+    var base=forzar?(a.rev||0):info.rev,lm=TKP.info(ws).mod;
+    return comprimir(TKP.leerForm(ws,info.key)||'').then(function(z){
+    var pay=chunksDe('p',z),borrar=idsChunks('p',Math.max(a.n,pay.n)).filter(function(d){return pay.docs.every(function(x){return x[0]!==d})});
+    return B().asigSubir(aid,base,{docs:pay.docs,borrar:borrar,n:pay.n}).then(function(rev){TKP.wsFijar(ws,{rev:rev,lm:lm});return rev});
+    });
   });
 }
 function terminarAsig(aid,si){
@@ -1147,7 +1181,7 @@ function pintar(){
     /* acción principal de la nube: «Subir» si aún no está, «Sincronizar» si ya está (las cuentas de consulta no escriben en la nube) */
     var nubePri=!U||!nube?'':n?B('sync','Sincronizar'):B('up','Subir a la nube');
     var pri=B('open','Abrir','main')+nubePri;
-    var mas=(U&&nube&&n?B('shr','Compartir (QR)'):'')+B('ren','Renombrar')+B('dup','Duplicar')+B('exp','Exportar')+(U&&nube&&n?B('unc','Quitar de la nube','dn'):'');
+    var mas=B('shr','Compartir mapa')+B('ren','Renombrar')+B('dup','Duplicar')+B('exp','Exportar')+(U&&nube&&n?B('unc','Quitar de la nube','dn'):'');
     var tr='<button type="button" class="tr" data-a="del" aria-label="Eliminar proyecto" title="Eliminar proyecto"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC.del+'</svg></button>';
     return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on&&T.lista().length>1?'<span class="bd">Último abierto</span>':'')+tr+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+(pri?'<div class="pp">'+pri+'</div>':'')+'<details class="mas"'+(MAS[p.id]?' open':'')+'><summary>Más acciones</summary><div class="mg">'+mas+'</div></details></div>';
   }).join('');
@@ -1174,7 +1208,7 @@ $('#ucls').onclick=function(){ud.close()};
 function pintarRol(){
   var t=!U||PF===undefined?'':!PF?'':PF.rol==='admin'?'Administrador':PF.rol==='editor'?'Editor · hasta '+PF.max+' proyecto'+(PF.max===1?'':'s')+' en la nube':'Consulta · sin guardar en la nube';
   $('#urol').textContent=t;$('#uadm').hidden=$('#umsg').hidden=!(U&&PF&&PF.rol==='admin');$('#usg').hidden=$('#upf').hidden=$('#uelim').hidden=!U;
-  var r=!PF?'':PF.rol==='consulta'?'<p><b>Su cuenta es de consulta.</b> Puede usar todas las herramientas, ver mapas compartidos y guardar proyectos en este dispositivo. Guardar en la nube y compartir proyectos requiere la autorización del administrador: puede pedirla en «Sugerencias y soporte».</p>':PF.rol==='editor'?'<p><b>Su cuenta es de editor.</b> Puede tener hasta <b>'+PF.max+'</b> proyecto'+(PF.max===1?'':'s')+' en la nube y compartirlos con un código QR. Su Mapa General puede sincronizarse con su propio Google Drive.</p>':'<p><b>Administrador.</b> Puede cambiar el rol y el límite de proyectos de cada cuenta y leer los mensajes recibidos.</p>';
+  var r=!PF?'':PF.rol==='consulta'?'<p><b>Su cuenta es de consulta.</b> Puede usar todas las herramientas, compartir mapas con su Google Drive y guardar proyectos en este dispositivo. Guardar proyectos en la nube y asignar informes requiere la autorización del administrador: puede pedirla en «Sugerencias y soporte».</p>':PF.rol==='editor'?'<p><b>Su cuenta es de editor.</b> Puede tener hasta <b>'+PF.max+'</b> proyecto'+(PF.max===1?'':'s')+' en la nube y compartirlos con un código QR. Su Mapa General puede sincronizarse con su propio Google Drive.</p>':'<p><b>Administrador.</b> Puede cambiar el rol y el límite de proyectos de cada cuenta y leer los mensajes recibidos.</p>';
   var inf=$('#uinfo');inf.innerHTML=r+'<p>☁ La nube guarda el mapa y todos los informes de cada proyecto, incluido el registro de víctimas (SCI-207), que son datos personales: cuide con quién comparte el proyecto. No sube las fotos ni las capas de referencia (se quedan en este dispositivo).</p>';
   $('#uinf').hidden=!U||!PF;if(!U||!PF)inf.hidden=true;
 }
@@ -1346,12 +1380,13 @@ function aSesion(u){
 function visores(){try{return JSON.parse(localStorage.getItem('tkabi-visor')||'[]')}catch(e){return[]}}
 function pintarVis(){
   var l=visores(),box=$('#svlist');
-  box.innerHTML=(l.length||U||sesionGuardada())?(l.length?'<h3>Guardados en este dispositivo</h3>'+l.map(function(x){return'<div class="pi" data-p="'+esc(x.p)+'"><div class="ph"><b>'+esc(x.nom)+'</b></div><div class="pb"><a class="main" href="ver/?p='+encodeURIComponent(x.p)+'&k='+encodeURIComponent(x.k)+'">Abrir</a><button type="button" class="dn" data-a="svq">Quitar</button></div></div>'}).join(''):'<p class="nt">Los mapas que abra con un QR o enlace quedarán guardados aquí.</p>'):'';
+  box.innerHTML=(l.length||U||sesionGuardada())?(l.length?'<h3>Guardados en este dispositivo</h3>'+l.map(function(x){return'<div class="pi" data-p="'+esc(x.p)+'"><div class="ph"><b>'+esc(x.nom)+'</b></div><div class="pb"><a class="main" href="ver/?'+(/^d:/.test(x.p)?'d='+encodeURIComponent(x.p.slice(2))+(x.k&&x.k!=='-'?'&amp;r='+encodeURIComponent(x.k):''):'p='+encodeURIComponent(x.p)+'&k='+encodeURIComponent(x.k))+'">Abrir</a><button type="button" class="dn" data-a="svq">Quitar</button></div></div>'}).join(''):'<p class="nt">Los mapas que abra con un QR o enlace quedarán guardados aquí.</p>'):'';
 }
 function abrirVis(){$('#svmsg').textContent='';$('#svurl').value='';pintarVis()}
 function irA(t){
-  t=(t||'').trim();var p=null,k=null;
-  try{var q=new URLSearchParams((t.indexOf('?')>=0?t.slice(t.indexOf('?')+1):t).split('#')[0]);p=q.get('p');k=q.get('k')}catch(e){}
+  t=(t||'').trim();var p=null,k=null,d=null;
+  try{var q=new URLSearchParams((t.indexOf('?')>=0?t.slice(t.indexOf('?')+1):t).split('#')[0]);p=q.get('p');k=q.get('k');d=q.get('d')}catch(e){}
+  if(d&&/^[\w-]{10,}$/.test(d)){var rk=q.get('r');location.href='ver/?d='+d+(rk?'&r='+encodeURIComponent(rk):'');return true}
   if(!p||!k){$('#svmsg').textContent='Ese enlace no es de un mapa compartido de Tkabi.';return false}
   location.href='ver/?p='+encodeURIComponent(p)+'&k='+encodeURIComponent(k);return true;
 }
@@ -1542,14 +1577,14 @@ $('#pdis').onclick=function(e){
   b.disabled=true;msg('Descargando…');
   N.descargar(cid).then(function(){DIS=null;msg('Proyecto descargado.');pintar();refrescar()}).catch(function(x){b.disabled=false;msg(x.message)});
 };
-var QID=null,QURL='';
+var QID=null,QURL='',QD=false,QTXT=$('#qtxt').textContent;
 function qmsg(t){$('#qmsg').textContent=t||''}
 function cargarQR(){
   if(window.TKQR)return Promise.resolve();
   return new Promise(function(ok,no){var sc=document.createElement('script');sc.src='qr.js';sc.onload=ok;sc.onerror=function(){no(new Error('No se pudo cargar el generador de QR.'))};document.head.appendChild(sc)});
 }
 function abrirQR(id,nom){
-  QID=id;QURL='';qmsg('Preparando código…');$('#qimg').innerHTML='';$('#qurl').textContent='';$('#qinfo').textContent='';$('#qtit').textContent='Compartir: '+nom;
+  QID=id;QURL='';QD=false;$('#qtxt').textContent=QTXT;$('#qrev').textContent='Revocar código y accesos';qmsg('Preparando código…');$('#qimg').innerHTML='';$('#qurl').textContent='';$('#qinfo').textContent='';$('#qtit').textContent='Compartir: '+nom;
   if(!$('#qdlg').open)$('#qdlg').showModal();
   Promise.all([N.compartir(id),cargarQR()]).then(function(r){
     QURL=r[0].url;$('#qimg').innerHTML=window.TKQR(QURL,6);$('#qurl').textContent=QURL;
@@ -1557,22 +1592,57 @@ function abrirQR(id,nom){
     N.visitantes(id).then(function(n){$('#qinfo').textContent+=' Personas que ya lo abrieron: '+n+'.'}).catch(function(){});
   }).catch(function(x){qmsg(x.message)});
 }
-/* «Compartir mapa» dentro del proyecto: si hace falta, primero sube el proyecto o sus últimos cambios */
-function compartirMapa(){
-  var a=T.act(),b=$('#pshr'),t=$('#pshi'),d='';
-  var no=function(x){b.disabled=false;t.textContent=x||d};
-  if(!U||PF===undefined){if(!sesionGuardada())abrirLogin();else no('Conectando con su cuenta… intente de nuevo en unos segundos. Se necesita internet.');return}
-  if(!esEd()){no('Su cuenta es de consulta. Para compartir mapas pida permiso de editor en «Hola», opción «Sugerencias y soporte».');return}
+/* compartir por el Google Drive de la persona: sirve para cualquier cuenta, también las de consulta */
+function abrirQRD(id,nom,r){
+  QID=id;QD=true;QURL=r.url;$('#qtit').textContent='Compartir: '+nom;
+  $('#qtxt').textContent='Cualquier persona con este código o enlace verá el mapa (solo lectura), sin crear cuenta. No verá los informes ni las fotos. El enlace no vence.';
+  $('#qrev').textContent='Dejar de compartir';$('#qimg').innerHTML='';$('#qurl').textContent=QURL;$('#qinfo').textContent='Actualizado: '+fecha(r.t);qmsg('');
+  if(!$('#qdlg').open)$('#qdlg').showModal();
+  cargarQR().then(function(){if(QD&&QID===id)$('#qimg').innerHTML=window.TKQR(QURL,6)}).catch(function(x){qmsg(x.message)});
+}
+function pintarCD(){
+  var a=T.act(),c=!a.ws&&window.TKDRV.comp(a.id),d=$('#pshd');d.hidden=!c;if(!c)return;
+  var p=window.TKDRV.pend(a.id);
+  d.firstChild.textContent=p?'Hay cambios que aún no ven las personas con su enlace de Google Drive.':'Compartido por Google Drive. Actualizado: '+fecha(c.t);
+  d.lastChild.hidden=!p;if(p)window.TKDRV.preparar();
+}
+addEventListener('tkdrv',pintarCD);
+$('#pshd').lastChild.onclick=function(){
+  var b=this;b.disabled=true;b.textContent='Enviando…';
+  window.TKDRV.publicar(T.act().id,true).then(function(){$('#pshi').textContent=''}).catch(function(x){$('#pshi').textContent=x.message}).then(function(){b.disabled=false;b.textContent='Actualizar';pintarCD()});
+};
+/* «Compartir mapa»: se elige por dónde. Con la nube, si hace falta, primero se sube el proyecto o sus últimos cambios */
+var CO=null;
+function compartirMapa(id,nom,dice){
+  var a=typeof id==='string'?{id:id,nom:nom}:T.act(),t=$('#pshi');
+  CO={a:a,no:function(x){if(dice)dice(x||'');else t.textContent=x||''}};
+  if(!U||PF===undefined){if(!sesionGuardada())abrirLogin();else CO.no('Conectando con su cuenta… intente de nuevo en unos segundos. Se necesita internet.');return}
+  CO.no('');window.TKDRV.preparar();
+  var ed=esEd(),c=window.TKDRV.comp(a.id);
+  $('#cnom').textContent=a.nom;$('#cmsg').textContent='';$('#cdrv').disabled=false;$('#cnub').hidden=!ed;
+  $('#cnub').lastChild.textContent='El proyecto se guarda en la nube. El código vence a los 7 días para personas nuevas, puede ver cuántas lo abrieron y quitarles el acceso.';
+  $('#cdrv').lastChild.textContent=c?'Ya está compartido así. Toque para enviar los últimos cambios y ver el código.':'Se guarda una copia del mapa en su Drive. Cualquiera con el enlace puede verla, aunque se lo haya pasado otra persona. No vence: usted decide cuándo dejar de compartir.';
+  $('#cdlg').showModal();
+}
+$('#ccls').onclick=function(){$('#cdlg').close()};
+$('#cnub').onclick=function(){$('#cdlg').close();compartirNube(CO.a,CO.no)};
+$('#cdrv').onclick=function(){
+  var b=this,a=CO.a;b.disabled=true;$('#cmsg').textContent='Guardando en su Google Drive…';
+  window.TKDRV.publicar(a.id,true).then(function(r){$('#cdlg').close();pintarCD();abrirQRD(a.id,a.nom,r)}).catch(function(x){b.disabled=false;$('#cmsg').textContent=x.message||'Google no dio el permiso. Intente de nuevo.'});
+};
+function compartirNube(a,dice){
+  var b=$('#pshr');
+  var no=function(x){b.disabled=false;dice(x)};
   var n=T.nube(a.id);
   if(!n&&!confirm('Para compartirlo, «'+a.nom+'» se guardará en la nube con su mapa y sus informes.\n\nQuien reciba el código solo podrá ver el mapa. ¿Continuar?'))return;
-  b.disabled=true;t.textContent=n?'Subiendo los últimos cambios…':'Subiendo el proyecto…';
+  b.disabled=true;dice(n?'Subiendo los últimos cambios…':'Subiendo el proyecto…');
   (n?N.estado(a.id).then(function(e){
     if(e.rol&&e.rol!=='owner')throw new Error('Solo el dueño puede compartir el proyecto.');
     if(e.estado==='local')return N.empujar(a.id);
     if(e.estado==='conflicto')throw new Error('El proyecto cambió aquí y en la nube. Sincronícelo primero en «Mis proyectos».');
   }):N.subir(a.id)).then(function(){delete EST[a.id];no('');abrirQR(a.id,a.nom)}).catch(function(x){no(x.message)});
 }
-$('#pshr').onclick=compartirMapa;
+$('#pshr').onclick=function(){compartirMapa()};
 $('#qcls').onclick=function(){$('#qdlg').close()};
 $('#qcopy').onclick=function(){
   if(!QURL)return;
@@ -1588,9 +1658,15 @@ $('#qprint').onclick=function(){
 };
 $('#qrev').onclick=function(){
   if(!QID)return;
+  if(QD){
+    if(!confirm('¿Dejar de compartir?\n\nEl código y el enlace dejan de funcionar para todos. Si vuelve a compartirlo por Google Drive, el enlace será otro.'))return;
+    qmsg('Quitando el acceso…');
+    window.TKDRV.dejar(QID).then(function(){QID=null;QURL='';$('#qimg').innerHTML='';$('#qurl').textContent='';$('#qinfo').textContent='';qmsg('Listo: ya no se comparte.');pintarCD()}).catch(function(x){qmsg(x.message||'No se pudo quitar. Intente de nuevo.')});
+    return;
+  }
   if(!confirm('¿Revocar el código?\n\nEl QR y el enlace dejan de funcionar y se quita el acceso a todas las personas que ya lo abrieron. Podrá crear un código nuevo cuando quiera.'))return;
   qmsg('Revocando…');
-  N.revocar(QID).then(function(){QURL='';$('#qimg').innerHTML='';$('#qurl').textContent='';$('#qinfo').textContent='';qmsg('Código revocado. Vuelva a tocar «Compartir (QR)» para crear uno nuevo.')}).catch(function(x){qmsg(x.message)});
+  N.revocar(QID).then(function(){QURL='';$('#qimg').innerHTML='';$('#qurl').textContent='';$('#qinfo').textContent='';qmsg('Código revocado. Vuelva a tocar «Compartir» para crear uno nuevo.')}).catch(function(x){qmsg(x.message)});
 };
 function sincronizar(id,b){
   b.disabled=true;msg('Sincronizando…');
@@ -1627,7 +1703,7 @@ function mostrar(foco){
   if(v&&v!=='compartidos'&&!con){PIDE=v;history.replaceState(null,'',location.pathname);v='';abrirLogin()}
   if(v!=='compartidos')pararScan();
   $('#v-ini').hidden=!!v;Object.keys(VISTAS).forEach(function(k){$('#v-'+k).hidden=k!==v});
-  if(v==='proyectos')abrir();else if(v==='proyecto'){pintar();pintarAsig();cargarAsig()}else if(v==='asignados')entrarFA();else if(v==='compartidos')abrirVis();else estados();
+  if(v==='proyectos')abrir();else if(v==='proyecto'){pintar();pintarCD();pintarAsig();cargarAsig()}else if(v==='asignados')entrarFA();else if(v==='compartidos')abrirVis();else estados();
   if(foco){scrollTo(0,0);var h=v&&$('#v-'+v+' h1');if(h)h.focus({preventScroll:true})}
 }
 addEventListener('hashchange',function(){mostrar(true)});
@@ -1682,7 +1758,7 @@ $('#plist').onclick=function(e){
   if(a==='open'){T.abrir(id);ASG=[];irV('proyecto');return}
   if(a==='up'){b.disabled=true;msg('Subiendo…');N.subir(id).then(function(){delete EST[id];fin2('Proyecto subido a la nube.')}).catch(function(x){b.disabled=false;msg(x.message)});return}
   if(a==='sync'){sincronizar(id,b);return}
-  if(a==='shr'){abrirQR(id,p.nom);return}
+  if(a==='shr'){compartirMapa(id,p.nom,msg);return}
   if(a==='unc'){
     if(!confirm('¿Quitar «'+p.nom+'» de la nube?\n\nSi usted es el dueño se BORRA la copia en la nube (y para quienes la compartan). El proyecto sigue en este dispositivo.'))return;
     b.disabled=true;msg('Quitando de la nube…');N.quitarDeNube(id).then(function(){delete EST[id];fin2('Proyecto quitado de la nube.')}).catch(function(x){b.disabled=false;msg(x.message)});return;
@@ -1691,7 +1767,7 @@ $('#plist').onclick=function(e){
   if(a==='dup'){b.disabled=true;msg('Duplicando…');T.duplicar(id).then(function(){pintar();msg('Proyecto duplicado.')}).catch(function(){b.disabled=false;msg('No se pudo duplicar.')});return}
   if(a==='del'){
     var enN=!!T.nube(id)&&!!U;
-    if(!confirm('¿Eliminar el proyecto «'+p.nom+'»?\n\nSe borrarán su mapa, formularios y fotos de este dispositivo'+(enN?' y también su copia en la nube (si usted es el dueño), con los formularios asignados y los enlaces compartidos. Los otros dispositivos de su cuenta conservan lo que ya tengan guardado y pueden volver a subirlo':'')+'. No se puede deshacer. Se recomienda exportarlo antes.'))return;
+    if(!confirm('¿Eliminar el proyecto «'+p.nom+'»?\n\nSe borrarán su mapa, formularios y fotos de este dispositivo'+(enN?' y también su copia en la nube (si usted es el dueño), con los formularios asignados y los enlaces compartidos. Los otros dispositivos de su cuenta conservan lo que ya tengan guardado y pueden volver a subirlo':'')+'. No se puede deshacer. Se recomienda exportarlo antes.'+(window.TKDRV.comp(id)?'\n\nEste mapa está compartido por Google Drive y el enlace seguirá abierto. Si no lo quiere, cancele y primero toque «Compartir» → «Dejar de compartir».':'')))return;
     var local=function(t){T.eliminar(id).then(function(){delete EST[id];pintar();msg(t||'Proyecto eliminado.')})};
     if(!enN){local();return}
     b.disabled=true;msg('Borrando también de la nube…');

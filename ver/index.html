@@ -1156,6 +1156,28 @@ function enviarMensaje(tipo,txt){
 }
 function pedir(){var u=usuario();if(!u)throw new Error('Inicie sesión primero.');return u}
 function idNuevo(){var a=new Uint8Array(15);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return(x%36).toString(36)}).join('')}
+/* Los datos se guardan comprimidos («z1:» + deflate en base64): ocupan cerca de un tercio. Lo anterior, sin comprimir, se sigue leyendo.
+   COMPRIME se activa cuando la web publicada ya sabe leerlo; si no, una página vieja no entendería lo que guarda una nueva. */
+var COMPRIME=false;
+function comprimir(v){
+  var si=COMPRIME;try{si=si||localStorage.getItem('tkabi-z')==='1'}catch(e){}
+  if(!si||v.length<1500||typeof CompressionStream==='undefined')return Promise.resolve(v);
+  return new Response(new Blob([v]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer().then(function(b){
+    var u=new Uint8Array(b),t='';for(var i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+    t='z1:'+btoa(t);return t.length<v.length?t:v;
+  }).catch(function(){return v});
+}
+function abrirZ(v){
+  if(v.slice(0,3)!=='z1:')return Promise.resolve(v);
+  if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('Este navegador es muy antiguo para abrir los datos de la nube. Actualícelo e intente de nuevo.'));
+  return Promise.resolve().then(function(){
+    var t=atob(v.slice(3)),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);
+    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+  }).catch(function(){throw new Error('Los datos de la nube llegaron incompletos. Intente de nuevo.')});
+}
+function comprimirDatos(d){
+  var o={};return Promise.all(Object.keys(d).map(function(k){return comprimir(d[k]).then(function(v){o[k]=v})})).then(function(){return o});
+}
 /* datos <-> documentos (cada valor se parte en trozos para no pasar el límite de 1 MiB por documento) */
 function trozos(datos){
   var docs=[],claves={};
@@ -1171,7 +1193,7 @@ function leerTodo(c){
   return Promise.all(ks.map(function(k){
     return Promise.all(Array.apply(null,Array(c.claves[k])).map(function(_,i){return B().leerDato(c.id,i?k+'~'+i:k)})).then(function(ps){
       if(ps.some(function(x){return!x}))throw new Error('Faltan datos en la nube. Pida al dueño que vuelva a sincronizar.');
-      out[k]=ps.map(function(x){return x.v}).join('');
+      return abrirZ(ps.map(function(x){return x.v}).join('')).then(function(v){out[k]=v});
     });
   })).then(function(){return out});
 }
@@ -1189,11 +1211,14 @@ function traerCompleto(cid,intento){
 function rolDe(c,u){return c&&c.miembros&&c.miembros[u.uid]||null}
 function empujar(id){
   var u=pedir(),n=TKP.nube(id),inf=TKP.info(id);if(!n||!inf)return Promise.reject(new Error('El proyecto no está en la nube.'));
+  var cero;
   return exigirEditor().then(function(){return B().leer(n.id)}).then(function(c){
     if(!c)throw Object.assign(new Error('x'),{code:'tkabi/no-existe'});
     var r=rolDe(c,u);if(r!=='owner'&&r!=='editor')throw new Error('Tiene acceso de solo lectura a este proyecto.');
     if((c.rev||0)!==n.rev)throw Object.assign(new Error('x'),{code:'tkabi/conflicto'});
-    var t=trozos(TKP.leerDatos(id)),nuevos={};t.docs.forEach(function(d){nuevos[d[0]]=1});
+    cero=c;inf=TKP.info(id);return comprimirDatos(TKP.leerDatos(id));
+  }).then(function(dz){
+    var c=cero,t=trozos(dz),nuevos={};t.docs.forEach(function(d){nuevos[d[0]]=1});
     var borrar=idsDe(c.claves).filter(function(x){return!nuevos[x]});
     return B().subir(n.id,n.rev,{nom:inf.nom,docs:t.docs,borrar:borrar,claves:t.claves}).then(function(rev){
       TKP.nubeFijar(id,{id:n.id,rev:rev,lm:inf.mod});return rev;
@@ -1247,8 +1272,10 @@ function visorLeer(pid,revConocida){
     var n=(c.claves||{})['mapa-incendio']||0;if(!n)return{rev:rev,nom:c.nom,mod:c.mod,M:null};
     return Promise.all(Array.apply(null,Array(n)).map(function(_,i){return B().leerDato(pid,i?'mapa-incendio~'+i:'mapa-incendio')})).then(function(ps){
       if(ps.some(function(x){return!x}))throw new Error('El mapa aún se está subiendo. Intente de nuevo en un momento.');
-      var M=null;try{M=JSON.parse(ps.map(function(x){return x.v}).join(''))}catch(e){}
-      return{rev:rev,nom:c.nom,mod:c.mod,M:M,raw:ps.map(function(x){return x.v}).join('')};
+      return abrirZ(ps.map(function(x){return x.v}).join('')).then(function(raw){
+        var M=null;try{M=JSON.parse(raw)}catch(e){}
+        return{rev:rev,nom:c.nom,mod:c.mod,M:M,raw:raw};
+      });
     });
   });
 }
@@ -1266,7 +1293,7 @@ function idsChunks(pref,n){var o=[];for(var i=0;i<n;i++)o.push(i?pref+'~'+i:pref
 function leerChunks(aid,pref,n){
   return Promise.all(idsChunks(pref,n).map(function(d){return B().asigDato(aid,d)})).then(function(ps){
     if(ps.some(function(x){return!x}))throw new Error('Faltan datos de la asignación. Intente de nuevo en un momento.');
-    return ps.map(function(x){return x.v}).join('');
+    return abrirZ(ps.map(function(x){return x.v}).join(''));
   });
 }
 function urlAsig(aid,tok){return location.href.split('#')[0].split('?')[0].replace(/index\.html$/,'').replace(/[^\/]*$/,'')+'?asig='+encodeURIComponent(aid)+'&k='+encodeURIComponent(tok)}
@@ -1296,13 +1323,15 @@ function asignar(id,form,o){
     var pm=(CTXF[form]||[]).indexOf('mapa-incendio')>=0?compartir(id).then(function(r){var q=new URL(r.url).searchParams;return{p:q.get('p'),k:q.get('k')}}).catch(function(){return null}):Promise.resolve(null);
     return pm.then(function(ref){
     if(ref)ctx.__mapa=JSON.stringify(ref);
-    var pay=chunksDe('p',datos[form]||''),cx=chunksDe('x',JSON.stringify(ctx)),t=Date.now();
+    return Promise.all([comprimir(datos[form]||''),comprimir(JSON.stringify(ctx))]).then(function(z){
+    var pay=chunksDe('p',z[0]),cx=chunksDe('x',z[1]),t=Date.now();
     var tok=o.enlace?idNuevo()+idNuevo().slice(0,6):null,exp=o.enlace?t+7*86400000:0;
     var cab={pid:n.id,form:form,nomP:String(inf.nom).slice(0,80),owner:u.uid,ownerEmail:u.email||'',to:dest.to,toEmail:dest.toEmail,modo:o.enlace?'enlace':'correo',estado:'pendiente',rev:0,n:pay.n,nx:cx.n,t:t,mod:t};
     return B().asigCrear(aid,cab,pay.docs.concat(cx.docs),tok?{tok:tok,exp:exp}:null).then(function(){
       var lk=TKP.lk(id);lk[form]={e:'pendiente',a:dest.toEmail,m:cab.modo,r:-1};if(tok){lk[form].tok=tok;lk[form].exp=exp}
       TKP.lkFijar(id,lk);
       return{aid:aid,url:tok?urlAsig(aid,tok):'',exp:exp};
+    });
     });
     });
   });
@@ -1387,9 +1416,11 @@ function sincAsig(aid,forzar){
   return B().asigLeer(aid).then(function(a){
     if(!a||a.to!==u.uid)throw Object.assign(new Error('x'),{code:'tkabi/no-existe'});
     if(a.estado!=='aceptada')throw Object.assign(new Error('x'),{code:'tkabi/estado'});
-    var base=forzar?(a.rev||0):info.rev;
-    var pay=chunksDe('p',TKP.leerForm(ws,info.key)||''),borrar=idsChunks('p',Math.max(a.n,pay.n)).filter(function(d){return pay.docs.every(function(x){return x[0]!==d})});
-    return B().asigSubir(aid,base,{docs:pay.docs,borrar:borrar,n:pay.n}).then(function(rev){TKP.wsFijar(ws,{rev:rev,lm:TKP.info(ws).mod});return rev});
+    var base=forzar?(a.rev||0):info.rev,lm=TKP.info(ws).mod;
+    return comprimir(TKP.leerForm(ws,info.key)||'').then(function(z){
+    var pay=chunksDe('p',z),borrar=idsChunks('p',Math.max(a.n,pay.n)).filter(function(d){return pay.docs.every(function(x){return x[0]!==d})});
+    return B().asigSubir(aid,base,{docs:pay.docs,borrar:borrar,n:pay.n}).then(function(rev){TKP.wsFijar(ws,{rev:rev,lm:lm});return rev});
+    });
   });
 }
 function terminarAsig(aid,si){
@@ -2269,7 +2300,8 @@ const TKF=(()=>{
 })();
 
 const $=s=>document.querySelector(s);
-const Q=new URLSearchParams(location.search),PID=Q.get('p'),TOK=Q.get('k');
+const Q=new URLSearchParams(location.search),DRV=/^[\w-]{10,}$/.test(Q.get('d')||'')?Q.get('d'):'',PID=DRV?'d:'+DRV:Q.get('p'),TOK=DRV?(/^[\w-]{1,80}$/.test(Q.get('r')||'')?Q.get('r'):'-'):Q.get('k');
+const dir=x=>/^d:/.test(x.p)?'?d='+encodeURIComponent(x.p.slice(2))+(x.k&&x.k!=='-'?'&r='+encodeURIComponent(x.k):''):'?p='+encodeURIComponent(x.p)+'&k='+encodeURIComponent(x.k);
 const LSK='tkabi-visor',NK='tkabi-visor-notas:'+PID,CK='tkabi-visor-cache:'+PID;
 const jl=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
 const js=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
@@ -2778,25 +2810,51 @@ function aplicar(r,deCache){
   if(r.nom)$('#tn').textContent=r.nom;pintar();
   if(!deCache){js(CK,{rev:r.rev,nom:r.nom,M:r.M,t:Date.now()})}
 }
+/* mapa compartido desde el Google Drive de otra persona: se lee sin cuenta, solo con el enlace.
+   LLAVE es la clave web pública del proyecto (la misma de nube-sdk.js); debe tener permitida «Google Drive API». */
+const LLAVE='AIzaSyARjyJLE8Zl7452GX_ODzRpF73aenmpuD4';
+async function pedirD(q){
+  let r;try{r=await fetch('https://www.googleapis.com/drive/v3/files/'+DRV+'?'+q+'&key='+LLAVE,Object.assign({cache:'no-store'},TOK!=='-'?{headers:{'X-Goog-Drive-Resource-Keys':DRV+'/'+TOK}}:{}))}catch(e){throw new Error('Sin conexión a internet.')}
+  if(r.ok)return r;
+  const x=await r.text().catch(()=>'');
+  if(r.status===404)throw Object.assign(new Error('Este mapa ya no se comparte. Pida un enlace nuevo a quien se lo envió.'),{fin:1});
+  if(/API_KEY|accessNotConfigured|SERVICE_DISABLED|referer/i.test(x))throw new Error('La lectura de mapas desde Google Drive todavía no está activada en Tkabi. Avise al administrador.');
+  throw new Error('Google Drive no respondió bien ('+r.status+'). Intente de nuevo en unos minutos.');
+}
+async function leerDrive(rev){
+  const i=await(await pedirD('fields=md5Checksum,trashed')).json();
+  if(i.trashed)throw Object.assign(new Error('Este mapa ya no se comparte. Pida un enlace nuevo a quien se lo envió.'),{fin:1});
+  if(rev!=null&&rev===i.md5Checksum)return{rev,igual:true};
+  let o,m;try{o=await(await pedirD('alt=media')).json();m=limpiarD(JSON.parse(o.datos['mapa-incendio']),'')}catch(e){if(e.fin||/Drive|conexión/.test(e.message))throw e;throw new Error('Ese archivo de Google Drive no es un mapa de Tkabi.')}
+  return{rev:i.md5Checksum,nom:String(o.nom||'Incendio').slice(0,120),mod:o.mod,M:Array.isArray(m)?{areas:m,lines:[],marks:[],tracks:[]}:m};
+}
+/* el archivo puede venir de cualquiera: salvo nombres y descripciones (que se muestran como texto), solo se aceptan valores simples */
+function limpiarD(x,k){
+  if(typeof x==='string')return/^(nom|txt|des)$/.test(k)?x.slice(0,2000):x.replace(/[<>"'`&\\]/g,'').slice(0,200);
+  if(Array.isArray(x))return x.map(y=>limpiarD(y,k));
+  if(x&&typeof x==='object'){const o={};Object.keys(x).forEach(q=>{if(/^[\w-]{1,40}$/.test(q)&&q!=='__proto__')o[q]=limpiarD(x[q],q)});return o}
+  return x;
+}
+const leerMapa=rev=>DRV?leerDrive(rev):TKN.visorLeer(PID,rev);
 function actualizar(manual){
   if(!window.TKN)return Promise.resolve();
   estado('Actualizando…');
-  return TKN.visorLeer(PID,manual?null:REV).then(r=>{aplicar(r);estado('Solo lectura · '+hora(Date.now()));if(manual)toast('Mapa actualizado',1800)}).catch(e=>{estado('Sin conexión · mostrando lo último guardado');if(manual)toast(e.message,4000)});
+  return leerMapa(manual?null:REV).then(r=>{aplicar(r);estado('Solo lectura · '+hora(Date.now()));if(manual)toast('Mapa actualizado',1800)}).catch(e=>{estado((e.fin?'Ya no se comparte':'Sin conexión')+' · mostrando lo último guardado');if(manual)toast(e.message,4000)});
 }
 function mostrarError(msg){const o=$('#ov');o.hidden=false;o.innerHTML='<div class="er"><b>No se pudo abrir el incendio</b><p style="margin:6px 0 10px">'+esc(msg)+'</p><button type="button" class="btn main" id="reint">Reintentar</button></div>';$('#reint').onclick=()=>location.reload()}
 function inicio(){
   const o=$('#ov');o.hidden=false;const l=lista();
-  o.innerHTML='<h1>Mapas compartidos</h1><p>Para ver un incendio, escanee el código QR que le compartió el responsable. Aquí quedan los que ya abrió.</p>'+(l.length?l.map(x=>'<div class="it"><b>'+esc(x.nom)+'</b><a class="btn main" style="text-decoration:none;display:inline-grid;place-items:center" href="?p='+encodeURIComponent(x.p)+'&k='+encodeURIComponent(x.k)+'">Abrir</a></div>').join(''):'<p><i>Todavía no ha abierto ninguno.</i></p>');
+  o.innerHTML='<h1>Mapas compartidos</h1><p>Para ver un incendio, escanee el código QR que le compartió el responsable. Aquí quedan los que ya abrió.</p>'+(l.length?l.map(x=>'<div class="it"><b>'+esc(x.nom)+'</b><a class="btn main" style="text-decoration:none;display:inline-grid;place-items:center" href="'+dir(x)+'">Abrir</a></div>').join(''):'<p><i>Todavía no ha abierto ninguno.</i></p>');
 }
 function arrancar(){
   if(!PID||!TOK){inicio();return}
   $('#dock').hidden=false;$('#fabs').hidden=false;$('#bpt').hidden=false;pintarMio();restaurarTrack();$('#bact').onclick=()=>actualizar(true);
   const c=jl(CK,null);if(c){aplicar({rev:c.rev,nom:c.nom,M:c.M},true);estado('Mostrando lo último guardado · '+hora(c.t))}
   estado(c?'Conectando…':'Abriendo…');N=jl(NK,[]).map(migNota);pintarNotas();
-  TKN.visorEntrar(PID,TOK).then(()=>TKN.visorLeer(PID,c&&c.M?c.rev:null)).then(r=>{aplicar(r);recordar(r.nom||(c&&c.nom));estado('Solo lectura · '+hora(Date.now()));
+  (DRV?Promise.resolve():TKN.visorEntrar(PID,TOK)).then(()=>leerMapa(c&&c.M?c.rev:null)).then(r=>{aplicar(r);recordar(r.nom||(c&&c.nom));estado('Solo lectura · '+hora(Date.now()));
     setInterval(()=>{if(!document.hidden)actualizar(false)},180000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualizar(false)});
-  }).catch(e=>{if(/venció/.test(e.message)){try{localStorage.removeItem(CK)}catch(x){}M=null;G.clearLayers();mostrarError(e.message);return}if(c){estado('Sin conexión · mostrando lo último guardado');return}mostrarError(e.message)});
+  }).catch(e=>{if(e.fin||/venció/.test(e.message)){try{localStorage.removeItem(CK)}catch(x){}M=null;G.clearLayers();mostrarError(e.message);return}if(c){estado('Sin conexión · mostrando lo último guardado');return}mostrarError(e.message)});
 }
 TKC.ui({fabs:'#ftools',map,celda:(la,lo)=>M&&M.cuad?TKG.celda(M.cuad,la,lo):null,saveLabel:'Guardar como nota',save:(la,lo)=>{const n={id:Date.now().toString(36),lat:la,lng:lo,t:Date.now(),nueva:true};N.push(n);pintarNotas();map.setView([la,lo],Math.max(map.getZoom(),17));abrirNota(n)}});
 
