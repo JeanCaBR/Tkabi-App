@@ -17,6 +17,8 @@ st.textContent=`#mgiro{position:absolute;top:44px;left:0;right:0;bottom:calc(var
 #bbr{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#bbr.lib{box-shadow:0 0 0 3px var(--pri),0 2px 8px #0005}#bbr.gira{cursor:grabbing}
 #bbr svg{transition:none;pointer-events:none}#bbr .n{fill:#e03131;stroke:#e03131}#bbr .s{fill:currentColor;fill-opacity:.35}
 .yop{display:block;box-sizing:border-box;width:18px;height:18px;border-radius:50%;background:#1d6fd8;border:3px solid #fff;box-shadow:0 0 0 1px #0005,0 1px 4px #0007}
+/* sin reservar memoria gráfica de más para las capas de dibujo */
+svg.leaflet-zoom-animated{will-change:auto!important}
 .mk,.gn{transform:translate(-50%,-50%) scale(var(--tm,1))}#map.chico .sl{display:none}.mk.mv{transform:translate(-50%,-50%)}#map.chico .mk.mv .sl{display:block}
 #tkt{position:absolute;left:10px;right:10px;bottom:calc(var(--dock,60px) + env(safe-area-inset-bottom) + 12px);z-index:960;max-width:420px;margin:0 auto;padding:12px 14px;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 3px 16px #0007;font:15px system-ui,sans-serif}#tkt[hidden]{display:none}
 #tkt b{font-size:16px}#tkt .f{display:flex;align-items:center;gap:10px;min-height:44px}#tkt input[type=range]{flex:1;min-width:0;height:36px;accent-color:var(--pri)}#tkt label{display:flex;flex:1;align-items:center;gap:9px;min-height:44px}#tkt input[type=checkbox]{width:22px;height:22px;accent-color:var(--pri)}#tkt i{flex:none;border-radius:50%;background:var(--pri)}#tkt button{min-height:42px;padding:0 18px;border:0;border-radius:10px;background:var(--pri);color:var(--onpri,#fff);font:700 15px system-ui,sans-serif}
@@ -292,7 +294,7 @@ document.addEventListener('visibilitychange',()=>{
 let TAM={k:1,a:1},FL=1;
 try{TAM=Object.assign(TAM,JSON.parse(localStorage.getItem('tkabi-tam')||'{}'))}catch(e){}
 const US=L.SVG.prototype._updateStyle;
-L.SVG.prototype._updateStyle=function(l){US.call(this,l);const o=l.options;if(l._path&&o.stroke&&o.opacity!==.001&&o.weight>=2.500&&FL!==1)l._path.setAttribute('stroke-width',(o.weight*FL).toFixed(2))};
+L.SVG.prototype._updateStyle=function(l){US.call(this,l);const o=l.options;if(l._path&&o.stroke&&o.opacity&&o.weight>=2.500&&FL!==1)l._path.setAttribute('stroke-width',(o.weight*FL).toFixed(2))};
 function tamano(){
   const z=map.getZoom(),a=TAM.a?Math.min(1,Math.max(.3,1-(17-z)*.115)):1,t=Math.max(.25,TAM.k*a),f=Math.max(.35,Math.min(1.500,Math.sqrt(TAM.k)*(TAM.a?Math.min(1,Math.max(.45,1-(16-z)*.09)):1)));
   el.style.setProperty('--tm',t.toFixed(3));el.classList.toggle('chico',t<.68);

@@ -192,14 +192,14 @@ const I={
   cop:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',exp:'<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/>',del:'<path d="M4 7h16M9 7V4.500h6V7M6.500 7l.8 13h9.400l.8-13"/>',aqu:'<path d="M12 21s7-6 7-11.500a7 7 0 0 0-14 0C5 15 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.300"/>',ver:'<circle cx="11" cy="11" r="6.500"/><path d="m20 20-4.300-4.300"/>'
 };
 const ic=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+I[k]+'</svg>';
-document.body.insertAdjacentHTML('beforeend','<button type="button" id="bcarp" aria-expanded="false" aria-controls="carp">'+ic('carp')+'<span>Carpetas</span></button><div id="cvel" hidden></div><aside id="carp" class="cz" aria-label="Carpetas del mapa"><div class="ch"><h2>Carpetas</h2><button type="button" class="cbt m" data-x="nueva">+ Carpeta</button><button type="button" class="ib" data-x="cerrar" aria-label="Cerrar carpetas">'+ic('x')+'</button></div><div class="cn"><span>Lo nuevo se guarda en<b id="cdn"></b></span><button type="button" class="cbt" data-x="dest">Cambiar</button></div><div id="ctree"></div><div id="cbar"></div></aside><dialog id="cdl"></dialog><input type="file" id="ccop" hidden>');
+document.body.insertAdjacentHTML('beforeend','<button type="button" id="bcarp" aria-expanded="false" aria-controls="carp">'+ic('carp')+'<span>Directorio</span></button><div id="cvel" hidden></div><aside id="carp" class="cz" aria-label="Directorio del mapa"><div class="ch"><h2>Directorio</h2><button type="button" class="cbt m" data-x="nueva">+ Carpeta</button><button type="button" class="ib" data-x="cerrar" aria-label="Cerrar directorio">'+ic('x')+'</button></div><div class="cn"><span>Lo nuevo se guarda en<b id="cdn"></b></span><button type="button" class="cbt" data-x="dest">Cambiar</button></div><div id="ctree"></div><div id="cbar"></div></aside><dialog id="cdl"></dialog><input type="file" id="ccop" hidden>');
 const P=$('#carp'),TR=$('#ctree'),BR=$('#cbar'),D=$('#cdl');let abierto=false,sel=null;
 function abrir(v){
   if(v===abierto)return;abierto=v;P.classList.toggle('cz',!v);$('#cvel').hidden=!v;$('#bcarp').setAttribute('aria-expanded',String(v));
   if(v){map.closePopup();render();if(GEN&&window.TKDRIVE&&sesion())TKDRIVE.preparar()}else{sel=null}
 }
 API.cerrar=()=>{if(D.open){D.close();return true}if(abierto){if(sel){sel=null;render()}else abrir(false);return true}return false};
-$('#bcarp').onclick=()=>{if(mode){toast('Termine el dibujo antes de abrir las carpetas',2500);return}abrir(true)};
+$('#bcarp').onclick=()=>{if(mode){toast('Termine el dibujo antes de abrir el directorio',2500);return}abrir(true)};
 $('#cvel').onclick=()=>abrir(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&abierto&&!D.open)API.cerrar()});
 
@@ -250,12 +250,10 @@ function render(){
   TR.querySelectorAll('[data-m]').forEach(i=>{i.indeterminate=true});TR.scrollTop=y;
   if(sel){
     const n=T.filter(o=>sel.has(o.x.id)).length,v=!sel.size;
-    BR.innerHTML='<p>'+(v?'Marque carpetas o dibujos.':n?mas(n,'dibujo')+' elegido'+(n===1?'':'s'):'Carpetas vacías elegidas')+'</p>'
-     +'<button type="button" class="cbt m w" data-x="sexp"'+(n?'':' disabled')+'>Exportar lo elegido</button>'
-     +'<button type="button" class="cbt" data-x="smov"'+(v?' disabled':'')+'>Mover a…</button><button type="button" class="cbt" data-x="scop"'+(v?' disabled':'')+'>Copiar a…</button>'
-     +'<button type="button" class="cbt d" data-x="sdel"'+(v?' disabled':'')+'>Eliminar</button><button type="button" class="cbt" data-x="scan">Listo</button>';
+    BR.innerHTML='<p>'+(v?'Marque lo que quiere exportar.':n?mas(n,'dibujo')+' elegido'+(n===1?'':'s'):'Carpetas vacías elegidas')+'</p>'
+     +'<button type="button" class="cbt m" data-x="sexp"'+(n?'':' disabled')+'>Exportar</button><button type="button" class="cbt" data-x="scan">Cancelar</button>';
   }else{
-    BR.innerHTML='<button type="button" class="cbt m" data-x="exp"'+(T.length?'':' disabled')+'>Exportar</button><button type="button" class="cbt" data-x="sel"'+(T.length||M.carp.length?'':' disabled')+'>Elegir varios</button>'
+    BR.innerHTML='<button type="button" class="cbt m w" data-x="exp"'+(T.length?'':' disabled')+'>Exportar…</button>'
      +(GEN&&window.TKDRIVE?drive():'')+(GEN?'<details'+(render.cs?' open':'')+'><summary>Copia en un archivo</summary><p>Un solo archivo con todo el Mapa General y sus fotos. Puede guardarlo donde quiera, por ejemplo en OneDrive o Dropbox, y abrirlo en otro dispositivo.</p><div class="g"><button type="button" class="cbt" data-x="cgu">Guardar copia</button><button type="button" class="cbt" data-x="cab">Abrir copia</button></div></details>':'');
     const d=BR.querySelector('details:not(.dr)');if(d)d.addEventListener('toggle',()=>{render.cs=d.open});
   }
@@ -382,9 +380,9 @@ P.onclick=e=>{
   else if(x==='ojo'){if(ui.oc[id])delete ui.oc[id];else ui.oc[id]=1;guardarUI();pintar()}
   else if(x==='ir'&&o){if(sel){sel.has(id)?sel.delete(id):sel.add(id);render()}else ir(o)}
   else if(x==='mi'&&o)menuItem(o);else if(x==='mf')menuCarpeta(id);
-  else if(x==='sel'){sel=new Set();render()}else if(x==='scan'){sel=null;render()}
+  else if(x==='scan'){sel=null;render()}
   else if(x==='exp')API.exportarElegir();
-  else if(x==='sexp')exportar(sel,todos().every(q=>sel.has(q.x.id))?'todo el mapa':'');else if(x==='smov')mover(sel);else if(x==='scop')copiar(sel);else if(x==='sdel')eliminar(sel);
+  else if(x==='sexp')exportar(sel,todos().every(q=>sel.has(q.x.id))?'todo el mapa':'');
   else if(x==='dsi')TKDRIVE.sinc(true);else if(x==='dsa')TKDRIVE.salir();
   else if(x==='cgu')guardarCopia(b);else if(x==='cab')$('#ccop').click();
 };

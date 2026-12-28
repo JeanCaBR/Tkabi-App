@@ -108,7 +108,8 @@ La sesión queda guardada y el menú abre sin conexión. La protección real de 
 - Copiar a otro mapa incluye las fotos. Al copiar al Mapa General se crea una carpeta con el nombre del proyecto.
 - **Guardado:** el Mapa General queda en el dispositivo; no usa Firebase. Con sesión iniciada (editor o consulta) puede conectarse a su Google Drive (`drive.js`, permiso `drive.file`): carpeta «Tkabi App» con `Mapa General.tkabi` y una imagen por foto. Se sincroniza al abrir el mapa y después de cada cambio; si cambió en dos dispositivos, los cambios se unen. En la web Google pide un toque cada hora; en la app se renueva solo.
 - Requisitos en Google Cloud (proyecto de Firebase): Google Drive API activada, permiso `drive.file` en la pantalla de consentimiento y `https://jeancabr.github.io` como origen autorizado del cliente web.
-- *Carpetas → Copia en un archivo* genera un `.tkabi` (con fotos) para guardarlo en cualquier otro lugar.
+- *Directorio → Copia en un archivo* genera un `.tkabi` (con fotos) para guardarlo en cualquier otro lugar.
+- **GeoPDF** (`geopdf.js`): botón *Descargar* del proyecto o *Más* del mapa. Una hoja (carta o doble carta) recortada a la cuadrícula, proyectada en CRTM05 y con georreferencia para Avenza Maps, QGIS o Acrobat.
 - **Tamaño de íconos:** botón «+» del mapa. Es una preferencia de cada dispositivo (`tkabi-tam`).
 
 ## Mapas y uso sin internet

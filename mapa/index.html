@@ -1454,28 +1454,30 @@ const TKG=(()=>{
     /* toda la cuadrícula se dibuja con dos trazos en su propia capa, en vez de cientos de líneas sueltas */
     const pn=map.createPane('cuadricula');pn.style.zIndex=395;pn.style.pointerEvents='none';
     const cv=L.svg({pane:'cuadricula',padding:.1});
-    const lg=L.layerGroup().addTo(map),lb=L.layerGroup().addTo(map);let C=null,sig='',oculta=false;
+    const lg=L.layerGroup().addTo(map),lb=L.layerGroup().addTo(map);let C=null,sig='',oculta=false,ds=0;
+    /* cada cuántas líneas se nombra (k) y cada cuántas se dibuja (d): muy alejado, dibujarlas todas solo hace una mancha y frena el teléfono */
+    const paso=()=>{const p0=map.latLngToContainerPoint(ll(C.e0,C.n0)),p1=map.latLngToContainerPoint(ll(C.e0+C.paso,C.n0)),px=Math.max(.2,p0.distanceTo(p1)),k=Math.max(1,Math.ceil(36/px));return{k,d:px>=9?1:k%2?k:k/2}};
     function etiquetas(){
       lb.clearLayers();if(!C||!C.v||oculta)return;
       const b=map.getBounds().pad(.02),vv=map.vista||{x:0,y:0,w:map.getSize().x,h:map.getSize().y},sz={x:vv.w,y:vv.h},P=C.paso;
       const g=(x,y)=>{const q=map.containerPointToLatLng([vv.x+x,vv.y+y]);return TKC.fwd(q.lat,q.lng)};
       const t=g(sz.x/2,4),bo=g(sz.x/2,sz.y-4),iz=g(4,sz.y/2),de=g(sz.x-60,sz.y/2);
-      const p0=map.latLngToContainerPoint(ll(C.e0,C.n0)),p1=map.latLngToContainerPoint(ll(C.e0+P,C.n0)),px=Math.max(1,p0.distanceTo(p1)),k=Math.max(1,Math.ceil(36/px));
+      const k=paso().k;
       const X={c:'-50%',l:'calc(-100% - 3px)',r:'3px'},Y={u:'calc(-100% - 3px)',d:'3px',m:'-50%'};
       etPos(C,{top:t[1],bot:bo[1],izq:iz[0],der:de[0]},k).forEach(e=>{
         const pt=ll(e.E,e.N);if(!b.contains(pt))return;
-        L.marker(pt,{icon:L.divIcon({className:'',iconSize:[0,0],html:'<span class="tkg-l" style="transform:translate('+X[e.ax]+','+Y[e.ay]+');border-color:'+C.c+';opacity:'+(C.lo==null?1:C.lo)+'">'+e.t+'</span>'}),interactive:false,keyboard:false}).addTo(lb);
+        L.marker(pt,{icon:L.divIcon({className:'',iconSize:[0,0],html:'<span class="tkg-l" style="transform:translate('+X[e.ax]+','+Y[e.ay]+');border-color:'+C.c+';background:rgba(18,26,22,'+(.82*(C.lo==null?1:C.lo)).toFixed(2)+');color:rgba(255,255,255,'+(C.lo==null?1:Math.min(1,C.lo+.15)).toFixed(2)+')">'+e.t+'</span>'}),interactive:false,keyboard:false}).addTo(lb);
       });
     }
     function lineas(){
-      lg.clearLayers();if(!C||!C.v||oculta)return;
+      lg.clearLayers();ds=0;if(!C||!C.v||oculta)return;ds=paso().d;
       const P=C.paso,E1=C.e0+C.nc*P,N1=C.n0+C.nf*P,a=[];
-      for(let i=0;i<=C.nc;i++)a.push(seg(C.e0+i*P,C.n0,C.e0+i*P,N1));
-      for(let j=0;j<=C.nf;j++)a.push(seg(C.e0,C.n0+j*P,E1,C.n0+j*P));
+      for(let i=0;i<=C.nc;i++)if(i%ds===0||i===C.nc)a.push(seg(C.e0+i*P,C.n0,C.e0+i*P,N1));
+      for(let j=0;j<=C.nf;j++)if(j%ds===0||j===C.nf)a.push(seg(C.e0,C.n0+j*P,E1,C.n0+j*P));
       const o={renderer:cv,interactive:false,smoothFactor:2,lineCap:'butt'};
       L.polyline(a,{...o,color:'#000',weight:3.2,opacity:C.op*.4}).addTo(lg);L.polyline(a,{...o,color:C.c,weight:1.3,opacity:C.op}).addTo(lg);
     }
-    map.on('moveend zoomend',etiquetas);
+    map.on('moveend',etiquetas);map.on('zoomend',()=>{if(ds&&paso().d!==ds)lineas()});
     return{
       set(c){const s=JSON.stringify(c||null);if(s===sig)return;sig=s;C=c||null;lineas();etiquetas()},
       ocultar(v){if(oculta===!!v)return;oculta=!!v;lineas();etiquetas()},
@@ -1677,8 +1679,8 @@ const CRED={
   mapa:['© OpenStreetMap','Datos © colaboradores de OpenStreetMap.'],
   libre:['© OpenFreeMap · OSM','OpenFreeMap © OpenMapTiles. Datos © colaboradores de OpenStreetMap.'],
   sat:['© Esri','Imágenes © Esri.'],
-  orto:['© IGN · SNIT · OSM','Ortofoto 2017 © IGN · SNIT. Fondo: OpenFreeMap © OpenMapTiles, datos © colaboradores de OpenStreetMap.'],
-  hojas:['© IGN · SNIT · OSM','Hojas topográficas 1:50.000 © IGN · SNIT. Fondo: OpenFreeMap © OpenMapTiles, datos © colaboradores de OpenStreetMap.']
+  orto:['© IGN · SNIT','Ortofoto 2017 © IGN · SNIT.'],
+  hojas:['© IGN · SNIT','Hojas topográficas 1:50.000 © IGN · SNIT.']
 };
 function mkCreditos(map,base){
   if(map.attributionControl)map.attributionControl.remove();
@@ -1992,7 +1994,7 @@ function pintarTrack(t,live){
   const lay=live?TL:G;
   L.polyline(q,{color:'#fff',weight:8,opacity:.85,interactive:false}).addTo(lay);
   L.polyline(q,{color:'#1d6fd8',weight:4,interactive:false}).addTo(lay);
-  const pl=L.polyline(q,{color:'#000',weight:HIT,opacity:.001,interactive:!live&&!mode}).addTo(lay);
+  const pl=L.polyline(q,{color:'#000',weight:HIT,opacity:0,interactive:!live&&!mode}).addTo(lay);
   if(!live){
     pl.bindPopup(()=>{
       const d=document.createElement('div');d.className='pp';
@@ -2519,7 +2521,7 @@ function celdas(){
   L.polygon([P(-g.w/2,g.h/2),P(g.w/2,g.h/2),P(g.w/2,-g.h/2),P(-g.w/2,-g.h/2)],{stroke:false,fillColor:'#f5c400',fillOpacity:.05,interactive:false}).addTo(GC);
   gridLines(g).forEach(l=>{
     L.polyline(l,{color:'#000',weight:5,opacity:.45,interactive:false}).addTo(GC);L.polyline(l,{color:'#f5c400',weight:2.5,interactive:false}).addTo(GC);
-    if(!mode)L.polyline(l,{color:'#000',weight:22,opacity:.001,interactive:true}).bindPopup(popGrilla).addTo(GC);
+    if(!mode)L.polyline(l,{color:'#000',weight:22,opacity:0,interactive:true}).bindPopup(popGrilla).addTo(GC);
   });
   gridCells(g).forEach(c=>L.marker(centro(c.ring),{icon:L.divIcon({className:'',html:'<div class="gn">'+c.n+'</div>',iconSize:[0,0]}),interactive:false}).addTo(GC));
 }
@@ -2574,7 +2576,7 @@ function pintar(){
   });
   M.lines.forEach((l,i)=>{
     const t=lt(l);if(!t||!it||TKCAR.oculto(l))return;
-    L.polyline(l.pts,{color:'#000',weight:Math.max(HIT,t[3]+8),opacity:.001,interactive:true}).bindPopup(()=>{const d=pdel((l.nom||t[0])+' · '+fmtD(lenL(l.pts)),()=>{M.lines.splice(M.lines.indexOf(l),1);guardar();pintar()});d.insertBefore(TKCAR.boton(l),d.querySelector('button'));return d}).addTo(G);
+    L.polyline(l.pts,{color:'#000',weight:Math.max(HIT,t[3]+8),opacity:0,interactive:true}).bindPopup(()=>{const d=pdel((l.nom||t[0])+' · '+fmtD(lenL(l.pts)),()=>{M.lines.splice(M.lines.indexOf(l),1);guardar();pintar()});d.insertBefore(TKCAR.boton(l),d.querySelector('button'));return d}).addTo(G);
   });
   M.tracks.forEach(t=>{if(!t.rec&&!TKCAR.oculto(t))pintarTrack(t,false)});
   M.marks.forEach((m,i)=>{
@@ -2701,7 +2703,7 @@ $('#bv').onclick=()=>{
   const a=[];M.areas.forEach(x=>a.push(...x.pts));M.lines.forEach(x=>a.push(...x.pts));M.marks.forEach(x=>a.push([x.lat,x.lng]));M.tracks.forEach(x=>x.pts.forEach(p=>a.push([p[0],p[1]])));
   CAPAS.forEach(c=>{if(c.bb&&c.vis!==false)a.push(c.bb[0],c.bb[1])});
   if(M.grid)gridCells(M.grid).forEach(c=>a.push(...c.ring));
-  if(a.length)map.fitBounds(L.latLngBounds(a),{padding:[40,40]});
+  if(a.length)map.fitBounds(L.latLngBounds(a),{padding:[40,40],animate:!ABRE});
 };
 $('#bg').onclick=()=>{
   if(!navigator.geolocation){toast('Este navegador no tiene GPS',3000);return}
@@ -2734,9 +2736,8 @@ function abrirResumen(){
 }
 function abrirSheet(){
   const PA=TKP.act();
-  let h=(PA.gen||PA.ws?'':'<h3>Compartir mapa</h3><p class="m" style="margin-bottom:8px">Cree un código QR o un enlace para que otras personas vean este mapa.</p><button type="button" id="xshr" class="cbtn" style="margin-bottom:10px">Compartir mapa (QR o enlace)</button>')+capasHTML();
+  let h='<h3>Descargar</h3><button type="button" id="xgeo" class="cbtn" style="margin-bottom:10px">GeoPDF o datos del mapa…</button>'+(PA.gen||PA.ws?'':'<h3>Compartir mapa</h3><p class="m" style="margin-bottom:8px">Cree un código QR o un enlace para que otras personas vean este mapa.</p><button type="button" id="xshr" class="cbtn" style="margin-bottom:10px">Compartir mapa (QR o enlace)</button>')+capasHTML();
   h+=offHTML();
-  h+=TKX.html([['gpkg','GeoPackage'],['kml','KML'],['kmz','KMZ'],['json','GeoJSON'],['gpx','GPX']],'<p class="m" style="margin-bottom:8px">Descarga todo el mapa. Para bajar solo algunas carpetas:</p><button type="button" id="xcar" class="cbtn" style="margin-bottom:10px">Elegir carpetas…</button>');
   h+='<div class="row2"><button type="button" id="sc" class="dng">Borrar todo</button><button type="button" id="sx">Cerrar</button></div>';
   $('#pn').innerHTML=h;$('#sheet').hidden=false;offInit();
 }
@@ -2828,8 +2829,8 @@ $('#sheet').onclick=e=>{
   if(b.id==='sc'){$('#sheet').hidden=true;borrarTodo();return}
   if(b.dataset.go!==undefined){const x=M.marks[+b.dataset.go];if(x){$('#sheet').hidden=true;map.setView([x.lat,x.lng],Math.max(map.getZoom(),17));toast((x.txt||SY[x.k][0])+(x.des?' · '+x.des:''),4000)}return}
   if(b.dataset.tk!==undefined){const t=M.tracks[+b.dataset.tk];if(t&&t.pts.length){$('#sheet').hidden=true;map.fitBounds(L.latLngBounds(t.pts.map(p=>[p[0],p[1]])),{padding:[40,40]})}return}
+  if(b.id==='xgeo'){$('#sheet').hidden=true;TKGEO.abrir();return}
   if(b.id==='xshr'){location.href='../?compartir#proyecto';return}
-  if(b.id==='xcar'){TKCAR.exportarElegir();return}
   if(b.id==='cabrir'){$('#cfile').click();return}
   if(b.dataset.cz){const c=CAPAS.find(x=>x.id===b.dataset.cz);if(c)verCapa(c);return}
   if(b.dataset.cd){const c=CAPAS.find(x=>x.id===b.dataset.cd);if(c&&confirm('¿Quitar la capa "'+c.nom+'" de este dispositivo?')){quitarCapa(c.id);CAPAS.splice(CAPAS.indexOf(c),1);cdel(c.id).catch(()=>0);abrirSheet()}return}
@@ -2995,13 +2996,18 @@ TKC.ui({fabs:'#ftools',map,celda:(la,lo)=>CUC.celda(la,lo),saveLabel:'Guardar co
  map.on('click',cerrar);
  $('#breg').onclick=()=>modo('regla');}
 TKCAR.iniciar();
+/* el primer dibujo espera a que estén listos los demás archivos del mapa (seguir.js…): se dibuja una sola vez y sin capas de más */
+var ABRE=true;
+document.addEventListener('DOMContentLoaded',()=>{
+map.invalidateSize({animate:false,pan:false});
 pintar();
 if(M.areas.length||M.lines.length||M.marks.length||M.tracks.length||M.grid)$('#bv').click();
-restaurarTrack();
+restaurarTrack();ABRE=false;
+});
 window.addEventListener('resize',()=>map.invalidateSize());
-setTimeout(()=>map.invalidateSize(),150);
 </script>
 <script src="../seguir.js"></script>
 <script src="../drive.js"></script>
+<script src="../geopdf.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){})})}</script></body>
 </html>

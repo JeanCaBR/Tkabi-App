@@ -139,6 +139,7 @@
   function atras() {
     var d = Array.from(document.querySelectorAll('dialog[open]')).pop();
     if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true })) && d.open) d.close(); return true; }
+    if (window.TKGEO && TKGEO.cerrar()) return true;
     if (window.TKCAR && TKCAR.cerrar && TKCAR.cerrar()) return true;
     var tk = document.getElementById('tkt');
     if (tk && !tk.hidden) { tk.hidden = true; return true; }
