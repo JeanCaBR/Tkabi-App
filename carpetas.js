@@ -116,9 +116,9 @@ API.aplicar=u=>{
     const l=u[k].map(x=>{const o=v.get(x.id);if(!o)return x;if(!o.rec){Object.keys(o).forEach(q=>{delete o[q]});Object.assign(o,x)}return o});
     const g=k==='tracks'&&REC&&REC.t;if(g&&!l.includes(g))l.push(g);M[k]=l;
   });
-  M.grid=u.grid;M.cuad=u.cuad;M.mt=u.mt;M.del=u.del;U=[];
+  M.grid=u.grid;M.cuad=u.cuad;M.mt=u.mt;M.del=u.del;
   snap=new Map();CL.concat('carp').forEach(k=>M[k].forEach(x=>snap.set(x.id,txt(x))));top0=topj(M);
-  try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}pintar();
+  try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}if(window.TKHIST)TKHIST.base();pintar();
 };
 const dest=m=>ui.dest&&carpeta(m,ui.dest)?ui.dest:'';
 /* antes de guardar: a lo nuevo se le pone identificador y carpeta; en el Mapa General se anota qué cambió y qué se borró */
@@ -267,7 +267,7 @@ function drive(){
    +(i.on?'<button type="button" class="cbt" data-x="dsi"'+(i.ocupado?' disabled':'')+'>Sincronizar</button><button type="button" class="cbt" data-x="dsa">Desconectar</button>':'<button type="button" class="cbt m w" data-x="dsi"'+(i.ocupado?' disabled':'')+'>Conectar Google Drive</button>')+'</div></div>';
 }
 API.refrescar=()=>{render()};
-const cambio=()=>{U=[];guardar();pintar()}; /* pintar() vuelve a dibujar este panel */
+const cambio=()=>{guardar();pintar()}; /* pintar() vuelve a dibujar este panel */
 
 /* ---------- ventanas pequeñas ---------- */
 function ventana(h,on){
@@ -315,7 +315,7 @@ function borrar(ids){
 }
 function eliminar(ids){
   const n=todos().filter(o=>ids.has(o.x.id)).length,cs=M.carp.filter(c=>ids.has(c.id)).length;
-  if(confirm('¿Eliminar '+[cs?mas(cs,'carpeta'):'',n?mas(n,'dibujo'):''].filter(Boolean).join(' y ')+'?\n\nNo se puede deshacer.'))borrar(ids);
+  if(confirm('¿Eliminar '+[cs?mas(cs,'carpeta'):'',n?mas(n,'dibujo'):''].filter(Boolean).join(' y ')+'?\n\nPuede recuperarlo con «Deshacer» mientras no cierre el mapa.'))borrar(ids);
 }
 function exportar(ids,tit){
   const ex=!!(M.grid||M.cuad),tod=todos().every(o=>ids.has(o.x.id)),n=todos().filter(o=>ids.has(o.x.id)).length;
@@ -369,7 +369,7 @@ function quitarCarpeta(c,s){
   if(!n&&!cs){borrar(s);return}
   ventana('<h2>Eliminar «'+esc(c.nom)+'»</h2><p>Contiene '+[cs?mas(cs,'carpeta'):'',n?mas(n,'dibujo'):''].filter(Boolean).join(' y ')+'.</p>'+op('so','mov','Quitar solo la carpeta y conservar lo de adentro')+op('to','del','Eliminar la carpeta y todo su contenido','d')+PIE,v=>{
     D.close();
-    if(v==='to'){if(confirm('Se eliminará todo lo que hay en «'+c.nom+'». No se puede deshacer.\n\n¿Continuar?'))borrar(s);return}
+    if(v==='to'){if(confirm('Se eliminará todo lo que hay en «'+c.nom+'». Puede recuperarlo con «Deshacer» mientras no cierre el mapa.\n\n¿Continuar?'))borrar(s);return}
     M.carp.forEach(x=>{if(x.pa===c.id)x.pa=c.pa});CL.forEach(k=>M[k].forEach(x=>{if(x.cp===c.id)x.cp=c.pa||''}));M.carp=M.carp.filter(x=>x!==c);cambio();
   });
 }
@@ -430,7 +430,7 @@ $('#ccop').onchange=async e=>{
 };
 
 /* ---------- carpeta de destino mientras se dibuja ---------- */
-API.chip=()=>'<button type="button" class="cdd" data-dest="1" aria-label="Cambiar la carpeta donde se guarda"><svg viewBox="0 0 24 24" aria-hidden="true">'+I.carp+'</svg><span>Se guarda en «'+esc(API.destino())+'»</span></button>';
+API.chip=()=>'<button type="button" class="cdd" data-dest="1" aria-label="Se guarda en '+esc(API.destino())+'. Cambiar carpeta"><svg viewBox="0 0 24 24" aria-hidden="true">'+I.carp+'</svg><span>'+esc(API.destino())+'</span></button>';
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-dest]')){e.stopPropagation();API.elegirDestino()}},true);
 API.boton=x=>{const b=document.createElement('button');b.type='button';b.textContent='Carpeta: '+(x.cp?carpeta(M,x.cp).nom:SIN);b.style.cssText='display:block;margin-top:6px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:36px;padding:0 12px;font:600 14px system-ui;border-radius:8px;border:2px solid #1f4d3a;background:#fff;color:#1f4d3a;cursor:pointer';b.onclick=()=>{map.closePopup();mover(new Set([x.id]))};return b};
 };
