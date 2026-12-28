@@ -93,12 +93,14 @@ function publicar(id,inter){
       const r=await crear({name:arch,parents:[(await carpetaTk()).id],mimeType:'application/json',appProperties:{t:'comp'}},b);
       try{await pedir(API+'/'+r.id+'/permissions?fields=id',{method:'POST',headers:J,pub:1,body:'{"role":"reader","type":"anyone"}'})}
       catch(e){await aPapelera(r.id).catch(()=>0);throw e}
-      c={f:r.id};
+      /* algunos archivos con enlace público piden además esta clave; si existe, va en el enlace */
+      const k=await(await pedir(API+'/'+r.id+'?fields=resourceKey')).json().catch(()=>({}));
+      c={f:r.id,k:k.resourceKey||''};
     }
-    c={f:c.f,h,t:Date.now()};ponC(id,c);return{url:urlD(c.f),t:c.t};
+    c={f:c.f,k:c.k||'',h,t:Date.now()};ponC(id,c);return{url:urlD(c),t:c.t};
   })().finally(()=>{delete enCurso[id]});
 }
-const urlD=f=>location.origin+location.pathname.replace(/index\.html$/,'').replace(/mapa\/$/,'')+'ver/?d='+f;
+const urlD=c=>location.origin+location.pathname.replace(/index\.html$/,'').replace(/mapa\/$/,'')+'ver/?d='+c.f+(c.k?'&r='+encodeURIComponent(c.k):'');
 async function dejar(id){
   const c=comp(id);if(!c)return;await permiso(true);
   try{
@@ -121,7 +123,7 @@ function programarC(){
   if(!puedeSolo()){if(!avis&&typeof toast==='function'){avis=true;setTimeout(()=>{if(pend(a.id))toast('Este mapa está compartido. Para que los demás vean sus cambios, toque «Más» y «Enviar cambios al mapa compartido».',6000)},1500)}return}
   tc=setTimeout(alDia,Math.max(8000,ultC+60000-Date.now()));
 }
-window.TKDRV={publicar,dejar,alDia,programar:programarC,puedeSolo:()=>!!puedeSolo(),comp,pend,url:id=>{const c=comp(id);return c?urlD(c.f):''},preparar:()=>{if(!NAT)cargarGIS().catch(()=>0)}};
+window.TKDRV={publicar,dejar,alDia,programar:programarC,puedeSolo:()=>!!puedeSolo(),comp,pend,url:id=>{const c=comp(id);return c?urlD(c):''},preparar:()=>{if(!NAT)cargarGIS().catch(()=>0)}};
 addEventListener('online',alDia);setTimeout(alDia,2500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&tc)alDia()});
 

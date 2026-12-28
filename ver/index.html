@@ -2300,8 +2300,8 @@ const TKF=(()=>{
 })();
 
 const $=s=>document.querySelector(s);
-const Q=new URLSearchParams(location.search),DRV=/^[\w-]{10,}$/.test(Q.get('d')||'')?Q.get('d'):'',PID=DRV?'d:'+DRV:Q.get('p'),TOK=DRV?'-':Q.get('k');
-const dir=x=>/^d:/.test(x.p)?'?d='+encodeURIComponent(x.p.slice(2)):'?p='+encodeURIComponent(x.p)+'&k='+encodeURIComponent(x.k);
+const Q=new URLSearchParams(location.search),DRV=/^[\w-]{10,}$/.test(Q.get('d')||'')?Q.get('d'):'',PID=DRV?'d:'+DRV:Q.get('p'),TOK=DRV?(/^[\w-]{1,80}$/.test(Q.get('r')||'')?Q.get('r'):'-'):Q.get('k');
+const dir=x=>/^d:/.test(x.p)?'?d='+encodeURIComponent(x.p.slice(2))+(x.k&&x.k!=='-'?'&r='+encodeURIComponent(x.k):''):'?p='+encodeURIComponent(x.p)+'&k='+encodeURIComponent(x.k);
 const LSK='tkabi-visor',NK='tkabi-visor-notas:'+PID,CK='tkabi-visor-cache:'+PID;
 const jl=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
 const js=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
@@ -2814,7 +2814,7 @@ function aplicar(r,deCache){
    LLAVE es la clave web pública del proyecto (la misma de nube-sdk.js); debe tener permitida «Google Drive API». */
 const LLAVE='AIzaSyARjyJLE8Zl7452GX_ODzRpF73aenmpuD4';
 async function pedirD(q){
-  let r;try{r=await fetch('https://www.googleapis.com/drive/v3/files/'+DRV+'?'+q+'&key='+LLAVE,{cache:'no-store'})}catch(e){throw new Error('Sin conexión a internet.')}
+  let r;try{r=await fetch('https://www.googleapis.com/drive/v3/files/'+DRV+'?'+q+'&key='+LLAVE,Object.assign({cache:'no-store'},TOK!=='-'?{headers:{'X-Goog-Drive-Resource-Keys':DRV+'/'+TOK}}:{}))}catch(e){throw new Error('Sin conexión a internet.')}
   if(r.ok)return r;
   const x=await r.text().catch(()=>'');
   if(r.status===404)throw Object.assign(new Error('Este mapa ya no se comparte. Pida un enlace nuevo a quien se lo envió.'),{fin:1});

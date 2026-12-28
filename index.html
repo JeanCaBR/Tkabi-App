@@ -1380,13 +1380,13 @@ function aSesion(u){
 function visores(){try{return JSON.parse(localStorage.getItem('tkabi-visor')||'[]')}catch(e){return[]}}
 function pintarVis(){
   var l=visores(),box=$('#svlist');
-  box.innerHTML=(l.length||U||sesionGuardada())?(l.length?'<h3>Guardados en este dispositivo</h3>'+l.map(function(x){return'<div class="pi" data-p="'+esc(x.p)+'"><div class="ph"><b>'+esc(x.nom)+'</b></div><div class="pb"><a class="main" href="ver/?'+(/^d:/.test(x.p)?'d='+encodeURIComponent(x.p.slice(2)):'p='+encodeURIComponent(x.p)+'&k='+encodeURIComponent(x.k))+'">Abrir</a><button type="button" class="dn" data-a="svq">Quitar</button></div></div>'}).join(''):'<p class="nt">Los mapas que abra con un QR o enlace quedarán guardados aquí.</p>'):'';
+  box.innerHTML=(l.length||U||sesionGuardada())?(l.length?'<h3>Guardados en este dispositivo</h3>'+l.map(function(x){return'<div class="pi" data-p="'+esc(x.p)+'"><div class="ph"><b>'+esc(x.nom)+'</b></div><div class="pb"><a class="main" href="ver/?'+(/^d:/.test(x.p)?'d='+encodeURIComponent(x.p.slice(2))+(x.k&&x.k!=='-'?'&amp;r='+encodeURIComponent(x.k):''):'p='+encodeURIComponent(x.p)+'&k='+encodeURIComponent(x.k))+'">Abrir</a><button type="button" class="dn" data-a="svq">Quitar</button></div></div>'}).join(''):'<p class="nt">Los mapas que abra con un QR o enlace quedarán guardados aquí.</p>'):'';
 }
 function abrirVis(){$('#svmsg').textContent='';$('#svurl').value='';pintarVis()}
 function irA(t){
   t=(t||'').trim();var p=null,k=null,d=null;
   try{var q=new URLSearchParams((t.indexOf('?')>=0?t.slice(t.indexOf('?')+1):t).split('#')[0]);p=q.get('p');k=q.get('k');d=q.get('d')}catch(e){}
-  if(d&&/^[\w-]{10,}$/.test(d)){location.href='ver/?d='+d;return true}
+  if(d&&/^[\w-]{10,}$/.test(d)){var rk=q.get('r');location.href='ver/?d='+d+(rk?'&r='+encodeURIComponent(rk):'');return true}
   if(!p||!k){$('#svmsg').textContent='Ese enlace no es de un mapa compartido de Tkabi.';return false}
   location.href='ver/?p='+encodeURIComponent(p)+'&k='+encodeURIComponent(k);return true;
 }
