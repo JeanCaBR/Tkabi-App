@@ -686,8 +686,15 @@ function exigirEditor(){
   return miPerfil().then(function(p){
     if(p&&p.rol==='consulta')throw new Error('Su cuenta es de consulta: guardar en la nube y compartir proyectos requiere la autorización del administrador.');
     if(!verificado())throw new Error('Confirme su correo para guardar y compartir en la nube. Toque «Hola» y luego «Confirmar mi correo».');
-    return p;
+    return tokenAlDia().then(function(){return p});
   });
+}
+/* al confirmar el correo, la sesión puede seguir hasta una hora con el permiso anterior, y las reglas de Firestore lo rechazarían: se renueva */
+function tokenAlDia(){
+  return Promise.resolve().then(function(){return B().token()}).then(function(t){
+    var c={};try{c=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){return}
+    if(c.email_verified!==true)return B().token(true);
+  }).catch(function(){});
 }
 /* confirmación del correo: Firebase envía el mensaje; al abrir el enlace, el correo queda confirmado */
 function verificado(){var u=usuario();return!!(u&&!u.anonimo&&u.verificado)}
@@ -726,8 +733,8 @@ function enviarMensaje(tipo,txt){
 function pedir(){var u=usuario();if(!u)throw new Error('Inicie sesión primero.');return u}
 function idNuevo(){var a=new Uint8Array(15);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return(x%36).toString(36)}).join('')}
 /* Los datos se guardan comprimidos («z1:» + deflate en base64): ocupan cerca de un tercio. Lo anterior, sin comprimir, se sigue leyendo.
-   COMPRIME se activa cuando la web publicada ya sabe leerlo; si no, una página vieja no entendería lo que guarda una nueva. */
-var COMPRIME=false;
+   Leerlo se publicó en la 0.12.0; guardarlo así, desde la 0.15.2. */
+var COMPRIME=true;
 function comprimir(v){
   var si=COMPRIME;try{si=si||localStorage.getItem('tkabi-z')==='1'}catch(e){}
   if(!si||v.length<1500||typeof CompressionStream==='undefined')return Promise.resolve(v);

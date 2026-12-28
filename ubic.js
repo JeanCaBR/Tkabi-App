@@ -18,10 +18,12 @@ const aV=v=>typeof v==='number'?{doubleValue:v}:typeof v==='boolean'?{booleanVal
 const deV=v=>'doubleValue'in v?v.doubleValue:'integerValue'in v?+v.integerValue:'booleanValue'in v?v.booleanValue:'timestampValue'in v?Date.parse(v.timestampValue):v.stringValue;
 const deD=d=>{const o={id:d.name.split('/').pop()};Object.keys(d.fields||{}).forEach(k=>{o[k]=deV(d.fields[k])});return o};
 const falla=(m,c)=>Object.assign(new Error(m),{code:c});
-async function rest(m,u,b){
-  const t=await B().token();let r;
+async function rest(m,u,b,otra){
+  const t=await B().token(!!otra);let r;
   try{r=await fetch(FS+u,{method:m,headers:Object.assign({Authorization:'Bearer '+t},b?{'Content-Type':'application/json'}:{}),body:b?JSON.stringify(b):undefined})}catch(e){throw falla('Sin internet.','red')}
   if(r.ok)return r.status===204?{}:r.json();
+  /* recién confirmado el correo, la sesión puede traer el permiso anterior: se renueva y se intenta una vez más */
+  if(r.status===403&&!otra)return rest(m,u,b,true);
   if(r.status===403)throw falla('La nube no lo permitió.','no');if(r.status===404)throw falla('No existe.','nada');
   throw falla(r.status===429?'La nube llegó a su límite diario. Se reinicia en la madrugada.':'La nube no respondió ('+r.status+').',r.status===401?'sesion':'red');
 }

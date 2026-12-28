@@ -2900,7 +2900,7 @@ $('#sheet').onclick=e=>{
   if(b.dataset.tk!==undefined){const t=M.tracks[+b.dataset.tk];if(t&&t.pts.length){$('#sheet').hidden=true;map.fitBounds(L.latLngBounds(t.pts.map(p=>[p[0],p[1]])),{padding:[40,40]})}return}
   if(b.id==='xgeo'){$('#sheet').hidden=true;TKGEO.abrir();return}
   if(b.id==='xdac'){b.disabled=true;b.textContent='Enviando a Google Drive…';const id=TKP.act().id;TKDRV.publicar(id,true).then(()=>{b.textContent='Mapa compartido por Drive: al día'}).catch(e=>{b.textContent='Enviar cambios al mapa compartido';toast(e.message,6000)}).finally(()=>{b.disabled=false});return}
-  if(b.id==='xper'){if(TKUBI.recibe()){$('#sheet').hidden=true;TKUBI.abrir();return}b.disabled=true;b.textContent='Activando…';TKUBI.activar(true).then(()=>{$('#sheet').hidden=true}).catch(e=>{b.disabled=false;b.textContent='Recibir ubicaciones';toast(e.code==='no'?'Solo el dueño del proyecto, con cuenta de editor, puede recibir ubicaciones.':e.message,6000)});return}
+  if(b.id==='xper'){if(TKUBI.recibe()){$('#sheet').hidden=true;TKUBI.abrir();return}b.disabled=true;b.textContent='Activando…';TKUBI.activar(true).then(()=>{$('#sheet').hidden=true}).catch(e=>{b.disabled=false;b.textContent='Recibir ubicaciones';toast(e.code==='no'?'Solo el dueño del proyecto, con cuenta de editor y correo confirmado, puede recibir ubicaciones.':e.message,6000)});return}
   if(b.id==='xshr'){location.href='../?compartir#proyecto';return}
   if(b.id==='cabrir'){$('#cfile').click();return}
   if(b.dataset.cz){const c=CAPAS.find(x=>x.id===b.dataset.cz);if(c)verCapa(c);return}
