@@ -12,11 +12,13 @@ service cloud.firestore {
     }
     function perfil() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)); }
     // Escribir en la nube (crear proyectos, subir datos, compartir) solo con rol 'editor' o administrador.
-    function editor() { return admin() || (login() && perfil().data.rol == 'editor'); }
+    // Además del rol, el correo tiene que estar confirmado.
+    function correoOk() { return login() && request.auth.token.get('email_verified', false) == true; }
+    function editor() { return admin() || (correoOk() && perfil().data.rol == 'editor'); }
     // El proyecto de un editor se llama «uid_1», «uid_2»… y solo hay tantas ranuras como su límite («max»).
     function ranuraOk(pid) {
       return admin()
-        || (perfil().data.rol == 'editor'
+        || (correoOk() && perfil().data.rol == 'editor'
             && pid.matches(request.auth.uid + '_[1-9][0-9]*')
             && int(pid.split('_')[1]) <= perfil().data.max);
     }

@@ -58,3 +58,23 @@ test('el dueño activa, retira y borra; los demás no', async () => {
 test('lo de siempre: con el QR se ve el mapa, no el registro de víctimas', async () => {
   await si(getDoc(doc(cta('ana'), `proyectos/${P}/datos/mapa-incendio`))); await no(getDoc(doc(cta('ana'), `proyectos/${P}/datos/sci207`))); await no(getDoc(doc(cta('otro'), `proyectos/${P}/datos/mapa-incendio`)));
 });
+/* editores: rol y correo confirmado */
+const nuevo = { nom: 'Y', owner: 'jefe', uids: ['jefe'], miembros: { jefe: 'owner' }, rev: 0, claves: {} };
+const trozo = v => ({ k: 'mapa-incendio', n: 0, c: 1, v });
+const mapa = db => doc(db, `proyectos/${P}/datos/mapa-incendio`);
+test('editor con correo confirmado: crea, guarda (también comprimido) e invita', async () => {
+  const d = cta('jefe');
+  await si(setDoc(doc(d, 'proyectos/jefe_2'), nuevo)); await si(setDoc(mapa(d), trozo('z1:eJyrVkrLz1eyUlAqSyxSqgUAJ/0E1Q=='))); await si(updateDoc(doc(d, 'proyectos/' + P), { rev: 2 }));
+  await si(setDoc(doc(d, `proyectos/${P}/invitaciones/abc`), { rol: 'visor', exp: Date.now() + 1e6 }));
+});
+test('editor sin correo confirmado: no crea, ni guarda, ni invita, ni activa ubicaciones', async () => {
+  const d = cta('jefe', false);
+  await no(setDoc(doc(d, 'proyectos/jefe_2'), nuevo)); await no(setDoc(mapa(d), trozo('{}'))); await no(updateDoc(doc(d, 'proyectos/' + P), { rev: 2 }));
+  await no(updateDoc(doc(d, 'proyectos/' + P), { ubi: true })); await no(setDoc(doc(d, `proyectos/${P}/invitaciones/abc`), { rol: 'visor', exp: Date.now() + 1e6 }));
+});
+test('editor sin correo confirmado: sí lee y borra lo suyo', async () => {
+  const d = cta('jefe', false);
+  await si(getDoc(mapa(d))); await si(deleteDoc(mapa(d))); await si(deleteDoc(doc(d, `proyectos/${P}/union/ana`))); await si(deleteDoc(doc(d, 'proyectos/' + P)));
+});
+test('cuenta de consulta, aun con correo confirmado: no crea proyectos', () => no(setDoc(doc(cta('luis'), 'proyectos/luis_1'), { ...nuevo, owner: 'luis', uids: ['luis'], miembros: { luis: 'owner' } })));
+test('quien entró con el QR ve el mapa aunque no tenga correo confirmado', () => si(getDoc(mapa(cta('ana', false)))));
