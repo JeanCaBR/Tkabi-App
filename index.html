@@ -1628,6 +1628,7 @@ function abrirQRD(id,nom,r){
   if(!$('#qdlg').open)$('#qdlg').showModal();
   cargarQR().then(function(){if(QD&&QID===id)$('#qimg').innerHTML=window.TKQR(QURL,6)}).catch(function(x){qmsg(x.message)});
 }
+function fhArch(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'h'+p(d.getMinutes())}
 function pintarCD(){
   var a=T.act(),c=!a.ws&&window.TKDRV.comp(a.id),d=$('#pshd');d.hidden=!c;if(!c)return;
   var p=window.TKDRV.pend(a.id);
@@ -1809,7 +1810,7 @@ $('#plist').onclick=function(e){
     var inc=true;
     b.disabled=true;msg('Preparando archivo…');
     T.exportar(id,inc).then(function(bl){
-      var u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download=p.nom.replace(/[^\wÁÉÍÓÚÜÑáéíóúüñ .-]+/g,'').trim().replace(/\s+/g,' ')+'.tkabi';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
+      var u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download=p.nom.replace(/[^\wÁÉÍÓÚÜÑáéíóúüñ .-]+/g,'').trim().replace(/\s+/g,' ')+' '+fhArch()+'.tkabi';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
       b.disabled=false;msg('Archivo listo: '+l.download);
     }).catch(function(){b.disabled=false;msg('No se pudo exportar el proyecto.')});
   }

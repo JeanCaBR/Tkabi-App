@@ -317,14 +317,21 @@ function eliminar(ids){
   const n=todos().filter(o=>ids.has(o.x.id)).length,cs=M.carp.filter(c=>ids.has(c.id)).length;
   if(confirm('¿Eliminar '+[cs?mas(cs,'carpeta'):'',n?mas(n,'dibujo'):''].filter(Boolean).join(' y ')+'?\n\nPuede recuperarlo con «Deshacer» mientras no cierre el mapa.'))borrar(ids);
 }
+/* nombre de lo que se exporta: la carpeta elegida que contiene todo; si no la hay, la última carpeta en común; si no, el mapa */
+function tituloDe(ids){
+  const ruta=i=>{const r=[];let c=carpeta(M,i),n=0;while(c&&n++<60){r.unshift(c);c=carpeta(M,c.pa)}return r};
+  const rs=todos().filter(o=>ids.has(o.x.id)).map(o=>ruta(o.x.cp));if(!rs.length)return'';
+  let com=rs[0];rs.forEach(r=>{let i=0;while(i<com.length&&i<r.length&&com[i]===r[i])i++;com=com.slice(0,i)});
+  const e=com.find(c=>ids.has(c.id))||com[com.length-1];return e?e.nom:'';
+}
 function exportar(ids,tit){
   const ex=!!(M.grid||M.cuad),tod=todos().every(o=>ids.has(o.x.id)),n=todos().filter(o=>ids.has(o.x.id)).length;
   if(!n){toast('Esa carpeta no tiene dibujos',2500);return}
-  ventana('<h2>Exportar '+esc(tit||'lo elegido')+'</h2><p>'+mas(n,'dibujo')+'. KML y KMZ conservan las carpetas; KMZ también lleva las fotos.</p><label>Formato <select id="cfm"><option value="kmz">KMZ (Google Earth)</option><option value="kml">KML</option><option value="gpkg">GeoPackage (QGIS)</option><option value="json">GeoJSON</option><option value="gpx">GPX (solo puntos y tracks)</option></select></label>'
+  ventana('<h2>Exportar «'+esc((tit||TKP.act().nom).replace(/[«»]/g,''))+'»</h2><p>'+mas(n,'dibujo')+'. KML y KMZ conservan las carpetas; KMZ también lleva las fotos.</p><label>Formato <select id="cfm"><option value="kmz">KMZ (Google Earth)</option><option value="kml">KML</option><option value="gpkg">GeoPackage (QGIS)</option><option value="json">GeoJSON</option><option value="gpx">GPX (solo puntos y tracks)</option></select></label>'
    +(ex?'<label><input type="checkbox" id="cgx"'+(tod?' checked':'')+'> Incluir la grilla y la cuadrícula</label>':'')
    +'<div class="x"><button type="button" class="cbt" data-v="x">Cancelar</button>'+(navigator.share?'<button type="button" class="cbt" data-v="c">Compartir</button>':'')+'<button type="button" class="cbt m" data-v="d">Descargar</button></div>',v=>{
     const fm=$('#cfm').value,g=!!($('#cgx')&&$('#cgx').checked);D.close();
-    ACC=v==='c'?'compartir':'bajar';XS=parte(M,ids,g);XT=tit||'';
+    ACC=v==='c'?'compartir':'bajar';XS=parte(M,ids,g);XT=(tit||'').replace(/[«»]/g,'');
     Promise.resolve(EXP[fm]()).catch(e=>alert(e&&e.message||'No se pudo exportar.')).then(()=>{XS=null;XT='';ACC='bajar'});
   });
 }
@@ -383,7 +390,7 @@ P.onclick=e=>{
   else if(x==='mi'&&o)menuItem(o);else if(x==='mf')menuCarpeta(id);
   else if(x==='scan'){sel=null;render()}
   else if(x==='exp')API.exportarElegir();
-  else if(x==='sexp')exportar(sel,todos().every(q=>sel.has(q.x.id))?'todo el mapa':'');
+  else if(x==='sexp')exportar(sel,tituloDe(sel));
   else if(x==='dsi')TKDRIVE.sinc(true);else if(x==='dsa')TKDRIVE.salir();
   else if(x==='cgu')guardarCopia(b);else if(x==='cab')$('#ccop').click();
 };
@@ -398,7 +405,7 @@ TR.addEventListener('change',e=>{
 async function guardarCopia(b){
   b.disabled=true;toast('Preparando la copia…',0);
   try{
-    const bl=await TKP.exportar(TKP.act().id,true),d=new Date(),nom='Mapa General '+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+    const bl=await TKP.exportar(TKP.act().id,true),d=new Date(),nom='Mapa General '+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+'h'+p2(d.getMinutes());
     let ok=false;
     if(navigator.share&&navigator.canShare)for(const[n,t]of[[nom+'.tkabi','application/json'],[nom+'.tkabi.txt','text/plain']]){
       const F=new File([bl],n,{type:t});let p=false;try{p=navigator.canShare({files:[F]})}catch(e){}
