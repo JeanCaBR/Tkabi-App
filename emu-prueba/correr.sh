@@ -1,5 +1,6 @@
 P=com.tkabi.app.prueba; S=$P/com.tkabi.app.GuardiaService
-python3 emu-prueba/servidor.py & 
+nohup python3 emu-prueba/servidor.py > /tmp/srv.log 2>&1 < /dev/null &
+SV=$!
 adb install -r -g /tmp/app.apk
 adb shell am start -W -n $P/com.tkabi.app.MainActivity; sleep 15; adb shell input keyevent HOME
 H=$(( ($(date +%s)+80000)*1000 ))
@@ -8,10 +9,12 @@ adb push /tmp/g.cfg /data/local/tmp/g.cfg; adb shell chmod 644 /data/local/tmp/g
 adb shell "run-as $P mkdir -p files/tracks; run-as $P cp /data/local/tmp/g.cfg files/tracks/guardia.cfg; run-as $P ls -l files/tracks"
 adb logcat -c
 adb shell am start-foreground-service -n $S; sleep 8
-ver(){ echo "=== $1"; adb shell dumpsys notification --noredact | grep -A14 "NotificationRecord(.*$P" | grep -E "NotificationRecord|channel=|android.title|importance|mIntercept|flags" | cut -c1-260; echo "-- audio"; adb shell dumpsys audio | grep -iE "USAGE_ALARM.*state|STREAM_ALARM" -A3 | head -14; echo "-- vibra"; adb shell dumpsys vibrator_manager 2>/dev/null| grep -iE "mCurrentVibration|$P" | head -4; adb exec-out screencap -p > /tmp/f-$1.png; }
+ver(){ echo "=== $1"; adb shell dumpsys notification --noredact | grep -A14 "NotificationRecord(.*$P" | grep -E "NotificationRecord|channel=|android.title|importance|mIntercept|flags" | cut -c1-260; echo "-- audio"; adb shell dumpsys audio | grep -E 'usage=USAGE_ALARM' | tail -3; adb shell dumpsys audio | grep -iE "USAGE_ALARM.*state|STREAM_ALARM" -A3 | head -14; echo "-- vibra"; adb shell dumpsys vibrator_manager 2>/dev/null| grep -iE "mCurrentVibration|$P" | head -4; adb exec-out screencap -p > /tmp/f-$1.png; }
 ver 1-activa
+adb shell am start-foreground-service -n $S -a prueba; sleep 3; ver 1b-prueba; adb shell cmd statusbar expand-notifications; sleep 2; echo '=== panel'; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -o 'text="[^"]\{3,\}"' | head -20; adb shell cmd statusbar collapse; sleep 6
 adb shell input keyevent SLEEP; touch /tmp/hay; sleep 75; ver 2-alarma-bloqueado
-adb shell input keyevent WAKEUP; sleep 2; ver 3-pantalla-bloqueo; adb shell wm dismiss-keyguard; sleep 2; adb shell cmd statusbar expand-notifications; sleep 3; ver 4-panel
+adb shell input keyevent WAKEUP; sleep 2; ver 3-pantalla-bloqueo; adb shell wm dismiss-keyguard; sleep 2; adb shell cmd statusbar expand-notifications; sleep 3; ver 4-panel; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -o 'text="[^"]\{3,\}"' | head -20
 echo "=== canales"; adb shell dumpsys notification --noredact | grep -E "NotificationChannel\{mId='(guardia|emerg)" | cut -c1-400 | sort -u | head
 echo "=== log"; adb logcat -d | grep -E "Tkabi|AndroidRuntime|GuardiaService|MediaPlayer|ForegroundService|FATAL" | tail -50 | cut -c1-260
+kill $SV
 true
