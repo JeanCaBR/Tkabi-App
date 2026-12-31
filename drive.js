@@ -75,15 +75,17 @@ function mapaDe(id){
   if(Array.isArray(m))m={areas:m};
   m=Object.assign({areas:[],lines:[],marks:[]},m||{});m.tracks=(m.tracks||[]).filter(t=>!t.rec);delete m.del;return JSON.stringify(m);
 }
-const huellaDe=id=>{const i=TKP.info(id);return i?huella(i.nom+'\n'+mapaDe(id)):''};
+/* número del responsable para que quien vea el mapa pueda pedirle ayuda por SMS (solo si él lo escribió al compartir) */
+const telR=id=>{try{return localStorage.getItem('tkabi-telr:'+id)||''}catch(e){return''}};
+const huellaDe=id=>{const i=TKP.info(id);return i?huella(i.nom+'\n'+(telR(id)?telR(id)+'\n':'')+mapaDe(id)):''};
 const pend=id=>{const c=comp(id);return!!c&&c.h!==huellaDe(id)};
 const enCurso={};
 function publicar(id,inter){
   if(enCurso[id])return enCurso[id];
   return enCurso[id]=(async()=>{
     await permiso(inter);
-    const nom=TKP.info(id).nom,m=mapaDe(id),h=huella(nom+'\n'+m),J={'Content-Type':'application/json'};
-    const b=new Blob([JSON.stringify({tkabi:1,app:'Tkabi App',nom,mod:Date.now(),datos:{'mapa-incendio':m},fotos:{}})],{type:'application/json'}),arch=nom+' (compartido).tkabi';
+    const nom=TKP.info(id).nom,m=mapaDe(id),tr=telR(id),h=huella(nom+'\n'+(tr?tr+'\n':'')+m),J={'Content-Type':'application/json'};
+    const b=new Blob([JSON.stringify({tkabi:1,app:'Tkabi App',nom,mod:Date.now(),telr:tr,datos:{'mapa-incendio':m},fotos:{}})],{type:'application/json'}),arch=nom+' (compartido).tkabi';
     let c=comp(id);
     if(c)try{
       if(c.h!==h)await pedir(SUB+'/'+c.f+'?uploadType=media&fields=id',{method:'PATCH',headers:J,body:b});

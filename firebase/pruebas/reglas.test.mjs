@@ -78,3 +78,44 @@ test('editor sin correo confirmado: sí lee y borra lo suyo', async () => {
 });
 test('cuenta de consulta, aun con correo confirmado: no crea proyectos', () => no(setDoc(doc(cta('luis'), 'proyectos/luis_1'), { ...nuevo, owner: 'luis', uids: ['luis'], miembros: { luis: 'owner' } })));
 test('quien entró con el QR ve el mapa aunque no tenga correo confirmado', () => si(getDoc(mapa(cta('ana', false)))));
+
+/* ---------- emergencias ---------- */
+const anon = u => E.authenticatedContext(u, { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+const X = (db, u = 'ana', n = 1) => doc(db, `proyectos/${P}/emerg/${u}_${n}`);
+const eme = o => ({ tipo: 'picadura', cant: 1, txt: 'Avispas', rec: 'Camilla', nom: 'Ana Mora', tel: '+50680000000', ecn: 'Luis Mora', ecr: 'hermano', ecc: '+50680000001', ecm: '', tl: 1, don: 'aqui', lat: 10, lng: -84, ac: 6, est: 'nueva', can: false, t: serverTimestamp(), ...o });
+const T = serverTimestamp;
+test('emergencia: la envía quien entró con el QR, con cuenta, sin confirmar el correo o sin cuenta', async () => {
+  await si(setDoc(X(cta('ana')), eme())); await si(setDoc(X(cta('luis', false), 'luis'), eme({ nom: 'Luis Vega' }))); await si(setDoc(X(anon('sin'), 'sin'), eme({ nom: 'Pedro', tel: '', ecn: '', ecr: '', ecc: '' })));
+});
+test('emergencia: sin ubicación también', async () => { const o = eme({ don: 'sin' }); delete o.lat; delete o.lng; delete o.ac; await si(setDoc(X(cta('ana')), o)); });
+test('emergencia: aunque el dueño no reciba ubicaciones', async () => { await siembra(d => updateDoc(doc(d, 'proyectos/' + P), { ubi: false })); await si(setDoc(X(cta('ana')), eme())); });
+test('emergencia: no la envía quien no abrió el QR, ni sin sesión, ni a nombre de otra persona', async () => {
+  await no(setDoc(X(cta('otro'), 'otro'), eme())); await no(setDoc(X(E.unauthenticatedContext().firestore()), eme())); await no(setDoc(X(cta('luis'), 'ana'), eme()));
+});
+test('emergencia: no se aceptan datos raros', async () => {
+  for (const o of [{ tipo: '<b>' }, { cant: 100 }, { txt: 'x'.repeat(501) }, { rec: 'x'.repeat(201) }, { nom: '<a>' }, { tel: '123' }, { lat: 91 }, { extra: 1 }, { est: 'vista' }, { can: true }, { resp: 'x' }, { t: 5 }]) await no(setDoc(X(cta('ana')), eme(o)));
+  await no(setDoc(X(cta('ana'), 'ana', 21), eme())); await no(setDoc(X(cta('ana'), 'ana', 0), eme()));
+});
+test('emergencia: solo la lee el dueño; cada quien, la suya', async () => {
+  await siembra(d => setDoc(X(d), eme()));
+  await si(getDocs(collection(cta('jefe'), `proyectos/${P}/emerg`))); await si(getDoc(X(cta('ana')))); await si(getDoc(X(cta('ana'), 'ana', 2)));
+  await no(getDoc(X(cta('luis')))); await no(getDocs(collection(cta('luis'), `proyectos/${P}/emerg`))); await no(getDocs(collection(cta('ana'), `proyectos/${P}/emerg`)));
+});
+test('emergencia: el dueño la marca vista, responde y la cierra, pero no cambia lo que dijo la persona', async () => {
+  await siembra(d => setDoc(X(d), eme()));
+  await si(updateDoc(X(cta('jefe')), { est: 'vista', tv: T() })); await si(updateDoc(X(cta('jefe')), { resp: 'Vamos', tr: T() })); await si(updateDoc(X(cta('jefe')), { est: 'cerrada', tc: T() }));
+  await no(updateDoc(X(cta('jefe')), { txt: 'otra cosa' })); await no(updateDoc(X(cta('jefe')), { est: 'rara' })); await no(updateDoc(X(cta('jefe')), { resp: 'x'.repeat(201) }));
+});
+test('emergencia: quien la envió la corrige o cancela, pero no la marca vista ni la reemplaza', async () => {
+  await siembra(d => setDoc(X(d), eme()));
+  await si(updateDoc(X(cta('ana')), { lat: 11, lng: -85, ac: 4, don: 'aqui', tu: T() })); await no(updateDoc(X(cta('ana')), { lat: 12, tu: T() })); await si(updateDoc(X(cta('ana')), { can: true, tu: T() }));
+  await no(updateDoc(X(cta('ana')), { est: 'vista', tu: T() })); await no(setDoc(X(cta('ana')), eme({ txt: 'otra' }))); await no(updateDoc(X(cta('luis')), { can: true, tu: T() }));
+});
+test('emergencia: la borran el dueño o quien la envió', async () => {
+  await siembra(d => setDoc(X(d), eme())); await no(deleteDoc(X(cta('luis')))); await si(deleteDoc(X(cta('ana')))); await siembra(d => setDoc(X(d), eme())); await si(deleteDoc(X(cta('jefe'))));
+});
+test('contacto de emergencia al compartir la ubicación: solo lo lee el dueño', async () => {
+  const C = (db, u = 'ana') => doc(db, `proyectos/${P}/contacto/${u}`), o = { nom: 'Ana Mora', tel: '+50680000000', ecn: 'Luis Mora', ecr: 'hermano', ecc: '+50680000001', ecm: '', t: T() };
+  await si(setDoc(C(cta('ana')), o)); await no(setDoc(C(cta('luis')), o)); await no(setDoc(C(cta('otro'), 'otro'), o)); await no(setDoc(C(cta('ana')), { ...o, extra: 1 }));
+  await si(getDocs(collection(cta('jefe'), `proyectos/${P}/contacto`))); await no(getDoc(C(cta('luis')))); await no(getDocs(collection(cta('luis'), `proyectos/${P}/contacto`))); await si(deleteDoc(C(cta('ana'))));
+});

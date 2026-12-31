@@ -180,7 +180,7 @@
   /* ---------- ubicación para el responsable del mapa: la envía el servicio de Android ---------- */
   function ubic(n) { return function (o) { return N()[n](o || {}).catch(function (e) { throw new Error((e && e.message) || 'No se pudo compartir la ubicación.'); }); }; }
 
-  window.TKNativo = { ubicIniciar: ubic('ubicIniciar'), ubicDetener: ubic('ubicDetener'), ubicEstado: ubic('ubicEstado'), ubicAhora: ubic('ubicAhora'), ajustes: function () { return N().abrirAjustes(); }, avisoUbicacion: avisoUbicacion, google: google, driveToken: driveToken, driveOlvidar: driveOlvidar, borrarTracks: function () { return N().trackBorrar({}); }, seguir: seguir, leerYa: leer, atras: atras };
+  window.TKNativo = { ubicIniciar: ubic('ubicIniciar'), ubicDetener: ubic('ubicDetener'), ubicEstado: ubic('ubicEstado'), ubicAhora: ubic('ubicAhora'), ajustes: function () { return N().abrirAjustes(); }, dictar: function () { return N().dictar(); }, avisoUbicacion: avisoUbicacion, google: google, driveToken: driveToken, driveOlvidar: driveOlvidar, borrarTracks: function () { return N().trackBorrar({}); }, seguir: seguir, leerYa: leer, atras: atras };
   document.addEventListener('DOMContentLoaded', function () {
     var s = document.createElement('style'); s.textContent = '#recau{display:none!important}'; document.head.appendChild(s);
   });

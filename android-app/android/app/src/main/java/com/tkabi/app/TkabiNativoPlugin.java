@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.location.LocationManager;
 import android.net.Uri;
@@ -20,6 +21,7 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.speech.RecognizerIntent;
 import android.util.Base64;
 import android.webkit.MimeTypeMap;
 import android.widget.Toast;
@@ -325,9 +327,20 @@ public class TkabiNativoPlugin extends Plugin {
     private static final String PERMISO_DRIVE = "https://www.googleapis.com/auth/drive.file";
     private ActivityResultLauncher<IntentSenderRequest> ventanaDrive;
     private PluginCall pedidoDrive;
+    private ActivityResultLauncher<Intent> ventanaVoz;
+    private PluginCall pedidoVoz;
 
     @Override
     public void load() {
+        ventanaVoz = bridge.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), (r) -> {
+            PluginCall call = pedidoVoz;
+            pedidoVoz = null;
+            if (call == null) return;
+            java.util.ArrayList<String> l = r.getData() == null ? null : r.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            JSObject o = new JSObject();
+            o.put("texto", l == null || l.isEmpty() ? "" : l.get(0));
+            call.resolve(o);
+        });
         ventanaDrive = bridge.registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), (r) -> {
             PluginCall call = pedidoDrive;
             pedidoDrive = null;
@@ -339,6 +352,23 @@ public class TkabiNativoPlugin extends Plugin {
                 else call.reject("No se pudo conectar con Google Drive (" + e.getStatusCode() + ").", "google");
             }
         });
+    }
+
+    /** Abre la ventana de dictado del teléfono y devuelve el texto. El micrófono lo usa esa ventana, no Tkabi. */
+    @PluginMethod
+    public void dictar(PluginCall call) {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-CR")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Diga qué pasó");
+        if (pedidoVoz != null) pedidoVoz.reject("Se canceló el dictado.");
+        pedidoVoz = call;
+        try {
+            ventanaVoz.launch(i);
+        } catch (ActivityNotFoundException e) {
+            pedidoVoz = null;
+            call.reject("Este teléfono no tiene dictado. Escriba el detalle o use el micrófono del teclado.");
+        }
     }
 
     /** Sin «interactivo» no muestra nada: si falta el permiso, responde «sinpermiso». */
