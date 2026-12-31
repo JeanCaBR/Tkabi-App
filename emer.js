@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 if(window.TKEMER||!window.TKUBI)return;
-const{rest,aV,deD,sdk:cargarSDK,esc,hace,lee,pon,NOM}=TKUBI._r,B=()=>window.TKFB,NAT=window.TKNativo||null;
+const{rest,aV,deD,sdk:cargarSDK,esc,hace,lee,pon,NOM}=TKUBI._r,B=()=>window.TKFB,NAT=window.TKNativo||null,GUA=!!(NAT&&NAT.guardiaIniciar),COLN=!!(NAT&&NAT.emerEncolar);
 const CADA=window.TK_EME_T||30000,DIA=864e5,YO='tkabi-emer-yo',COLA='tkabi-emer';
 const TIPOS=[['cortadura','Cortadura'],['picadura','Picadura'],['serpiente','Mordedura de serpiente'],['calor','Golpe de calor'],['desmayo','Desmayo'],['quemadura','Quemadura'],['golpe','Golpe o caída'],['humo','Le cuesta respirar'],['atrapados','Atrapados'],['perdidos','Perdidos'],['otra','Otra']];
 const RECS=['Paramédico','Camilla','Agua','Vehículo','Más personal','Rescate'];
@@ -93,7 +93,7 @@ function formulario(){
   const u=B()&&B().usuario&&B().usuario();if(u&&!u.anonimo&&!y.nom&&B().perfil)B().perfil(u.uid).then(p=>{if(p&&p.nom&&F&&q('#en')&&!q('#en').value){pon('tkabi-perfil:'+u.uid,p);F.y=yo();q('#en').value=p.nom;if(p.tel)q('#et').value=p.tel;nota()}}).catch(()=>0);
   const chips=(l,a,on)=>'<div class="g">'+l.map(x=>'<button type="button" data-'+a+'="'+esc(x[0])+'" aria-pressed="'+on(x[0])+'">'+esc(x[1])+'</button>').join('')+'</div>';
   const voz=NAT&&NAT.dictar||window.SpeechRecognition||window.webkitSpeechRecognition;
-  ventana('<h2>'+ICO+'Pedir ayuda</h2><p>'+(V.drv?'Se prepara un mensaje para el responsable de «'+esc(V.nom)+'». Usted lo envía por SMS o WhatsApp.':'La recibe el responsable de «'+esc(V.nom)+'» cuando tiene el mapa abierto. Si es grave, llame también al 9-1-1.')+'</p><a class="b r" href="tel:911" style="margin-top:0">Llamar al 9-1-1</a>'
+  ventana('<h2>'+ICO+'Pedir ayuda</h2><p>'+(V.drv?'Se prepara un mensaje para el responsable de «'+esc(V.nom)+'». Usted lo envía por SMS o WhatsApp.':'La recibe el responsable de «'+esc(V.nom)+'» cuando tiene el mapa abierto o el modo guardia activado. Si es grave, llame también al 9-1-1.')+'</p><a class="b r" href="tel:911" style="margin-top:0">Llamar al 9-1-1</a>'
     +'<p class="h">¿Qué pasó?</p>'+chips(TIPOS,'t',k=>k===F.tipo)
     +'<p class="h">¿Cuántas personas necesitan ayuda?</p>'+chips([[1,'1'],[2,'2'],[3,'3'],[4,'4 o más'],[0,'No sé']],'c',k=>k===F.cant)
     +'<p class="h">¿Dónde?</p>'+chips([['aqui','Donde estoy'],['punto','Otro punto']],'d',k=>k===F.don)+'<p class="m" id="el" role="status" style="margin:7px 0 0"></p>'
@@ -156,9 +156,21 @@ async function subir(x){
   }
   throw{code:'no'};
 }
+/* en la app de Android, el teléfono sigue intentando aunque se cierre el mapa; los dos envíos usan el mismo número y no se duplican */
+async function encolar(x){
+  if(!COLN||x.nat||x.id||x.can)return;await cargarSDK();const u=B().usuario();if(!u||!B().refresco)return;
+  const id=u.uid+'_'+x.n,o=Object.assign({},x.o,{est:'nueva',can:false});
+  await NAT.emerEncolar({pid:x.pid,eid:id,tl:String(x.o.tl),refresco:B().refresco(),llave:TKUBI._r.LLAVE,cuerpo:JSON.stringify({writes:[{update:{name:NOM+'proyectos/'+x.pid+'/emerg/@EID@',fields:Object.fromEntries(Object.keys(o).map(k=>[k,aV(o[k])]))},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]})});
+  x.nat=1;if(X===x)guarda();if(x.can)NAT.emerQuitar().catch(()=>0);
+}
+async function delTelefono(x){
+  if(!x.nat||x.id)return;const r=await NAT.emerEstado().catch(()=>null);
+  if(r&&r.enviada&&r.tl===String(x.o.tl)&&!x.id){x.id=r.eid;x.n=+r.eid.split('_').pop();x.est='nueva';x.te=Date.now();delete x.no;pon('tkabi-emer-n',x.n)}
+}
 async function empuja(){
   const x=X;if(!x||oc||fin(x))return;oc=true;const a=x.est;
   try{
+    await encolar(x).catch(()=>0);await delTelefono(x);if(x.can){oc=false;return}
     if(!x.id){await subir(x);x.est='nueva';x.te=Date.now();delete x.no;pon('tkabi-emer-n',x.n);vibra([120,80,120])}
     else if(x.falta){await cambiar(x,x.falta);delete x.falta}
     if(x.id&&!document.hidden&&(!x.rev||Date.now()-x.rev>(Date.now()-x.te<72e5?Math.min(20000,CADA):60000))){
@@ -174,9 +186,9 @@ function estado(solo){
   const x=X;if(!x)return;const s=x.can?['','Cancelada','Usted avisó que fue una falsa alarma'+(x.falta?'. El aviso se enviará cuando haya señal.':'.')]
     :x.est==='cerrada'?['v','Emergencia cerrada','El responsable la dio por atendida. Si todavía necesita ayuda, envíe otra o llame al 9-1-1.']
     :x.est==='vista'?['v','Vista por el responsable','El responsable la vio'+(x.tv?' a las '+hora(x.tv):'')+'. Siga atento a la radio y al teléfono.']
-    :x.est==='nueva'?['','Enviada, todavía sin ver','Se envió a las '+hora(x.te)+'. El responsable la ve cuando tiene el mapa abierto. Si no responde pronto, use también el SMS o el 9-1-1.']
+    :x.est==='nueva'?['','Enviada, todavía sin ver','Se envió a las '+hora(x.te)+'. El responsable la ve cuando tiene el mapa abierto o el modo guardia activado. Si no responde pronto, use también el SMS o el 9-1-1.']
     :x.no==='no'?['p','SIN ENVIAR','La nube no la aceptó. Puede que el responsable haya retirado el acceso a este mapa. Pida ayuda por SMS o al 9-1-1.']
-    :x.no?['p','SIN ENVIAR','No hay internet. Se seguirá intentando mientras este mapa esté abierto. Un SMS puede salir aunque no haya internet, si hay señal de celular.']:['p','Enviando…','Espere un momento.'];
+    :x.no?['p','SIN ENVIAR','No hay internet. '+(x.nat?'Se seguirá intentando aunque cierre el mapa o bloquee el teléfono.':'Se seguirá intentando mientras este mapa esté abierto.')+' Un SMS puede salir aunque no haya internet, si hay señal de celular.']:['p','Enviando…','Espere un momento.'];
   const h='<h2 id="ee" class="'+s[0]+'">'+ICO+esc(s[1])+'</h2><p role="status">'+esc(s[2])+'</p>'+(x.resp&&!x.can?'<p><b>Mensaje del responsable:</b> '+esc(x.resp)+'</p>':'')
     +'<dl><div><dt>Qué pasó</dt><dd>'+esc(nomT(x.o.tipo))+'</dd></div><div><dt>Personas</dt><dd>'+personas(x.o.cant)+'</dd></div><div><dt>Lugar</dt><dd>'+(x.o.lat!=null?x.o.lat.toFixed(5)+', '+x.o.lng.toFixed(5):'Sin ubicación')+'</dd></div></dl>'
     +(fin(x)?'<button type="button" class="b r" data-a="otra">Pedir ayuda de nuevo</button>':ayudaDirecta(x.o,!x.id)+(x.id?'<button type="button" class="b" data-a="ub">Enviar mi ubicación actual</button>':'')+'<button type="button" class="b" data-a="can">Fue una falsa alarma</button>')
@@ -184,7 +196,7 @@ function estado(solo){
   if(solo&&dlg.dataset.h===h)return;const y=dlg&&dlg.open?dlg.scrollTop:0;ventana(h);dlg.dataset.h=h;if(solo)dlg.scrollTop=y;
   dlg.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
     if(a==='x')dlg.close();else if(a==='otra'){X=null;guarda();pintaB();formulario()}
-    else if(a==='can'){if(!confirm('¿Avisar que fue una falsa alarma?'))return;x.can=true;if(x.id)x.falta={can:true};else if(x.no==='red')quizas(x);guarda();pintaB();estado();if(x.id)cambiar(x,{can:true}).then(()=>{delete x.falta;guarda();estado()}).catch(()=>reint(x))}
+    else if(a==='can'){if(!confirm('¿Avisar que fue una falsa alarma?'))return;x.can=true;await delTelefono(x);if(x.nat)NAT.emerQuitar().catch(()=>0);if(x.id)x.falta={can:true};else if(x.no!=='no')quizas(x);guarda();pintaB();estado();if(x.id)cambiar(x,{can:true}).then(()=>{delete x.falta;guarda();estado()}).catch(()=>reint(x))}
     else if(a==='ub'){b.disabled=true;b.textContent='Buscando GPS…';navigator.geolocation.getCurrentPosition(async p=>{const c=p.coords,n={lat:+c.latitude.toFixed(6),lng:+c.longitude.toFixed(6),ac:Math.round(c.accuracy),don:'aqui'};
       try{await cambiar(x,n);Object.assign(x.o,n);guarda();estado();q('.er').textContent='';q('p').textContent='Se envió su ubicación actual.'}catch(z){estado();q('.er').textContent='No se pudo enviar la ubicación. Intente de nuevo o use el SMS.'}},()=>{estado();q('.er').textContent='No se obtuvo la ubicación.'},{enableHighAccuracy:true,timeout:25000,maximumAge:5000})}
   };
@@ -193,7 +205,7 @@ function estado(solo){
 function reint(x){const t=setInterval(()=>{if(X!==x||!x.falta){clearInterval(t);return}cambiar(x,x.falta).then(()=>{delete x.falta;guarda();clearInterval(t)}).catch(()=>0)},15000)}
 
 /* se canceló sin confirmación de envío: por si había llegado y solo se perdió la respuesta, se comprueba y se cancela allá */
-function quizas(x){const t=setInterval(async()=>{try{await cargarSDK();const u=B().usuario();if(!u)return;const id=u.uid+'_'+x.n,d=await rest('GET','/proyectos/'+x.pid+'/emerg/'+id).then(deD).catch(e=>{if(e.code==='nada'||e.code==='no')return null;throw e});clearInterval(t);if(d&&d.tl===x.o.tl){x.id=id;await cambiar(x,{can:true}).catch(()=>{x.falta={can:true};reint(x)})}}catch(e){}},8000)}
+function quizas(x){let v=0;const t=setInterval(async()=>{try{await cargarSDK();const u=B().usuario();if(!u)return;const id=u.uid+'_'+x.n,d=await rest('GET','/proyectos/'+x.pid+'/emerg/'+id).then(deD).catch(e=>{if(e.code==='nada'||e.code==='no')return null;throw e});if(!d&&++v<3)return;clearInterval(t);if(d&&d.tl===x.o.tl){x.id=id;await cambiar(x,{can:true}).catch(()=>{x.falta={can:true};reint(x)})}}catch(e){}},8000)}
 
 /* ================= responsable del mapa ================= */
 let R=null,ctx=null;
@@ -250,7 +262,7 @@ function lista(){
      +'<button type="button" class="b" data-a="cop">Copiar los datos</button>'+(x.est==='vista'?'<button type="button" class="b" data-a="cer">Cerrar la emergencia</button>':'')+'</section>'}).join('')
     +'<p class="er" role="alert"></p><a class="b r" href="tel:911" style="margin-top:18px">Llamar al 9-1-1</a><button type="button" class="b" data-a="x">Volver al mapa</button>');
   dlg.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a==='x'){dlg.close();return}const s=b.closest('.una'),x=R.l.find(z=>z.id===s.dataset.i);if(!x)return;
-    const pone=async(o,t)=>{b.disabled=true;try{await rest('POST',':commit',{writes:[{update:{name:NOM+'proyectos/'+R.pid+'/emerg/'+x.id,fields:Object.fromEntries(Object.keys(o).map(k=>[k,aV(o[k])]))},updateMask:{fieldPaths:Object.keys(o)},updateTransforms:[{fieldPath:t,setToServerValue:'REQUEST_TIME'}]}]});Object.assign(x,o);x[t]=Date.now();return true}catch(z){b.disabled=false;q('.er').textContent=z.message||'No se pudo enviar.';q('.er').scrollIntoView({block:'center'});return false}};
+    const pone=async(o,t)=>{b.disabled=true;try{await rest('POST',':commit',{writes:[{update:{name:NOM+'proyectos/'+R.pid+'/emerg/'+x.id,fields:Object.fromEntries(Object.keys(o).map(k=>[k,aV(o[k])]))},updateMask:{fieldPaths:Object.keys(o)},updateTransforms:[{fieldPath:t,setToServerValue:'REQUEST_TIME'}]}]});Object.assign(x,o);x[t]=Date.now();if(GUA)NAT.guardiaOrden({orden:'revisar'}).catch(()=>0);return true}catch(z){b.disabled=false;q('.er').textContent=z.message||'No se pudo enviar.';q('.er').scrollIntoView({block:'center'});return false}};
     if(a==='rec'){if(await pone({est:'vista'},'tv')){pintaR();lista()}}
     else if(a==='msg'){const t=limpio(s.querySelector('input').value,200);if(!t)return;if(await pone(x.est==='nueva'?{resp:t,est:'vista'}:{resp:t},x.est==='nueva'?'tv':'tr')){pintaR();lista();toast('Mensaje enviado',2500)}}
     else if(a==='ver'){dlg.close();R.map.setView([x.lat,x.lng],Math.max(R.map.getZoom(),16))}
@@ -258,7 +270,27 @@ function lista(){
     else if(a==='cer'){if(!x.can&&!confirm('¿Cerrar esta emergencia?\n\nHágalo solo cuando la persona esté a salvo. Los datos se borran de la nube 24 horas después.'))return;if(await pone({est:'cerrada'},'tc')){R.l=R.l.filter(z=>z!==x);pintaR();R.l.length?lista():dlg.close()}}
   };
 }
+/* modo guardia (solo en la app de Android): el teléfono del dueño revisa cada minuto, también bloqueado, y suena como alarma */
+const rato=t=>t&&Date.now()-t<864e5?(Date.now()-t<9e4?'hace un momento':'hace '+Math.round((Date.now()-t)/6e4)+' min'):'todavía no';
+async function guardia(aviso){
+  if(!R||!GUA)return;estilo();let e;try{e=await NAT.guardiaEstado()}catch(x){e={pids:''}}
+  const on=String(e.pids||'').split(',').includes(R.pid);
+  ventana('<h2 class="'+(on?'v':'')+'" id="eg">'+ICO+'Modo guardia'+(on?' activado':'')+'</h2><p>'+(on?'Este teléfono revisa cada minuto si alguien pidió ayuda en este mapa. Última revisión: <b>'+rato(e.ult)+'</b>.':'Este teléfono revisará cada minuto si alguien pidió ayuda en este mapa, aunque esté bloqueado o use otra app. Si llega una emergencia, suena como alarma hasta que usted la reciba o la silencie.')+'</p>'
+    +'<p class="m">Necesita señal de internet y gasta algo más de batería. Se apaga a las 24 horas, y también si apaga o reinicia el teléfono. No reemplaza la radio.</p>'
+    +(e.optimizada?'<p class="m"><b>Recomendado:</b> en los ajustes de la app, ponga la batería en «Sin restricciones». Así Android no lo detiene.</p><button type="button" class="b" data-a="aj">Abrir ajustes</button>':'')
+    +'<p class="er" role="alert">'+esc(aviso||'')+'</p><button type="button" class="b" data-a="pr">Probar la alarma (5 segundos)</button><button type="button" class="b '+(on?'':'k')+'" data-a="'+(on?'off':'on')+'">'+(on?'Desactivar':'Activar modo guardia')+'</button><button type="button" class="b" data-a="x">Volver al mapa</button>');
+  dlg.onclick=async z=>{const b=z.target.closest('button');if(!b)return;const a=b.dataset.a;
+    if(a==='x')dlg.close();else if(a==='aj')NAT.ajustes();
+    else if(a==='pr')NAT.guardiaOrden({orden:'prueba'}).catch(x=>{q('.er').textContent=x.message});
+    else if(a==='off'){b.disabled=true;await NAT.guardiaDetener({pid:R.pid}).catch(()=>0);guardia()}
+    else if(a==='on'){b.disabled=true;b.textContent='Activando…';try{
+      await cargarSDK();const u=B().usuario();if(!u||u.anonimo)throw new Error('Entre con la cuenta dueña del proyecto.');
+      /* se comprueba antes de activarla: solo el dueño puede leer las emergencias */
+      await rest('POST','/proyectos/'+R.pid+':runQuery',{structuredQuery:{from:[{collectionId:'emerg'}],limit:1}}).catch(x=>{throw new Error(x.code==='no'?'La nube no lo permite. Entre con la cuenta dueña del proyecto.':'No hay conexión. Actívelo cuando tenga señal.')});
+      await NAT.guardiaIniciar({pid:R.pid,uid:u.uid,titulo:String(TKP.act().nom||'').slice(0,80),refresco:B().refresco(),llave:TKUBI._r.LLAVE});guardia()}catch(x){guardia(x.message)}}
+  };
+}
 /* número del responsable: lo guarda en el proyecto de la nube, para que quien pide ayuda pueda escribirle por SMS */
 const telefono=async(pid,t)=>{await cargarSDK();await rest('PATCH','/proyectos/'+pid+'?updateMask.fieldPaths=telr&currentDocument.exists=true',{fields:{telr:{stringValue:t||''}}})};
-window.TKEMER={visor,mando,telefono,telf,_:{texto,limpio,estado:()=>X,revisar:()=>revisar(),empuja}};
+window.TKEMER={visor,mando,telefono,telf,guardia:()=>guardia(),hayGuardia:()=>GUA&&!!R,_:{texto,limpio,estado:()=>X,revisar:()=>revisar(),empuja}};
 })();

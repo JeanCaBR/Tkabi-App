@@ -354,6 +354,177 @@ public class TkabiNativoPlugin extends Plugin {
         });
     }
 
+    /* ---------- modo guardia y envío de emergencias (GuardiaService) ---------- */
+    private boolean pedirAvisos(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33 || avisosPedidos || getPermissionState("avisos") == PermissionState.GRANTED) return false;
+        avisosPedidos = true;
+        requestPermissionForAlias("avisos", call, "trasAvisosG");
+        return true;
+    }
+
+    @PermissionCallback
+    private void trasAvisosG(PluginCall call) {
+        guardiaIniciar(call);
+    }
+
+    private void ordenGuardia(String accion) {
+        ContextCompat.startForegroundService(getContext(), new Intent(getContext(), GuardiaService.class).setAction(accion));
+    }
+
+    private static boolean datosOk(PluginCall call) {
+        return call.getString("pid", "").matches("[A-Za-z0-9_-]{3,120}") && !call.getString("refresco", "").isEmpty() && !call.getString("llave", "").isEmpty();
+    }
+
+    @PluginMethod
+    public void guardiaIniciar(PluginCall call) {
+        if (pedirAvisos(call)) return;
+        Context c = getContext();
+        if (!androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled()) {
+            call.reject("Permita las notificaciones de Tkabi App en los ajustes del teléfono. Sin ellas no puede avisarle.");
+            return;
+        }
+        if (!datosOk(call)) {
+            call.reject("Vuelva a entrar en su cuenta para activarlo.");
+            return;
+        }
+        File d = TrackArchivo.carpeta(c);
+        String pid = call.getString("pid", "");
+        try {
+            Properties p = Guardia.config(d).exists() ? UbicEnvio.leer(Guardia.config(d)) : new Properties();
+            if (!call.getString("uid", "").equals(p.getProperty("uid", ""))) p = new Properties();
+            java.util.List<String> l = Guardia.pids(p);
+            if (!l.contains(pid)) l.add(pid);
+            if (l.size() > 5) {
+                call.reject("Puede estar de guardia en 5 mapas a la vez. Desactive uno.");
+                return;
+            }
+            p.setProperty("pids", String.join(",", l));
+            p.setProperty("tit." + pid, call.getString("titulo", ""));
+            for (String k : new String[] { "uid", "refresco", "llave" }) p.setProperty(k, call.getString(k, ""));
+            p.setProperty("id", String.valueOf(System.currentTimeMillis()));
+            p.setProperty("hasta", String.valueOf(System.currentTimeMillis() + 24 * 60 * Guardia.MINUTO));
+            UbicEnvio.escribir(Guardia.config(d), p);
+            ordenGuardia("");
+        } catch (IOException | RuntimeException e) {
+            Guardia.config(d).delete();
+            call.reject("Android no permitió activar el modo guardia. Intente de nuevo.", e);
+            return;
+        }
+        JSObject r = new JSObject();
+        r.put("optimizada", !((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName()));
+        call.resolve(r);
+    }
+
+    /** Con «pid» deja de vigilar ese mapa; sin él, todos. */
+    @PluginMethod
+    public void guardiaDetener(PluginCall call) {
+        File d = TrackArchivo.carpeta(getContext());
+        String pid = call.getString("pid", "");
+        if (Guardia.config(d).exists()) {
+            try {
+                Properties p = UbicEnvio.leer(Guardia.config(d));
+                java.util.List<String> l = Guardia.pids(p);
+                l.remove(pid);
+                if (pid.isEmpty() || l.isEmpty()) Guardia.config(d).delete();
+                else {
+                    p.setProperty("pids", String.join(",", l));
+                    UbicEnvio.escribir(Guardia.config(d), p);
+                }
+                ordenGuardia("");
+            } catch (IOException | RuntimeException e) {
+                Guardia.config(d).delete();
+            }
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void guardiaEstado(PluginCall call) {
+        File d = TrackArchivo.carpeta(getContext());
+        JSObject r = new JSObject();
+        try {
+            r.put("pids", Guardia.config(d).exists() ? UbicEnvio.leer(Guardia.config(d)).getProperty("pids", "") : "");
+        } catch (IOException e) {
+            r.put("pids", "");
+        }
+        try {
+            r.put("ult", Guardia.estado(d).exists() ? Guardia.num(UbicEnvio.leer(Guardia.estado(d)), "ult") : 0);
+        } catch (IOException e) {
+            r.put("ult", 0);
+        }
+        r.put("optimizada", !((PowerManager) getContext().getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(getContext().getPackageName()));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void guardiaOrden(PluginCall call) {
+        String o = call.getString("orden", "");
+        File d = TrackArchivo.carpeta(getContext());
+        // «prueba» suena 5 segundos aunque la guardia no esté activa
+        if (o.equals(GuardiaService.PRUEBA) || Guardia.config(d).exists()) {
+            try {
+                ordenGuardia(o);
+            } catch (RuntimeException e) {
+                call.reject("Android no lo permitió. Intente de nuevo.", e);
+                return;
+            }
+        }
+        call.resolve();
+    }
+
+    /** Deja la emergencia en manos del servicio, que insiste aunque se cierre el mapa. */
+    @PluginMethod
+    public void emerEncolar(PluginCall call) {
+        // no se piden permisos aquí: nada debe atravesarse mientras alguien pide ayuda
+        File d = TrackArchivo.carpeta(getContext());
+        if (!datosOk(call) || !call.getString("eid", "").matches("[A-Za-z0-9-]{3,128}_[0-9]{1,2}")) {
+            call.reject("Faltan datos.");
+            return;
+        }
+        Properties p = new Properties();
+        for (String k : new String[] { "pid", "eid", "tl", "cuerpo", "refresco", "llave" }) p.setProperty(k, call.getString(k, ""));
+        p.setProperty("id", String.valueOf(System.currentTimeMillis()));
+        p.setProperty("hasta", String.valueOf(System.currentTimeMillis() + 12 * 60 * Guardia.MINUTO));
+        try {
+            UbicEnvio.escribir(Guardia.cola(d), p);
+            ordenGuardia("");
+        } catch (IOException | RuntimeException e) {
+            Guardia.cola(d).delete();
+            call.reject("Android no lo permitió.", e);
+            return;
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void emerEstado(PluginCall call) {
+        File f = Guardia.cola(TrackArchivo.carpeta(getContext()));
+        JSObject r = new JSObject();
+        try {
+            Properties p = f.exists() ? UbicEnvio.leer(f) : new Properties();
+            r.put("eid", p.getProperty("eid", ""));
+            r.put("tl", p.getProperty("tl", ""));
+            r.put("enviada", "1".equals(p.getProperty("enviada")));
+        } catch (IOException e) {
+            r.put("eid", "");
+        }
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void emerQuitar(PluginCall call) {
+        File f = Guardia.cola(TrackArchivo.carpeta(getContext()));
+        if (f.exists()) {
+            f.delete();
+            try {
+                ordenGuardia("");
+            } catch (RuntimeException e) {
+                // el servicio lo nota en su próxima vuelta
+            }
+        }
+        call.resolve();
+    }
+
     /** Abre la ventana de dictado del teléfono y devuelve el texto. El micrófono lo usa esa ventana, no Tkabi. */
     @PluginMethod
     public void dictar(PluginCall call) {

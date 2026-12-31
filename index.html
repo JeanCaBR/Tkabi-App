@@ -168,7 +168,7 @@ window.TKP={
     R.list=[];act=crear('Proyecto 1');R.act=act.id;ks.forEach(rawDel);
     try{sessionStorage.clear()}catch(e){}
     return Promise.all(bd.map(function(n){return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(n);r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}})})
-      .concat([window.caches?caches.delete('tkabi-tiles').catch(function(){}):0,window.TKNativo?TKNativo.borrarTracks():0]));
+      .concat([window.caches?caches.delete('tkabi-tiles').catch(function(){}):0,window.TKNativo?TKNativo.borrarTracks():0,window.TKNativo&&TKNativo.guardiaDetener?TKNativo.guardiaDetener({}):0]));
   },
   exportar:function(id,conVictimas){
     var p=get(id);if(!p)return Promise.reject(new Error('No existe'));
@@ -1350,6 +1350,7 @@ $('#utema').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;
 $('#uout').onclick=function(){
   if(!confirm('¿Cerrar sesión?\n\nSus proyectos siguen en este dispositivo, pero para verlos tendrá que volver a entrar. El Mapa General y los mapas compartidos se pueden usar sin cuenta.'))return;
   window.TKUBI.parar();
+  if(window.TKNativo&&TKNativo.guardiaDetener)TKNativo.guardiaDetener({}).catch(function(){});
   N.salir().then(function(){ud.close();irV('')}).catch(function(x){alert(x.message)});
 };
 /* ---------- eliminar la cuenta ---------- */
@@ -1740,6 +1741,7 @@ $('#qrev').onclick=function(){
   }
   if(!confirm('¿Revocar el código?\n\nEl QR y el enlace dejan de funcionar y se quita el acceso a todas las personas que ya lo abrieron. Podrá crear un código nuevo cuando quiera.'))return;
   qmsg('Revocando…');
+  var gp=T.nube(QID);if(gp&&window.TKNativo&&TKNativo.guardiaDetener)TKNativo.guardiaDetener({pid:gp.id}).catch(function(){});
   N.revocar(QID).then(function(){QURL='';$('#qimg').innerHTML='';$('#qurl').textContent='';$('#qinfo').textContent='';qmsg('Código revocado. Vuelva a tocar «Compartir» para crear uno nuevo.')}).catch(function(x){qmsg(x.message)});
 };
 function sincronizar(id,b){
@@ -1864,6 +1866,9 @@ $('#plist').onclick=function(e){
 if(T.act().ws)T.salirWS();guardarEnlace();vista();saludo();pintar();pintarAsig();if(sesionGuardada())N.cargar().then(conectar).catch(function(){});
 if(/[?&]asignados\b/.test(location.search)){try{history.replaceState(null,'',location.pathname+'#asignados')}catch(e){}}
 if(/[?&]eliminar\b/.test(location.search)){N.cargar().then(function(){conectar();setTimeout(abrirElim,400)}).catch(function(x){alert(x.message)});try{history.replaceState(null,'',location.pathname)}catch(e){}}
+/* aviso de emergencia del modo guardia: abre el mapa de ese proyecto */
+(function(){var m=/[?&]guardia=([A-Za-z0-9_-]{3,120})/.exec(location.search);if(!m)return;try{history.replaceState(null,'',location.pathname)}catch(e){}
+  var p=T.lista().filter(function(x){var n=T.nube(x.id);return n&&n.id===m[1]})[0];if(p){T.abrir(p.id);location.replace('mapa/')}else alert('El proyecto de ese aviso no está en este teléfono. Ábralo desde «Proyectos» con la cuenta dueña.')})();
 var CMP=/[?&]compartir\b/.test(location.search);if(CMP){try{history.replaceState(null,'',location.pathname+'#proyecto')}catch(e){}}
 if(/[?&]proyectos\b/.test(location.search)){try{history.replaceState(null,'',location.pathname+'#proyectos')}catch(e){}}
 mostrar(false);
