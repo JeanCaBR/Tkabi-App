@@ -24,7 +24,7 @@ const CSS=`
 #tkeb.v{background:#1f6b45}#tkeb.p{background:#8a5a00}#tkeb[hidden],#tkea[hidden]{display:none}
 #tkes{position:absolute;left:10px;right:10px;top:56px;z-index:1190;padding:10px 14px;border-radius:12px;background:#8a5a00;color:#fff;font:600 14px/1.35 system-ui,sans-serif}#tkes[hidden]{display:none}
 dialog#tkem{width:min(96vw,460px);max-height:94vh;max-height:94dvh;overflow:auto;border:0;border-radius:20px;padding:18px;background:var(--card);color:var(--ink);font-family:system-ui,sans-serif}dialog#tkem::backdrop{background:#000a}
-#tkem h2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:700 21px/1.25 system-ui,sans-serif;color:#c21f1f}#tkem h2.v{color:#1f6b45}#tkem h2.p{color:#8a5a00}
+#tkem h2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:700 21px/1.25 system-ui,sans-serif;color:#c21f1f}#tkem h2.bien{color:#1f6b45}#tkem h2.p{color:#8a5a00}
 #tkem p{margin:0 0 10px;font-size:15px;line-height:1.45}#tkem .m{font-size:13.5px;color:var(--mut)}#tkem .h{margin:14px 0 6px;font-weight:700;font-size:15px}
 #tkem .er{color:#c21f1f;font-weight:600;font-size:15px;margin:10px 0 0}#tkem .er:empty{display:none}
 #tkem .g{display:flex;flex-wrap:wrap;gap:7px}#tkem .g button{min-height:46px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
@@ -37,7 +37,7 @@ dialog#tkem{width:min(96vw,460px);max-height:94vh;max-height:94dvh;overflow:auto
 #tkem .una{border-top:3px solid #c21f1f;padding-top:14px;margin-top:18px}#tkem .una:first-of-type{border:0;margin:0;padding:0}
 #tkeb:focus-visible,#tkea:focus-visible,#tkem :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .tkep{position:absolute;transform:translate(-50%,-20px);display:flex;flex-direction:column;align-items:center;cursor:pointer}.tkep i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#c21f1f;border:3px solid #fff;box-shadow:0 0 0 2px #c21f1f}.tkep.vi i{background:#8a5a00;box-shadow:0 0 0 2px #8a5a00}.tkep svg{width:21px;height:21px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.tkep span{margin-top:4px;background:#fff;color:#111;border-radius:7px;padding:2px 7px;font:700 12px/1.25 system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 1px #0007}
-@media(prefers-color-scheme:dark){#tkem h2,#tkem .er{color:#ff9a90}#tkem h2.v{color:#86d9ab}#tkem h2.p{color:#f2b95f}}
+@media(prefers-color-scheme:dark){#tkem h2,#tkem .er{color:#ff9a90}#tkem h2.bien{color:#86d9ab}#tkem h2.p{color:#f2b95f}}
 @media(prefers-reduced-motion:no-preference){.tkep:not(.vi) i,#tkea.al{animation:tkel 1.1s ease-in-out infinite}@keyframes tkel{50%{box-shadow:0 0 0 9px #c21f1f55}}}`;
 let dlg=null;
 function estilo(){if(document.getElementById('tkems'))return;const s=document.createElement('style');s.id='tkems';s.textContent=CSS;document.head.appendChild(s)}
@@ -184,8 +184,8 @@ async function empuja(){
 const cambiar=(x,o)=>rest('POST',':commit',{writes:[{update:{name:NOM+'proyectos/'+x.pid+'/emerg/'+x.id,fields:Object.fromEntries(Object.keys(o).map(k=>[k,aV(o[k])]))},updateMask:{fieldPaths:Object.keys(o)},updateTransforms:[{fieldPath:'tu',setToServerValue:'REQUEST_TIME'}]}]});
 function estado(solo){
   const x=X;if(!x)return;const s=x.can?['','Cancelada','Usted avisó que fue una falsa alarma'+(x.falta?'. El aviso se enviará cuando haya señal.':'.')]
-    :x.est==='cerrada'?['v','Emergencia cerrada','El responsable la dio por atendida. Si todavía necesita ayuda, envíe otra o llame al 9-1-1.']
-    :x.est==='vista'?['v','Vista por el responsable','El responsable la vio'+(x.tv?' a las '+hora(x.tv):'')+'. Siga atento a la radio y al teléfono.']
+    :x.est==='cerrada'?["bien",'Emergencia cerrada','El responsable la dio por atendida. Si todavía necesita ayuda, envíe otra o llame al 9-1-1.']
+    :x.est==='vista'?["bien",'Vista por el responsable','El responsable la vio'+(x.tv?' a las '+hora(x.tv):'')+'. Siga atento a la radio y al teléfono.']
     :x.est==='nueva'?['','Enviada, todavía sin ver','Se envió a las '+hora(x.te)+'. El responsable la ve cuando tiene el mapa abierto o el modo guardia activado. Si no responde pronto, use también el SMS o el 9-1-1.']
     :x.no==='no'?['p','SIN ENVIAR','La nube no la aceptó. Puede que el responsable haya retirado el acceso a este mapa. Pida ayuda por SMS o al 9-1-1.']
     :x.no?['p','SIN ENVIAR','No hay internet. '+(x.nat?'Se seguirá intentando aunque cierre el mapa o bloquee el teléfono.':'Se seguirá intentando mientras este mapa esté abierto.')+' Un SMS puede salir aunque no haya internet, si hay señal de celular.']:['p','Enviando…','Espere un momento.'];
@@ -253,7 +253,7 @@ function lista(){
   if(!R.l.length){if(dlg&&dlg.open&&q('.una'))dlg.close();return}
   const tel=t=>reT.test(t||'')?'<a href="tel:'+t+'">'+t+'</a>':'';
   ventana(R.l.map(x=>{const f=(a,b)=>b?'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>':'',I=' data-i="'+esc(x.id)+'"';
-    if(x.can)return'<section class="una"'+I+'><h2 class="v">'+ICO+'Falsa alarma</h2><p>'+esc(x.nom)+' canceló su emergencia ('+esc(nomT(x.tipo).toLowerCase())+'). Si tiene dudas, confírmelo por radio o teléfono'+(tel(x.tel)?': '+tel(x.tel):'')+'.</p><button type="button" class="b k" data-a="cer">Entendido</button></section>';
+    if(x.can)return'<section class="una"'+I+'><h2 class="bien">'+ICO+'Falsa alarma</h2><p>'+esc(x.nom)+' canceló su emergencia ('+esc(nomT(x.tipo).toLowerCase())+'). Si tiene dudas, confírmelo por radio o teléfono'+(tel(x.tel)?': '+tel(x.tel):'')+'.</p><button type="button" class="b k" data-a="cer">Entendido</button></section>';
     return'<section class="una"'+I+'><h2'+(x.est==='vista'?' class="p"':'')+'>'+ICO+esc(nomT(x.tipo))+'</h2><p>'+esc(x.nom)+', '+hace(x.t)+' ('+hora(x.t)+')'+(x.t-x.tl>120000?'. Ocurrió a las '+hora(x.tl)+'; llegó tarde por falta de señal':'')+'.</p>'+(x.txt?'<p style="font-size:17px"><b>'+esc(x.txt)+'</b></p>':'')
      +'<dl>'+f('Personas',personas(x.cant))+f('Necesitan',esc(x.rec))+f('Lugar',punto(x)?(+x.lat).toFixed(6)+', '+(+x.lng).toFixed(6)+(x.don==='punto'?'<br>(punto marcado en el mapa)':'<br>(±'+Math.round(x.ac||0)+' m)'):'Sin ubicación')+f('Teléfono',tel(x.tel))+f('Contacto de emergencia',x.ecn?esc(x.ecn)+(x.ecr?', '+esc(x.ecr):'')+(tel(x.ecc)?'<br>'+tel(x.ecc):'')+(x.ecm?'<br>'+esc(x.ecm):''):'')+'</dl>'
      +(x.est==='nueva'?'<button type="button" class="b r" autofocus data-a="rec">Recibido, estoy atendiendo</button>':'<p class="m" style="margin:10px 0 0">Recibida'+(x.tv?' a las '+hora(x.tv):'')+'. '+esc(x.nom.split(' ')[0])+' ve que usted ya la vio.</p>')
@@ -275,7 +275,7 @@ const rato=t=>t&&Date.now()-t<864e5?(Date.now()-t<9e4?'hace un momento':'hace '+
 async function guardia(aviso){
   if(!R||!GUA)return;estilo();let e;try{e=await NAT.guardiaEstado()}catch(x){e={pids:''}}
   const on=String(e.pids||'').split(',').includes(R.pid);
-  ventana('<h2 class="'+(on?'v':'')+'" id="tkgt">'+ICO+'Modo guardia'+(on?' activado':'')+'</h2><p>'+(on?'Este teléfono revisa cada minuto si alguien pidió ayuda en este mapa. Última revisión: <b>'+rato(e.ult)+'</b>.':'Este teléfono revisará cada minuto si alguien pidió ayuda en este mapa, aunque esté bloqueado o use otra app. Si llega una emergencia, suena como alarma hasta que usted la reciba o la silencie.')+'</p>'
+  ventana('<h2 class="'+(on?'bien':'')+'" id="tkgt">'+ICO+'Modo guardia'+(on?' activado':'')+'</h2><p>'+(on?'Este teléfono revisa cada minuto si alguien pidió ayuda en este mapa. Última revisión: <b>'+rato(e.ult)+'</b>.':'Este teléfono revisará cada minuto si alguien pidió ayuda en este mapa, aunque esté bloqueado o use otra app. Si llega una emergencia, suena como alarma hasta que usted la reciba o la silencie.')+'</p>'
     +'<p class="m">Necesita señal de internet y gasta algo más de batería. Se apaga a las 24 horas, y también si apaga o reinicia el teléfono. No reemplaza la radio.</p>'
     +(e.optimizada?'<p class="m"><b>Recomendado:</b> en los ajustes de la app, ponga la batería en «Sin restricciones». Así Android no lo detiene.</p><button type="button" class="b" data-a="aj">Abrir ajustes</button>':'')
     +'<p class="er" role="alert">'+esc(aviso||'')+'</p><button type="button" class="b" data-a="pr">Probar la alarma (5 segundos)</button><button type="button" class="b '+(on?'':'k')+'" data-a="'+(on?'off':'on')+'">'+(on?'Desactivar':'Activar modo guardia')+'</button><button type="button" class="b" data-a="x">Volver al mapa</button>');
