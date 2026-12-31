@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 
 /**
  * Envía la ubicación de la persona al responsable del mapa, con las mismas reglas que ubic.js: se anota seguido, pero se
- * envía cada 5 minutos en movimiento y cada 15 si está quieta. No usa nada de Android, para poder probarlo aparte.
+ * envía cada 2 minutos en movimiento y cada 5 si está quieta. No usa nada de Android, para poder probarlo aparte.
  * «config» lo escribe la app al empezar; «estado» lo escribe este proceso y la app solo lo lee.
  */
 final class UbicEnvio {
@@ -33,7 +33,7 @@ final class UbicEnvio {
 
     String firestore = "https://firestore.googleapis.com/v1/projects/tkabi-app/databases/(default)/documents";
     String sesion = "https://securetoken.googleapis.com/v1/token";
-    long enMovimiento = 5 * MINUTO;
+    long enMovimiento = 2 * MINUTO, quieta = 5 * MINUTO;
 
     private final File fConfig, fEstado, fRecorrido;
     final Properties c = new Properties();
@@ -158,7 +158,7 @@ final class UbicEnvio {
         if (n < espera) return false;
         if (ult == 0) return true;
         boolean m = enviada == null || metros(enviada[0], enviada[1], ultima[0], ultima[1]) > 40;
-        return (m && d >= enMovimiento) || d >= 3 * enMovimiento;
+        return (m && d >= enMovimiento) || d >= quieta;
     }
 
     /** Hace un envío. Se llama fuera del hilo principal. */

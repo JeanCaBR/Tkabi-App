@@ -1,5 +1,5 @@
 /* Tkabi · ubicación en campo. Quien abre un mapa compartido puede enviar su posición al responsable, y solo él la ve.
-   Regla para no gastar la nube: el teléfono anota seguido, pero envía cada 5 minutos si se mueve y cada 15 si está quieto;
+   Regla para no gastar la nube: el teléfono anota seguido, pero envía cada 2 minutos si se mueve y cada 5 si está quieto; el mapa del responsable revisa cada minuto;
    cada persona ocupa un solo documento (proyectos/{p}/ubic/{persona}) con su última posición y un recorrido resumido.
    En la app de Android lo hace el servicio nativo (UbicEnvio.java, con las mismas reglas); aquí está la versión web. */
 (function(){
@@ -7,7 +7,7 @@
 if(window.TKUBI)return;
 const FS=window.TK_FS||'https://firestore.googleapis.com/v1/projects/tkabi-app/databases/(default)/documents',NOM='projects/tkabi-app/databases/(default)/documents/';
 const LLAVE='AIzaSyARjyJLE8Zl7452GX_ODzRpF73aenmpuD4',MIN=60000,HORAS=12*3600000,DIA=24*3600000;
-const T_MOV=window.TK_UBI_T||5*MIN,T_QUI=T_MOV*3,REP=Math.min(MIN,T_MOV);
+const T_MOV=window.TK_UBI_T||2*MIN,T_QUI=T_MOV*2.5,REP=Math.min(MIN,T_MOV);
 const B=()=>window.TKFB,esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const lee=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}},pon=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const dist=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.sqrt(x*x+y*y)*6371008.8};
@@ -61,6 +61,7 @@ async function empezar(v,perfil){
     const r=await TKNativo.ubicIniciar({pid:E.pid,uid:E.uid,nom:E.nom,org:E.org,titulo:E.nomP,refresco:B().refresco(),llave:LLAVE,hasta:E.hasta});
     E.nat=1;if(r&&r.optimizada)E.bat=1;
   }
+  abre=Date.now()+6000;setTimeout(pinta,6100);
   pon(K,E);correr();pinta();
 }
 function correr(){
@@ -120,6 +121,10 @@ const CSS=`
 #tkuc{position:absolute;left:10px;top:56px;z-index:890;display:flex;align-items:center;gap:8px;min-height:44px;max-width:min(68vw,330px);padding:4px 15px 4px 11px;border:0;border-radius:22px;background:var(--card);color:var(--pri);font:700 14px/1.2 system-ui,sans-serif;text-align:left;box-shadow:0 1px 6px #0006;cursor:pointer}
 #tkuc[hidden]{display:none}#tkuc svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#tkuc small{display:block;font-weight:500;font-size:12px;opacity:.85}
 #tkuc.si{background:#1f6b45;color:#fff}#tkuc.mal{background:#8a5a00;color:#fff}
+/* mientras comparte queda solo un ícono: verde si todo va bien, ámbar si no hay señal */
+#tkuc.mio:not(.abre){width:44px;padding:0;justify-content:center;border-radius:50%;opacity:.82}#tkuc.mio:not(.abre)>span{display:none}#tkuc.mio:active,#tkuc.mio:focus-visible{opacity:1}
+#tkuc i{position:absolute;right:0;top:0;width:13px;height:13px;box-sizing:border-box;border-radius:50%;border:2px solid #fff;background:#3ddc84}#tkuc.mal i{background:#ffb300}#tkuc.abre i{display:none}
+@media(prefers-reduced-motion:no-preference){#tkuc.si i{animation:tkpu 2.4s ease-in-out infinite}@keyframes tkpu{50%{transform:scale(.6)}}}
 body.conub .leaflet-top.leaflet-left{margin-top:58px}
 dialog#tkud{width:min(94vw,430px);max-height:90vh;overflow:auto;border:0;border-radius:20px;padding:20px;background:var(--card);color:var(--ink)}dialog#tkud::backdrop{background:#0009}
 #tkud h2{margin:0 0 8px;font:700 20px/1.25 system-ui,sans-serif;overflow-wrap:anywhere}#tkud p{margin:0 0 10px;font-size:15px;line-height:1.45}#tkud ul{margin:0 0 12px;padding-left:20px;font-size:15px;line-height:1.45}#tkud li{margin:0 0 5px}
@@ -129,10 +134,13 @@ dialog#tkud{width:min(94vw,430px);max-height:90vh;overflow:auto;border:0;border-
 #tkuc:focus-visible,.tkb:focus-visible,#tkpp button:focus-visible,#tkpb:focus-visible{outline:3px solid var(--acc);outline-offset:1px}`;
 const estilo=()=>{if(document.getElementById('tkubs'))return;const s=document.createElement('style');s.id='tkubs';s.textContent=CSS+CSS2;document.head.appendChild(s)};
 const ICO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="2.500"/><path d="M12 21s-6-5.500-6-11a6 6 0 0 1 12 0c0 5.500-6 11-6 11z"/><path d="M3 6.500a10 10 0 0 0 0 7M21 6.500a10 10 0 0 1 0 7"/></svg>';
+let abre=0; /* al activarla se lee completo unos segundos y luego se encoge */
 function pinta(){
   if(!V)return;const mio=activo()&&E.pid===V.pid,ver=mio||V.ubi;chip.hidden=!ver;document.body.classList.toggle('conub',ver);if(!ver)return;
-  chip.className=mio?(E.sin&&(!E.ult||Date.now()-E.ult>T_QUI)?'mal':'si'):'';
-  chip.innerHTML=ICO+'<span>'+(mio?'Compartiendo ubicación<small>'+(E.ult?'Enviada '+hace(E.ult):E.sin?'Sin señal: se enviará después':'Buscando su posición…')+'</small>':'Compartir mi ubicación')+'</span>';
+  const mal=mio&&E.sin&&(!E.ult||Date.now()-E.ult>T_QUI),est=mio?(E.ult?'Enviada '+hace(E.ult):E.sin?'Sin señal: se enviará después':'Buscando su posición…'):'';
+  chip.className=mio?'mio '+(mal?'mal':'si')+(Date.now()<abre?' abre':''):'';
+  if(mio)chip.setAttribute('aria-label','Compartiendo su ubicación. '+est+(mal?'. Sin señal':'')+'. Toque para ver o detener');else chip.removeAttribute('aria-label');
+  chip.innerHTML=ICO+'<span>'+(mio?'Compartiendo ubicación<small>'+est+'</small>':'Compartir mi ubicación')+'</span>'+(mio?'<i></i>':'');
 }
 function ventana(h,on){
   if(!dlg){dlg=document.createElement('dialog');dlg.id='tkud';document.body.appendChild(dlg)}
@@ -151,7 +159,7 @@ async function tocar(){
     if(!u.verificado){confirmar(u);return}
     const p=await B().perfil(u.uid);
     if(!p||String(p.nom||'').length<2){ventana('<h2>Complete su perfil</h2><p>Falta su nombre. Es lo que verá el responsable del mapa.</p><a class="tkb p" href="../?volver='+encodeURIComponent(location.search)+'">Completar mis datos</a>'+NO,()=>0);return}
-    ventana('<h2>¿Compartir su ubicación?</h2><p>La recibirá <b>solo el responsable de «'+esc(V.nom)+'»</b>. Las demás personas que ven el mapa no la reciben.</p><ul><li>Verá su nombre ('+esc(p.nom)+(p.org?', '+esc(p.org):'')+'), su posición y el recorrido desde que la active.</li><li>'+(NAT?'Tkabi App recopila su ubicación <b>incluso con la app cerrada o el teléfono bloqueado</b>, hasta que usted la detenga.':'<b>Mantenga este mapa abierto y la pantalla encendida.</b> Con el teléfono bloqueado solo funciona en la app de Android.')+'</li><li>Se envía cada pocos minutos. Sin señal se guarda y se envía después.</li><li>Termina cuando toque «Detener», o sola a las 12 horas.</li></ul><p class="m">No sustituye la radio ni el control del personal.</p><p class="er" role="alert"></p><button type="button" class="tkb p" data-u="s">Compartir mi ubicación</button>'+NO,async(a,b)=>{
+    ventana('<h2>¿Compartir su ubicación?</h2><p>La recibirá <b>solo el responsable de «'+esc(V.nom)+'»</b>. Las demás personas que ven el mapa no la reciben.</p><ul><li>Verá su nombre ('+esc(p.nom)+(p.org?', '+esc(p.org):'')+'), su posición y el recorrido desde que la active.</li><li>'+(NAT?'Tkabi App recopila su ubicación <b>incluso con la app cerrada o el teléfono bloqueado</b>, hasta que usted la detenga.':'<b>Mantenga este mapa abierto y la pantalla encendida.</b> Con el teléfono bloqueado solo funciona en la app de Android.')+'</li><li>Se envía sola: cada 2 minutos si se mueve y cada 5 si está quieto. Sin señal se guarda y se envía después.</li><li>Termina cuando toque «Detener», o sola a las 12 horas.</li></ul><p class="m">No sustituye la radio ni el control del personal.</p><p class="er" role="alert"></p><button type="button" class="tkb p" data-u="s">Compartir mi ubicación</button>'+NO,async(a,b)=>{
       b.disabled=true;err('');
       try{await empezar(V,p);dlg.close();if(E.bat&&!lee('tkabi-bateria',0)){pon('tkabi-bateria',1);ventana('<h2>Un ajuste recomendado</h2><p>Para que el teléfono no detenga el envío con la pantalla bloqueada, ponga la batería de Tkabi App en «Sin restricciones».</p><button type="button" class="tkb p" data-u="a">Abrir ajustes</button><button type="button" class="tkb" data-u="x">Después</button>',()=>{dlg.close();TKNativo.ajustes()})}}
       catch(e){E=null;pon(K,null);b.disabled=false;err(e.message||'No se pudo activar.')}
@@ -167,7 +175,7 @@ function confirmar(u){
 }
 function suya(){
   const e=E,esp=e.ult&&Date.now()-e.ult<MIN;
-  ventana('<h2>Está compartiendo su ubicación</h2><p>El responsable de «'+esc(e.nomP)+'» la recibe. '+(e.ult?'Última enviada: '+hace(e.ult)+'.':'Todavía no se envía la primera.')+'</p><p class="m">Termina sola '+new Date(e.hasta).toLocaleString('es-CR',{weekday:'long',hour:'numeric',minute:'2-digit'})+'</p><p class="er" role="alert"></p><button type="button" class="tkb p" data-u="y"'+(esp?' disabled':'')+'>'+(esp?'Enviada hace un momento':'Enviar ahora')+'</button><button type="button" class="tkb d" data-u="d">Detener</button><button type="button" class="tkb" data-u="x">Cerrar</button>',async(a,b)=>{
+  ventana('<h2>Está compartiendo su ubicación</h2><p>El responsable de «'+esc(e.nomP)+'» la recibe. '+(e.ult?'Última enviada: '+hace(e.ult)+'.':'Todavía no se envía la primera.')+'</p><p class="m">Se envía sola cada 2 minutos si se mueve, y cada 5 si está quieto. No hace falta tocar nada. Termina '+new Date(e.hasta).toLocaleString('es-CR',{weekday:'long',hour:'numeric',minute:'2-digit'})+'</p><p class="er" role="alert"></p><button type="button" class="tkb p" data-u="y"'+(esp?' disabled':'')+'>'+(esp?'Enviada hace un momento':'Enviar ahora')+'</button><button type="button" class="tkb d" data-u="d">Detener</button><button type="button" class="tkb" data-u="x">Cerrar</button>',async(a,b)=>{
     if(a==='d'){parar('');dlg.close();toast('Ya no comparte su ubicación',3000);return}
     b.disabled=true;b.textContent='Enviando…';const t=e.ult;
     if(NAT){await TKNativo.ubicAhora().catch(()=>0);for(let i=0;i<8&&E&&E.ult===t;i++){await new Promise(r=>setTimeout(r,1000));await paso()}}else await paso(true);
@@ -249,13 +257,13 @@ function dibuja(){
 function lista(){
   const P=document.getElementById('tkpp');if(!P||P.hidden)return;const y=P.querySelector('.l').scrollTop;
   P.querySelector('.l').innerHTML=(R.err?'<div class="e">'+esc(R.err)+'</div>':'')+(orden().map(x=>'<div class="r" data-i="'+esc(x.id)+'"><i class="tkav'+(x.fin?' f':'')+'" style="--c:'+color(x)+';font-style:normal">'+esc(inic(x.nom))+'</i><span><b>'+esc(x.nom)+'</b>'+(x.org?'<small>'+esc(x.org)+'</small>':'')+'<small class="t">'+(x.fin?'Terminó, '+hace(x.tg):hace(x.tg).replace('h','H')+', ±'+Math.round(x.ac||0)+' m')+'</small></span><button type="button" data-p="v">Ver</button><button type="button" class="x" data-p="q" aria-label="Retirar a '+esc(x.nom)+'">Retirar</button></div>').join('')||(R.err?'':'<div class="e">Todavía nadie comparte su ubicación. Las personas con el código QR de este mapa verán el botón «Compartir mi ubicación»; necesitan una cuenta con el correo confirmado.</div>'));
-  P.querySelector('.l').scrollTop=y;P.querySelector('[data-p=r]').textContent=R.rec?'Ocultar recorridos':'Ver recorridos';
+  P.querySelector('.l').scrollTop=y;P.querySelector('.rv').textContent='Se actualiza sola cada minuto'+(R.ult?' (revisada '+hace(R.ult)+').':'.');P.querySelector('[data-p=r]').textContent=R.rec?'Ocultar recorridos':'Ver recorridos';
 }
 function panelP(v){
   let P=document.getElementById('tkpp');if(!P&&!v)return;
   if(!P){
     P=document.createElement('section');P.id='tkpp';P.setAttribute('aria-label','Personal en campo');
-    P.innerHTML='<header><h2>Personal en campo</h2><button type="button" data-p="a">Actualizar</button><button type="button" class="c" data-p="c" aria-label="Cerrar">✕</button></header><p class="n">Verde: hasta 20 min. Naranja: hasta 45 min. Rojo: más de 45 min, puede estar sin señal. No sustituye la radio.</p><div class="l"></div><footer><button type="button" data-p="r">Ver recorridos</button><button type="button" data-p="o">Dejar de recibir</button></footer>';
+    P.innerHTML='<header><h2>Personal en campo</h2><button type="button" data-p="a">Actualizar</button><button type="button" class="c" data-p="c" aria-label="Cerrar">✕</button></header><p class="n"><b class="rv"></b> Verde: hasta 20 min. Naranja: hasta 45 min. Rojo: más de 45 min, puede estar sin señal. No sustituye la radio.</p><div class="l"></div><footer><button type="button" data-p="r">Ver recorridos</button><button type="button" data-p="o">Dejar de recibir</button></footer>';
     document.body.appendChild(P);
     P.onclick=async e=>{
       const b=e.target.closest('[data-p]');if(!b)return;const a=b.dataset.p,w=b.closest('.r'),x=w&&R.l.find(z=>z.id===w.dataset.i);
