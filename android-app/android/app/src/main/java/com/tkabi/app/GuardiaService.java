@@ -39,8 +39,8 @@ import java.util.Properties;
 public class GuardiaService extends Service {
 
     static final String SILENCIO = "silencio", RECIBIDO = "recibido", PRUEBA = "prueba";
-    private static final int AVISO = 42, SIN_SENAL = 43, ENVIO = 44, FIN = 45;
-    private static final String CANAL = "guardia", CANAL_ALARMA = "emergencia", CANAL_AVISO = "guardia-avisos";
+    private static final int AVISO = 42, SIN_SENAL = 43, ENVIO = 44, FIN = 45, PROBAR = 46;
+    static final String CANAL = "guardia", CANAL_ALARMA = "emergencia2", CANAL_AVISO = "guardia-avisos";
 
     private HandlerThread hilo;
     private Handler h;
@@ -64,11 +64,14 @@ public class GuardiaService extends Service {
         NotificationChannel a = new NotificationChannel(CANAL, "Modo guardia", NotificationManager.IMPORTANCE_LOW);
         a.setDescription("Se muestra mientras Tkabi App espera emergencias o envía la suya");
         nm.createNotificationChannel(a);
-        // el sonido lo pone el servicio con el volumen de la alarma, para que suene aunque el teléfono esté en silencio
+        // la alarma continua la pone el servicio. El canal también lleva sonido y vibración propios: algunos teléfonos
+        // tratan como «silencioso» el que no los tiene y no lo muestran en la pantalla
+        nm.deleteNotificationChannel("emergencia");
         NotificationChannel b = new NotificationChannel(CANAL_ALARMA, "Emergencias", NotificationManager.IMPORTANCE_HIGH);
         b.setDescription("Alguien pidió ayuda en un mapa suyo");
-        b.setSound(null, null);
-        b.enableVibration(false);
+        b.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+        b.enableVibration(true);
+        b.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(b);
         NotificationChannel c = new NotificationChannel(CANAL_AVISO, "Avisos de guardia", NotificationManager.IMPORTANCE_HIGH);
         c.setDescription("Pérdida de señal, fin de la guardia y respuesta a su emergencia");
@@ -97,6 +100,9 @@ public class GuardiaService extends Service {
         h.post(() -> {
             if (a.equals(PRUEBA)) {
                 pruebaHasta = System.currentTimeMillis() + 5000;
+                nm().notify(PROBAR, base(CANAL_ALARMA, "Prueba de emergencia", "Así le avisará Tkabi App. Si ve este aviso y lo escucha, todo está bien.", null)
+                    .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM).setColor(0xFFC21F1F)
+                    .setAutoCancel(true).setTimeoutAfter(5 * Guardia.MINUTO).build());
                 sonar();
                 h.postDelayed(() -> {
                     pruebaHasta = 0;
