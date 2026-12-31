@@ -452,8 +452,27 @@ public class TkabiNativoPlugin extends Plugin {
         } catch (IOException e) {
             r.put("ult", 0);
         }
+        r.put("avisos", problemaAvisos());
         r.put("optimizada", !((PowerManager) getContext().getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(getContext().getPackageName()));
         call.resolve(r);
+    }
+
+    /** Qué impide que el teléfono muestre o haga sonar una emergencia: «app», «canal», «molestar» o nada. */
+    private String problemaAvisos() {
+        android.app.NotificationManager nm = (android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+        if (!nm.areNotificationsEnabled()) return "app";
+        android.app.NotificationChannel c = nm.getNotificationChannel(GuardiaService.CANAL_ALARMA);
+        if (c != null && c.getImportance() < android.app.NotificationManager.IMPORTANCE_HIGH) return "canal";
+        int f = nm.getCurrentInterruptionFilter();
+        return f == android.app.NotificationManager.INTERRUPTION_FILTER_ALL || f == android.app.NotificationManager.INTERRUPTION_FILTER_UNKNOWN ? "" : "molestar";
+    }
+
+    /** Ajustes de notificaciones de esta app. */
+    @PluginMethod
+    public void ajustesAvisos(PluginCall call) {
+        getContext().startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getContext().getPackageName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        call.resolve();
     }
 
     @PluginMethod

@@ -272,16 +272,19 @@ function lista(){
 }
 /* modo guardia (solo en la app de Android): el teléfono del dueño revisa cada minuto, también bloqueado, y suena como alarma */
 const rato=t=>t&&Date.now()-t<864e5?(Date.now()-t<9e4?'hace un momento':'hace '+Math.round((Date.now()-t)/6e4)+' min'):'todavía no';
+const AV={app:'Las notificaciones de Tkabi App están apagadas en este teléfono.',canal:'Los avisos de «Emergencias» están en silencio o apagados en este teléfono.',molestar:'Este teléfono está en «No molestar». Puede que la emergencia no suene.'};
 async function guardia(aviso){
   if(!R||!GUA)return;estilo();let e;try{e=await NAT.guardiaEstado()}catch(x){e={pids:''}}
   const on=String(e.pids||'').split(',').includes(R.pid);
   ventana('<h2 class="'+(on?'bien':'')+'" id="tkgt">'+ICO+'Modo guardia'+(on?' activado':'')+'</h2><p>'+(on?'Este teléfono revisa cada minuto si alguien pidió ayuda en este mapa. Última revisión: <b>'+rato(e.ult)+'</b>.':'Este teléfono revisará cada minuto si alguien pidió ayuda en este mapa, aunque esté bloqueado o use otra app. Si llega una emergencia, suena como alarma hasta que usted la reciba o la silencie.')+'</p>'
     +'<p class="m">Necesita señal de internet y gasta algo más de batería. Se apaga a las 24 horas, y también si apaga o reinicia el teléfono. No reemplaza la radio.</p>'
+    +(AV[e.avisos]?'<p class="er" style="margin:0 0 10px">'+AV[e.avisos]+'</p>':'')
     +(e.optimizada?'<p class="m"><b>Recomendado:</b> en los ajustes de la app, ponga la batería en «Sin restricciones». Así Android no lo detiene.</p><button type="button" class="b" data-a="aj">Abrir ajustes</button>':'')
-    +'<p class="er" role="alert">'+esc(aviso||'')+'</p><button type="button" class="b" data-a="pr">Probar la alarma (5 segundos)</button><button type="button" class="b '+(on?'':'k')+'" data-a="'+(on?'off':'on')+'">'+(on?'Desactivar':'Activar modo guardia')+'</button><button type="button" class="b" data-a="x">Volver al mapa</button>');
+    +'<p class="er" role="alert">'+esc(aviso||'')+'</p><button type="button" class="b" data-a="pr">Probar la alarma (5 segundos)</button>'+(NAT.ajustesAvisos?'<p class="m" id="tkpr" hidden style="margin:8px 0 0">Debe sonar y debe aparecer «Prueba de emergencia» arriba, en las notificaciones. Si no aparece, toque «Notificaciones del teléfono» y permita sonido, avisos emergentes y pantalla de bloqueo.</p><button type="button" class="b" data-a="no">Notificaciones del teléfono</button>':'')+'<button type="button" class="b '+(on?'':'k')+'" data-a="'+(on?'off':'on')+'">'+(on?'Desactivar':'Activar modo guardia')+'</button><button type="button" class="b" data-a="x">Volver al mapa</button>');
   dlg.onclick=async z=>{const b=z.target.closest('button');if(!b)return;const a=b.dataset.a;
     if(a==='x')dlg.close();else if(a==='aj')NAT.ajustes();
-    else if(a==='pr')NAT.guardiaOrden({orden:'prueba'}).catch(x=>{q('.er').textContent=x.message});
+    else if(a==='no')NAT.ajustesAvisos();
+    else if(a==='pr'){if(q('#tkpr'))q('#tkpr').hidden=false;NAT.guardiaOrden({orden:'prueba'}).catch(x=>{q('[role=alert]').textContent=x.message})}
     else if(a==='off'){b.disabled=true;await NAT.guardiaDetener({pid:R.pid}).catch(()=>0);guardia()}
     else if(a==='on'){b.disabled=true;b.textContent='Activando…';try{
       await cargarSDK();const u=B().usuario();if(!u||u.anonimo)throw new Error('Entre con la cuenta dueña del proyecto.');
