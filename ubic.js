@@ -297,5 +297,5 @@ async function activar(v){
 }
 window.TKUBI={visor,mando,activar,borrarTodas,borrarMias,parar:()=>{if(E)parar('')},activo,
   hayMando:()=>!!R,recibe:()=>!!(R&&R.on),abrir:()=>panelP(true),cerrar:()=>{const P=document.getElementById('tkpp');if(P&&!P.hidden){panelP(false);return true}return false},
-  _r:{rest,aV,deD,sdk:cargarSDK,esc,hace,lee,pon,NOM},_:{sumar,cadena,trazo,hace,inic}};
+  _r:{LLAVE,rest,aV,deD,sdk:cargarSDK,esc,hace,lee,pon,NOM},_:{sumar,cadena,trazo,hace,inic}};
 })();

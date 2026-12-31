@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 if(window.TKEMER||!window.TKUBI)return;
-const{rest,aV,deD,sdk:cargarSDK,esc,hace,lee,pon,NOM}=TKUBI._r,B=()=>window.TKFB,NAT=window.TKNativo||null;
+const{rest,aV,deD,sdk:cargarSDK,esc,hace,lee,pon,NOM}=TKUBI._r,B=()=>window.TKFB,NAT=window.TKNativo||null,GUA=!!(NAT&&NAT.guardiaIniciar),COLN=!!(NAT&&NAT.emerEncolar);
 const CADA=window.TK_EME_T||30000,DIA=864e5,YO='tkabi-emer-yo',COLA='tkabi-emer';
 const TIPOS=[['cortadura','Cortadura'],['picadura','Picadura'],['serpiente','Mordedura de serpiente'],['calor','Golpe de calor'],['desmayo','Desmayo'],['quemadura','Quemadura'],['golpe','Golpe o caída'],['humo','Le cuesta respirar'],['atrapados','Atrapados'],['perdidos','Perdidos'],['otra','Otra']];
 const RECS=['Paramédico','Camilla','Agua','Vehículo','Más personal','Rescate'];
@@ -24,7 +24,7 @@ const CSS=`
 #tkeb.v{background:#1f6b45}#tkeb.p{background:#8a5a00}#tkeb[hidden],#tkea[hidden]{display:none}
 #tkes{position:absolute;left:10px;right:10px;top:56px;z-index:1190;padding:10px 14px;border-radius:12px;background:#8a5a00;color:#fff;font:600 14px/1.35 system-ui,sans-serif}#tkes[hidden]{display:none}
 dialog#tkem{width:min(96vw,460px);max-height:94vh;max-height:94dvh;overflow:auto;border:0;border-radius:20px;padding:18px;background:var(--card);color:var(--ink);font-family:system-ui,sans-serif}dialog#tkem::backdrop{background:#000a}
-#tkem h2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:700 21px/1.25 system-ui,sans-serif;color:#c21f1f}#tkem h2.v{color:#1f6b45}#tkem h2.p{color:#8a5a00}
+#tkem h2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:700 21px/1.25 system-ui,sans-serif;color:#c21f1f}#tkem h2.bien{color:#1f6b45}#tkem h2.p{color:#8a5a00}
 #tkem p{margin:0 0 10px;font-size:15px;line-height:1.45}#tkem .m{font-size:13.5px;color:var(--mut)}#tkem .h{margin:14px 0 6px;font-weight:700;font-size:15px}
 #tkem .er{color:#c21f1f;font-weight:600;font-size:15px;margin:10px 0 0}#tkem .er:empty{display:none}
 #tkem .g{display:flex;flex-wrap:wrap;gap:7px}#tkem .g button{min-height:46px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
@@ -37,7 +37,7 @@ dialog#tkem{width:min(96vw,460px);max-height:94vh;max-height:94dvh;overflow:auto
 #tkem .una{border-top:3px solid #c21f1f;padding-top:14px;margin-top:18px}#tkem .una:first-of-type{border:0;margin:0;padding:0}
 #tkeb:focus-visible,#tkea:focus-visible,#tkem :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .tkep{position:absolute;transform:translate(-50%,-20px);display:flex;flex-direction:column;align-items:center;cursor:pointer}.tkep i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#c21f1f;border:3px solid #fff;box-shadow:0 0 0 2px #c21f1f}.tkep.vi i{background:#8a5a00;box-shadow:0 0 0 2px #8a5a00}.tkep svg{width:21px;height:21px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.tkep span{margin-top:4px;background:#fff;color:#111;border-radius:7px;padding:2px 7px;font:700 12px/1.25 system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 1px #0007}
-@media(prefers-color-scheme:dark){#tkem h2,#tkem .er{color:#ff9a90}#tkem h2.v{color:#86d9ab}#tkem h2.p{color:#f2b95f}}
+@media(prefers-color-scheme:dark){#tkem h2,#tkem .er{color:#ff9a90}#tkem h2.bien{color:#86d9ab}#tkem h2.p{color:#f2b95f}}
 @media(prefers-reduced-motion:no-preference){.tkep:not(.vi) i,#tkea.al{animation:tkel 1.1s ease-in-out infinite}@keyframes tkel{50%{box-shadow:0 0 0 9px #c21f1f55}}}`;
 let dlg=null;
 function estilo(){if(document.getElementById('tkems'))return;const s=document.createElement('style');s.id='tkems';s.textContent=CSS;document.head.appendChild(s)}
@@ -93,7 +93,7 @@ function formulario(){
   const u=B()&&B().usuario&&B().usuario();if(u&&!u.anonimo&&!y.nom&&B().perfil)B().perfil(u.uid).then(p=>{if(p&&p.nom&&F&&q('#en')&&!q('#en').value){pon('tkabi-perfil:'+u.uid,p);F.y=yo();q('#en').value=p.nom;if(p.tel)q('#et').value=p.tel;nota()}}).catch(()=>0);
   const chips=(l,a,on)=>'<div class="g">'+l.map(x=>'<button type="button" data-'+a+'="'+esc(x[0])+'" aria-pressed="'+on(x[0])+'">'+esc(x[1])+'</button>').join('')+'</div>';
   const voz=NAT&&NAT.dictar||window.SpeechRecognition||window.webkitSpeechRecognition;
-  ventana('<h2>'+ICO+'Pedir ayuda</h2><p>'+(V.drv?'Se prepara un mensaje para el responsable de «'+esc(V.nom)+'». Usted lo envía por SMS o WhatsApp.':'La recibe el responsable de «'+esc(V.nom)+'» cuando tiene el mapa abierto. Si es grave, llame también al 9-1-1.')+'</p><a class="b r" href="tel:911" style="margin-top:0">Llamar al 9-1-1</a>'
+  ventana('<h2>'+ICO+'Pedir ayuda</h2><p>'+(V.drv?'Se prepara un mensaje para el responsable de «'+esc(V.nom)+'». Usted lo envía por SMS o WhatsApp.':'La recibe el responsable de «'+esc(V.nom)+'» cuando tiene el mapa abierto o el modo guardia activado. Si es grave, llame también al 9-1-1.')+'</p><a class="b r" href="tel:911" style="margin-top:0">Llamar al 9-1-1</a>'
     +'<p class="h">¿Qué pasó?</p>'+chips(TIPOS,'t',k=>k===F.tipo)
     +'<p class="h">¿Cuántas personas necesitan ayuda?</p>'+chips([[1,'1'],[2,'2'],[3,'3'],[4,'4 o más'],[0,'No sé']],'c',k=>k===F.cant)
     +'<p class="h">¿Dónde?</p>'+chips([['aqui','Donde estoy'],['punto','Otro punto']],'d',k=>k===F.don)+'<p class="m" id="el" role="status" style="margin:7px 0 0"></p>'
@@ -156,9 +156,21 @@ async function subir(x){
   }
   throw{code:'no'};
 }
+/* en la app de Android, el teléfono sigue intentando aunque se cierre el mapa; los dos envíos usan el mismo número y no se duplican */
+async function encolar(x){
+  if(!COLN||x.nat||x.id||x.can)return;await cargarSDK();const u=B().usuario();if(!u||!B().refresco)return;
+  const id=u.uid+'_'+x.n,o=Object.assign({},x.o,{est:'nueva',can:false});
+  await NAT.emerEncolar({pid:x.pid,eid:id,tl:String(x.o.tl),refresco:B().refresco(),llave:TKUBI._r.LLAVE,cuerpo:JSON.stringify({writes:[{update:{name:NOM+'proyectos/'+x.pid+'/emerg/@EID@',fields:Object.fromEntries(Object.keys(o).map(k=>[k,aV(o[k])]))},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]})});
+  x.nat=1;if(X===x)guarda();if(x.can)NAT.emerQuitar().catch(()=>0);
+}
+async function delTelefono(x){
+  if(!x.nat||x.id)return;const r=await NAT.emerEstado().catch(()=>null);
+  if(r&&r.enviada&&r.tl===String(x.o.tl)&&!x.id){x.id=r.eid;x.n=+r.eid.split('_').pop();x.est='nueva';x.te=Date.now();delete x.no;pon('tkabi-emer-n',x.n)}
+}
 async function empuja(){
   const x=X;if(!x||oc||fin(x))return;oc=true;const a=x.est;
   try{
+    await encolar(x).catch(()=>0);await delTelefono(x);if(x.can){oc=false;return}
     if(!x.id){await subir(x);x.est='nueva';x.te=Date.now();delete x.no;pon('tkabi-emer-n',x.n);vibra([120,80,120])}
     else if(x.falta){await cambiar(x,x.falta);delete x.falta}
     if(x.id&&!document.hidden&&(!x.rev||Date.now()-x.rev>(Date.now()-x.te<72e5?Math.min(20000,CADA):60000))){
@@ -172,11 +184,11 @@ async function empuja(){
 const cambiar=(x,o)=>rest('POST',':commit',{writes:[{update:{name:NOM+'proyectos/'+x.pid+'/emerg/'+x.id,fields:Object.fromEntries(Object.keys(o).map(k=>[k,aV(o[k])]))},updateMask:{fieldPaths:Object.keys(o)},updateTransforms:[{fieldPath:'tu',setToServerValue:'REQUEST_TIME'}]}]});
 function estado(solo){
   const x=X;if(!x)return;const s=x.can?['','Cancelada','Usted avisó que fue una falsa alarma'+(x.falta?'. El aviso se enviará cuando haya señal.':'.')]
-    :x.est==='cerrada'?['v','Emergencia cerrada','El responsable la dio por atendida. Si todavía necesita ayuda, envíe otra o llame al 9-1-1.']
-    :x.est==='vista'?['v','Vista por el responsable','El responsable la vio'+(x.tv?' a las '+hora(x.tv):'')+'. Siga atento a la radio y al teléfono.']
-    :x.est==='nueva'?['','Enviada, todavía sin ver','Se envió a las '+hora(x.te)+'. El responsable la ve cuando tiene el mapa abierto. Si no responde pronto, use también el SMS o el 9-1-1.']
+    :x.est==='cerrada'?["bien",'Emergencia cerrada','El responsable la dio por atendida. Si todavía necesita ayuda, envíe otra o llame al 9-1-1.']
+    :x.est==='vista'?["bien",'Vista por el responsable','El responsable la vio'+(x.tv?' a las '+hora(x.tv):'')+'. Siga atento a la radio y al teléfono.']
+    :x.est==='nueva'?['','Enviada, todavía sin ver','Se envió a las '+hora(x.te)+'. El responsable la ve cuando tiene el mapa abierto o el modo guardia activado. Si no responde pronto, use también el SMS o el 9-1-1.']
     :x.no==='no'?['p','SIN ENVIAR','La nube no la aceptó. Puede que el responsable haya retirado el acceso a este mapa. Pida ayuda por SMS o al 9-1-1.']
-    :x.no?['p','SIN ENVIAR','No hay internet. Se seguirá intentando mientras este mapa esté abierto. Un SMS puede salir aunque no haya internet, si hay señal de celular.']:['p','Enviando…','Espere un momento.'];
+    :x.no?['p','SIN ENVIAR','No hay internet. '+(x.nat?'Se seguirá intentando aunque cierre el mapa o bloquee el teléfono.':'Se seguirá intentando mientras este mapa esté abierto.')+' Un SMS puede salir aunque no haya internet, si hay señal de celular.']:['p','Enviando…','Espere un momento.'];
   const h='<h2 id="ee" class="'+s[0]+'">'+ICO+esc(s[1])+'</h2><p role="status">'+esc(s[2])+'</p>'+(x.resp&&!x.can?'<p><b>Mensaje del responsable:</b> '+esc(x.resp)+'</p>':'')
     +'<dl><div><dt>Qué pasó</dt><dd>'+esc(nomT(x.o.tipo))+'</dd></div><div><dt>Personas</dt><dd>'+personas(x.o.cant)+'</dd></div><div><dt>Lugar</dt><dd>'+(x.o.lat!=null?x.o.lat.toFixed(5)+', '+x.o.lng.toFixed(5):'Sin ubicación')+'</dd></div></dl>'
     +(fin(x)?'<button type="button" class="b r" data-a="otra">Pedir ayuda de nuevo</button>':ayudaDirecta(x.o,!x.id)+(x.id?'<button type="button" class="b" data-a="ub">Enviar mi ubicación actual</button>':'')+'<button type="button" class="b" data-a="can">Fue una falsa alarma</button>')
@@ -184,7 +196,7 @@ function estado(solo){
   if(solo&&dlg.dataset.h===h)return;const y=dlg&&dlg.open?dlg.scrollTop:0;ventana(h);dlg.dataset.h=h;if(solo)dlg.scrollTop=y;
   dlg.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
     if(a==='x')dlg.close();else if(a==='otra'){X=null;guarda();pintaB();formulario()}
-    else if(a==='can'){if(!confirm('¿Avisar que fue una falsa alarma?'))return;x.can=true;if(x.id)x.falta={can:true};else if(x.no==='red')quizas(x);guarda();pintaB();estado();if(x.id)cambiar(x,{can:true}).then(()=>{delete x.falta;guarda();estado()}).catch(()=>reint(x))}
+    else if(a==='can'){if(!confirm('¿Avisar que fue una falsa alarma?'))return;x.can=true;await delTelefono(x);if(x.nat)NAT.emerQuitar().catch(()=>0);if(x.id)x.falta={can:true};else if(x.no!=='no')quizas(x);guarda();pintaB();estado();if(x.id)cambiar(x,{can:true}).then(()=>{delete x.falta;guarda();estado()}).catch(()=>reint(x))}
     else if(a==='ub'){b.disabled=true;b.textContent='Buscando GPS…';navigator.geolocation.getCurrentPosition(async p=>{const c=p.coords,n={lat:+c.latitude.toFixed(6),lng:+c.longitude.toFixed(6),ac:Math.round(c.accuracy),don:'aqui'};
       try{await cambiar(x,n);Object.assign(x.o,n);guarda();estado();q('.er').textContent='';q('p').textContent='Se envió su ubicación actual.'}catch(z){estado();q('.er').textContent='No se pudo enviar la ubicación. Intente de nuevo o use el SMS.'}},()=>{estado();q('.er').textContent='No se obtuvo la ubicación.'},{enableHighAccuracy:true,timeout:25000,maximumAge:5000})}
   };
@@ -193,7 +205,7 @@ function estado(solo){
 function reint(x){const t=setInterval(()=>{if(X!==x||!x.falta){clearInterval(t);return}cambiar(x,x.falta).then(()=>{delete x.falta;guarda();clearInterval(t)}).catch(()=>0)},15000)}
 
 /* se canceló sin confirmación de envío: por si había llegado y solo se perdió la respuesta, se comprueba y se cancela allá */
-function quizas(x){const t=setInterval(async()=>{try{await cargarSDK();const u=B().usuario();if(!u)return;const id=u.uid+'_'+x.n,d=await rest('GET','/proyectos/'+x.pid+'/emerg/'+id).then(deD).catch(e=>{if(e.code==='nada'||e.code==='no')return null;throw e});clearInterval(t);if(d&&d.tl===x.o.tl){x.id=id;await cambiar(x,{can:true}).catch(()=>{x.falta={can:true};reint(x)})}}catch(e){}},8000)}
+function quizas(x){let v=0;const t=setInterval(async()=>{try{await cargarSDK();const u=B().usuario();if(!u)return;const id=u.uid+'_'+x.n,d=await rest('GET','/proyectos/'+x.pid+'/emerg/'+id).then(deD).catch(e=>{if(e.code==='nada'||e.code==='no')return null;throw e});if(!d&&++v<3)return;clearInterval(t);if(d&&d.tl===x.o.tl){x.id=id;await cambiar(x,{can:true}).catch(()=>{x.falta={can:true};reint(x)})}}catch(e){}},8000)}
 
 /* ================= responsable del mapa ================= */
 let R=null,ctx=null;
@@ -241,7 +253,7 @@ function lista(){
   if(!R.l.length){if(dlg&&dlg.open&&q('.una'))dlg.close();return}
   const tel=t=>reT.test(t||'')?'<a href="tel:'+t+'">'+t+'</a>':'';
   ventana(R.l.map(x=>{const f=(a,b)=>b?'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>':'',I=' data-i="'+esc(x.id)+'"';
-    if(x.can)return'<section class="una"'+I+'><h2 class="v">'+ICO+'Falsa alarma</h2><p>'+esc(x.nom)+' canceló su emergencia ('+esc(nomT(x.tipo).toLowerCase())+'). Si tiene dudas, confírmelo por radio o teléfono'+(tel(x.tel)?': '+tel(x.tel):'')+'.</p><button type="button" class="b k" data-a="cer">Entendido</button></section>';
+    if(x.can)return'<section class="una"'+I+'><h2 class="bien">'+ICO+'Falsa alarma</h2><p>'+esc(x.nom)+' canceló su emergencia ('+esc(nomT(x.tipo).toLowerCase())+'). Si tiene dudas, confírmelo por radio o teléfono'+(tel(x.tel)?': '+tel(x.tel):'')+'.</p><button type="button" class="b k" data-a="cer">Entendido</button></section>';
     return'<section class="una"'+I+'><h2'+(x.est==='vista'?' class="p"':'')+'>'+ICO+esc(nomT(x.tipo))+'</h2><p>'+esc(x.nom)+', '+hace(x.t)+' ('+hora(x.t)+')'+(x.t-x.tl>120000?'. Ocurrió a las '+hora(x.tl)+'; llegó tarde por falta de señal':'')+'.</p>'+(x.txt?'<p style="font-size:17px"><b>'+esc(x.txt)+'</b></p>':'')
      +'<dl>'+f('Personas',personas(x.cant))+f('Necesitan',esc(x.rec))+f('Lugar',punto(x)?(+x.lat).toFixed(6)+', '+(+x.lng).toFixed(6)+(x.don==='punto'?'<br>(punto marcado en el mapa)':'<br>(±'+Math.round(x.ac||0)+' m)'):'Sin ubicación')+f('Teléfono',tel(x.tel))+f('Contacto de emergencia',x.ecn?esc(x.ecn)+(x.ecr?', '+esc(x.ecr):'')+(tel(x.ecc)?'<br>'+tel(x.ecc):'')+(x.ecm?'<br>'+esc(x.ecm):''):'')+'</dl>'
      +(x.est==='nueva'?'<button type="button" class="b r" autofocus data-a="rec">Recibido, estoy atendiendo</button>':'<p class="m" style="margin:10px 0 0">Recibida'+(x.tv?' a las '+hora(x.tv):'')+'. '+esc(x.nom.split(' ')[0])+' ve que usted ya la vio.</p>')
@@ -250,7 +262,7 @@ function lista(){
      +'<button type="button" class="b" data-a="cop">Copiar los datos</button>'+(x.est==='vista'?'<button type="button" class="b" data-a="cer">Cerrar la emergencia</button>':'')+'</section>'}).join('')
     +'<p class="er" role="alert"></p><a class="b r" href="tel:911" style="margin-top:18px">Llamar al 9-1-1</a><button type="button" class="b" data-a="x">Volver al mapa</button>');
   dlg.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a==='x'){dlg.close();return}const s=b.closest('.una'),x=R.l.find(z=>z.id===s.dataset.i);if(!x)return;
-    const pone=async(o,t)=>{b.disabled=true;try{await rest('POST',':commit',{writes:[{update:{name:NOM+'proyectos/'+R.pid+'/emerg/'+x.id,fields:Object.fromEntries(Object.keys(o).map(k=>[k,aV(o[k])]))},updateMask:{fieldPaths:Object.keys(o)},updateTransforms:[{fieldPath:t,setToServerValue:'REQUEST_TIME'}]}]});Object.assign(x,o);x[t]=Date.now();return true}catch(z){b.disabled=false;q('.er').textContent=z.message||'No se pudo enviar.';q('.er').scrollIntoView({block:'center'});return false}};
+    const pone=async(o,t)=>{b.disabled=true;try{await rest('POST',':commit',{writes:[{update:{name:NOM+'proyectos/'+R.pid+'/emerg/'+x.id,fields:Object.fromEntries(Object.keys(o).map(k=>[k,aV(o[k])]))},updateMask:{fieldPaths:Object.keys(o)},updateTransforms:[{fieldPath:t,setToServerValue:'REQUEST_TIME'}]}]});Object.assign(x,o);x[t]=Date.now();if(GUA)NAT.guardiaOrden({orden:'revisar'}).catch(()=>0);return true}catch(z){b.disabled=false;q('.er').textContent=z.message||'No se pudo enviar.';q('.er').scrollIntoView({block:'center'});return false}};
     if(a==='rec'){if(await pone({est:'vista'},'tv')){pintaR();lista()}}
     else if(a==='msg'){const t=limpio(s.querySelector('input').value,200);if(!t)return;if(await pone(x.est==='nueva'?{resp:t,est:'vista'}:{resp:t},x.est==='nueva'?'tv':'tr')){pintaR();lista();toast('Mensaje enviado',2500)}}
     else if(a==='ver'){dlg.close();R.map.setView([x.lat,x.lng],Math.max(R.map.getZoom(),16))}
@@ -258,7 +270,27 @@ function lista(){
     else if(a==='cer'){if(!x.can&&!confirm('¿Cerrar esta emergencia?\n\nHágalo solo cuando la persona esté a salvo. Los datos se borran de la nube 24 horas después.'))return;if(await pone({est:'cerrada'},'tc')){R.l=R.l.filter(z=>z!==x);pintaR();R.l.length?lista():dlg.close()}}
   };
 }
+/* modo guardia (solo en la app de Android): el teléfono del dueño revisa cada minuto, también bloqueado, y suena como alarma */
+const rato=t=>t&&Date.now()-t<864e5?(Date.now()-t<9e4?'hace un momento':'hace '+Math.round((Date.now()-t)/6e4)+' min'):'todavía no';
+async function guardia(aviso){
+  if(!R||!GUA)return;estilo();let e;try{e=await NAT.guardiaEstado()}catch(x){e={pids:''}}
+  const on=String(e.pids||'').split(',').includes(R.pid);
+  ventana('<h2 class="'+(on?'bien':'')+'" id="tkgt">'+ICO+'Modo guardia'+(on?' activado':'')+'</h2><p>'+(on?'Este teléfono revisa cada minuto si alguien pidió ayuda en este mapa. Última revisión: <b>'+rato(e.ult)+'</b>.':'Este teléfono revisará cada minuto si alguien pidió ayuda en este mapa, aunque esté bloqueado o use otra app. Si llega una emergencia, suena como alarma hasta que usted la reciba o la silencie.')+'</p>'
+    +'<p class="m">Necesita señal de internet y gasta algo más de batería. Se apaga a las 24 horas, y también si apaga o reinicia el teléfono. No reemplaza la radio.</p>'
+    +(e.optimizada?'<p class="m"><b>Recomendado:</b> en los ajustes de la app, ponga la batería en «Sin restricciones». Así Android no lo detiene.</p><button type="button" class="b" data-a="aj">Abrir ajustes</button>':'')
+    +'<p class="er" role="alert">'+esc(aviso||'')+'</p><button type="button" class="b" data-a="pr">Probar la alarma (5 segundos)</button><button type="button" class="b '+(on?'':'k')+'" data-a="'+(on?'off':'on')+'">'+(on?'Desactivar':'Activar modo guardia')+'</button><button type="button" class="b" data-a="x">Volver al mapa</button>');
+  dlg.onclick=async z=>{const b=z.target.closest('button');if(!b)return;const a=b.dataset.a;
+    if(a==='x')dlg.close();else if(a==='aj')NAT.ajustes();
+    else if(a==='pr')NAT.guardiaOrden({orden:'prueba'}).catch(x=>{q('.er').textContent=x.message});
+    else if(a==='off'){b.disabled=true;await NAT.guardiaDetener({pid:R.pid}).catch(()=>0);guardia()}
+    else if(a==='on'){b.disabled=true;b.textContent='Activando…';try{
+      await cargarSDK();const u=B().usuario();if(!u||u.anonimo)throw new Error('Entre con la cuenta dueña del proyecto.');
+      /* se comprueba antes de activarla: solo el dueño puede leer las emergencias */
+      await rest('POST','/proyectos/'+R.pid+':runQuery',{structuredQuery:{from:[{collectionId:'emerg'}],limit:1}}).catch(x=>{throw new Error(x.code==='no'?'La nube no lo permite. Entre con la cuenta dueña del proyecto.':'No hay conexión. Actívelo cuando tenga señal.')});
+      await NAT.guardiaIniciar({pid:R.pid,uid:u.uid,titulo:String(TKP.act().nom||'').slice(0,80),refresco:B().refresco(),llave:TKUBI._r.LLAVE});guardia()}catch(x){guardia(x.message)}}
+  };
+}
 /* número del responsable: lo guarda en el proyecto de la nube, para que quien pide ayuda pueda escribirle por SMS */
 const telefono=async(pid,t)=>{await cargarSDK();await rest('PATCH','/proyectos/'+pid+'?updateMask.fieldPaths=telr&currentDocument.exists=true',{fields:{telr:{stringValue:t||''}}})};
-window.TKEMER={visor,mando,telefono,telf,_:{texto,limpio,estado:()=>X,revisar:()=>revisar(),empuja}};
+window.TKEMER={visor,mando,telefono,telf,guardia:()=>guardia(),hayGuardia:()=>GUA&&!!R,_:{texto,limpio,estado:()=>X,revisar:()=>revisar(),empuja}};
 })();
