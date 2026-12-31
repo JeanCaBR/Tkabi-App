@@ -1290,13 +1290,13 @@ function visorEntrar(pid,tok){
 function visorLeer(pid,revConocida){
   return B().leer(pid).then(function(c){
     if(!c)throw new Error('El incendio ya no está en la nube.');
-    var rev=c.rev||0;if(revConocida!=null&&rev===revConocida)return{rev:rev,igual:true,nom:c.nom,mod:c.mod,ubi:!!c.ubi};
-    var n=(c.claves||{})['mapa-incendio']||0;if(!n)return{rev:rev,nom:c.nom,mod:c.mod,M:null,ubi:!!c.ubi};
+    var rev=c.rev||0;if(revConocida!=null&&rev===revConocida)return{rev:rev,igual:true,nom:c.nom,mod:c.mod,ubi:!!c.ubi,telr:c.telr};
+    var n=(c.claves||{})['mapa-incendio']||0;if(!n)return{rev:rev,nom:c.nom,mod:c.mod,M:null,ubi:!!c.ubi,telr:c.telr};
     return Promise.all(Array.apply(null,Array(n)).map(function(_,i){return B().leerDato(pid,i?'mapa-incendio~'+i:'mapa-incendio')})).then(function(ps){
       if(ps.some(function(x){return!x}))throw new Error('El mapa aún se está subiendo. Intente de nuevo en un momento.');
       return abrirZ(ps.map(function(x){return x.v}).join('')).then(function(raw){
         var M=null;try{M=JSON.parse(raw)}catch(e){}
-        return{rev:rev,nom:c.nom,mod:c.mod,M:M,raw:raw,ubi:!!c.ubi};
+        return{rev:rev,nom:c.nom,mod:c.mod,M:M,raw:raw,ubi:!!c.ubi,telr:c.telr};
       });
     });
   });
@@ -2844,10 +2844,11 @@ function recordar(nom){const l=lista().filter(x=>x.p!==PID);l.unshift({p:PID,k:T
 function estado(t){$('#ts').textContent=t}
 function aplicar(r,deCache){
   if(!DRV&&window.TKUBI)TKUBI.visor({pid:PID,nom:r.nom||'este mapa',ubi:!!r.ubi});
+  if(window.TKEMER){const x={pid:PID||'d',tok:TOK,drv:!!DRV};if(r.nom)x.nom=r.nom;else if(!$('#tkeb'))x.nom='este mapa';if('telr'in r)x.tel=String(r.telr||'');TKEMER.visor(x)}
   if(r.igual)return;
   M=r.M||{areas:[],lines:[],marks:[],tracks:[],grid:null};migrar(M);REV=r.rev;VCU.ocultar(cuadOff());VCU.set(M.cuad||null);
   if(r.nom)$('#tn').textContent=r.nom;pintar();
-  if(!deCache){js(CK,{rev:r.rev,nom:r.nom,M:r.M,ubi:r.ubi,t:Date.now()})}
+  if(!deCache){js(CK,{rev:r.rev,nom:r.nom,M:r.M,ubi:r.ubi,telr:r.telr,t:Date.now()})}
 }
 /* mapa compartido desde el Google Drive de otra persona: se lee sin cuenta, solo con el enlace.
    LLAVE es la clave web pública del proyecto (la misma de nube-sdk.js); debe tener permitida «Google Drive API». */
@@ -2865,7 +2866,7 @@ async function leerDrive(rev){
   if(i.trashed)throw Object.assign(new Error('Este mapa ya no se comparte. Pida un enlace nuevo a quien se lo envió.'),{fin:1});
   if(rev!=null&&rev===i.md5Checksum)return{rev,igual:true};
   let o,m;try{o=await(await pedirD('alt=media')).json();m=limpiarD(JSON.parse(o.datos['mapa-incendio']),'')}catch(e){if(e.fin||/Drive|conexión/.test(e.message))throw e;throw new Error('Ese archivo de Google Drive no es un mapa de Tkabi.')}
-  return{rev:i.md5Checksum,nom:String(o.nom||'Incendio').slice(0,120),mod:o.mod,M:Array.isArray(m)?{areas:m,lines:[],marks:[],tracks:[]}:m};
+  return{rev:i.md5Checksum,nom:String(o.nom||'Incendio').slice(0,120),mod:o.mod,telr:/^\+[1-9][0-9]{7,14}$/.test(o.telr||'')?o.telr:'',M:Array.isArray(m)?{areas:m,lines:[],marks:[],tracks:[]}:m};
 }
 /* el archivo puede venir de cualquiera: salvo nombres y descripciones (que se muestran como texto), solo se aceptan valores simples */
 function limpiarD(x,k){
@@ -2888,7 +2889,7 @@ function inicio(){
 function arrancar(){
   if(!PID||!TOK){inicio();return}
   $('#dock').hidden=false;$('#fabs').hidden=false;$('#bpt').hidden=false;pintarMio();restaurarTrack();$('#bact').onclick=()=>actualizar(true);
-  const c=jl(CK,null);if(c){aplicar({rev:c.rev,nom:c.nom,M:c.M,ubi:c.ubi},true);estado('Mostrando lo último guardado · '+hora(c.t))}
+  const c=jl(CK,null);if(c){aplicar({rev:c.rev,nom:c.nom,M:c.M,ubi:c.ubi,telr:c.telr},true);estado('Mostrando lo último guardado · '+hora(c.t))}
   estado(c?'Conectando…':'Abriendo…');N=jl(NK,[]).map(migNota);pintarNotas();
   (DRV?Promise.resolve():TKN.visorEntrar(PID,TOK)).then(()=>leerMapa(c&&c.M?c.rev:null)).then(r=>{aplicar(r);recordar(r.nom||(c&&c.nom));estado('Solo lectura · '+hora(Date.now()));
     setInterval(()=>{if(!document.hidden)actualizar(false)},180000);
@@ -3259,6 +3260,7 @@ if(!window.TKN)document.body.insertAdjacentHTML('beforeend','<p style="padding:7
 <script src="../madera.js"></script>
 <script src="../editar.js"></script>
 <script src="../ubic.js"></script>
+<script src="../emer.js"></script>
 <script src="../seguir.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){})})}</script></body>
 </html>

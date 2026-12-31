@@ -30,14 +30,17 @@ async function rest(m,u,b,otra){
 const ruta=(p,u)=>'proyectos/'+p+'/ubic/'+u;
 /* escribe con la hora del servidor en «t» (y en «ini» al empezar) */
 const escribir=(p,u,o,ini,mask)=>rest('POST',':commit',{writes:[Object.assign({update:{name:NOM+ruta(p,u),fields:Object.fromEntries(Object.keys(o).map(k=>[k,aV(o[k])]))},updateTransforms:['t'].concat(ini?['ini']:[]).map(f=>({fieldPath:f,setToServerValue:'REQUEST_TIME'}))},mask?{updateMask:{fieldPaths:Object.keys(o)}}:{})]});
-const borrarDoc=(p,u)=>rest('DELETE','/'+ruta(p,u)).catch(e=>{if(e.code!=='nada')throw e});
-async function listar(p,desde){
-  const q={from:[{collectionId:'ubic'}],orderBy:[{field:{fieldPath:'t'}}],limit:200};
+const quitar=r=>rest('DELETE','/proyectos/'+r).catch(e=>{if(e.code!=='nada')throw e});
+/* junto con la ubicación se borra el contacto de emergencia que la persona aceptó mostrar */
+const borrarDoc=async(p,u)=>{await quitar(p+'/contacto/'+u).catch(e=>{if(e.code!=='no')throw e});await quitar(p+'/ubic/'+u)};
+async function listar(p,desde,col){
+  const q={from:[{collectionId:col||'ubic'}],orderBy:[{field:{fieldPath:'t'}}],limit:200};
   if(desde)q.where={fieldFilter:{field:{fieldPath:'t'},op:'GREATER_THAN',value:{timestampValue:new Date(desde).toISOString()}}};
   return(await rest('POST','/proyectos/'+p+':runQuery',{structuredQuery:q})).filter(x=>x.document).map(x=>deD(x.document));
 }
-/* al borrar un proyecto o revocar su código también se borran las ubicaciones recibidas */
-const borrarTodas=async p=>{for(const x of await listar(p))await borrarDoc(p,x.id);pon('tkabi-per:'+p,null)};
+const borrarUbic=async p=>{for(const x of await listar(p))await borrarDoc(p,x.id);pon('tkabi-per:'+p,null)};
+/* al borrar un proyecto o revocar su código también se borran las ubicaciones, los contactos y las emergencias recibidas */
+const borrarTodas=async p=>{await borrarUbic(p);for(const c of['contacto','emerg'])for(const x of await listar(p,0,c).catch(e=>{if(e.code==='no')return[];throw e}))await quitar(p+'/'+c+'/'+x.id)};
 
 /* ---------- recorrido resumido ---------- */
 const TOPE=200;
@@ -54,7 +57,7 @@ let E=lee(K,null),reloj=0,vig=null,enviando=false,V=null,chip=null,dlg=null;
 const activo=()=>!!E&&Date.now()<E.hasta;
 const cargarSDK=()=>B()?B().listo:new Promise((ok,no)=>{const s=document.createElement('script');s.src=(window.TKN_SDK||'../nube-sdk.js');s.onload=()=>B()?B().listo.then(ok,ok):no(falla('No se pudo conectar.','red'));s.onerror=()=>no(falla('Sin internet.','red'));document.head.appendChild(s)});
 
-async function empezar(v,perfil){
+async function empezar(v,perfil,con){
   const u=B().usuario();
   E={pid:v.pid,nomP:v.nom,uid:u.uid,nom:perfil.nom,org:perfil.org||'',ini:Date.now(),hasta:Date.now()+HORAS,tr:[],u:null,ult:0,creado:false};
   if(NAT){
@@ -62,7 +65,13 @@ async function empezar(v,perfil){
     E.nat=1;if(r&&r.optimizada)E.bat=1;
   }
   abre=Date.now()+6000;setTimeout(pinta,6100);
-  pon(K,E);correr();pinta();
+  if(con)E.con=1;pon(K,E);correr();pinta();
+  if(con)mostrarContacto(E,perfil);
+}
+/* solo si la persona lo marcó: el responsable ve su teléfono y su contacto de emergencia mientras comparte la ubicación */
+function mostrarContacto(e,p,i){
+  const o={nom:p.nom};['tel','ecn','ecr','ecc','ecm'].forEach(k=>{o[k]=p[k]||''});
+  rest('POST',':commit',{writes:[{update:{name:NOM+'proyectos/'+e.pid+'/contacto/'+e.uid,fields:Object.fromEntries(Object.keys(o).map(k=>[k,aV(o[k])]))},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]}).catch(x=>{if(x.code!=='no'&&(i||0)<40)setTimeout(()=>{if(E===e)mostrarContacto(e,p,(i||0)+1)},30000)});
 }
 function correr(){
   clearInterval(reloj);if(!E)return;
@@ -109,12 +118,12 @@ function parar(m){
 async function avisarFin(){
   const l=lee(KF,[]);if(!l.length||!navigator.onLine)return;
   try{await cargarSDK();const u=B().usuario();if(!u)return;
-    for(const x of l.slice())if(x.u!==u.uid||Date.now()-x.t>DIA)l.splice(l.indexOf(x),1);else try{await escribir(x.p,x.u,{fin:true},false,true);l.splice(l.indexOf(x),1)}catch(e){if(e.code!=='red')l.splice(l.indexOf(x),1)}
+    for(const x of l.slice())if(x.u!==u.uid||Date.now()-x.t>DIA)l.splice(l.indexOf(x),1);else try{await quitar(x.p+'/contacto/'+x.u).catch(e=>{if(e.code!=='no')throw e});await escribir(x.p,x.u,{fin:true},false,true);l.splice(l.indexOf(x),1)}catch(e){if(e.code!=='red')l.splice(l.indexOf(x),1)}
   }catch(e){}
   pon(KF,l.length?l:null);
 }
 /* borra lo enviado a los mapas indicados (al eliminar la cuenta) */
-const borrarMias=async l=>{const u=B()&&B().usuario();if(u)for(const p of l)if(!/^d:/.test(p))await borrarDoc(p,u.uid).catch(()=>0)};
+const borrarMias=async l=>{const u=B()&&B().usuario();if(u)for(const p of l)if(!/^d:/.test(p)){await borrarDoc(p,u.uid).catch(()=>0);for(let i=1,n=Math.min(20,lee('tkabi-emer-n',0));i<=n;i++)await quitar(p+'/emerg/'+u.uid+'_'+i).catch(()=>0)}};
 
 /* ---------- pantalla de quien está en campo ---------- */
 const CSS=`
@@ -159,9 +168,9 @@ async function tocar(){
     if(!u.verificado){confirmar(u);return}
     const p=await B().perfil(u.uid);
     if(!p||String(p.nom||'').length<2){ventana('<h2>Complete su perfil</h2><p>Falta su nombre. Es lo que verá el responsable del mapa.</p><a class="tkb p" href="../?volver='+encodeURIComponent(location.search)+'">Completar mis datos</a>'+NO,()=>0);return}
-    ventana('<h2>¿Compartir su ubicación?</h2><p>La recibirá <b>solo el responsable de «'+esc(V.nom)+'»</b>. Las demás personas que ven el mapa no la reciben.</p><ul><li>Verá su nombre ('+esc(p.nom)+(p.org?', '+esc(p.org):'')+'), su posición y el recorrido desde que la active.</li><li>'+(NAT?'Tkabi App recopila su ubicación <b>incluso con la app cerrada o el teléfono bloqueado</b>, hasta que usted la detenga.':'<b>Mantenga este mapa abierto y la pantalla encendida.</b> Con el teléfono bloqueado solo funciona en la app de Android.')+'</li><li>Se envía sola: cada 2 minutos si se mueve y cada 5 si está quieto. Sin señal se guarda y se envía después.</li><li>Termina cuando toque «Detener», o sola a las 12 horas.</li></ul><p class="m">No sustituye la radio ni el control del personal.</p><p class="er" role="alert"></p><button type="button" class="tkb p" data-u="s">Compartir mi ubicación</button>'+NO,async(a,b)=>{
+    ventana('<h2>¿Compartir su ubicación?</h2><p>La recibirá <b>solo el responsable de «'+esc(V.nom)+'»</b>. Las demás personas que ven el mapa no la reciben.</p><ul><li>Verá su nombre ('+esc(p.nom)+(p.org?', '+esc(p.org):'')+'), su posición y el recorrido desde que la active.</li><li>'+(NAT?'Tkabi App recopila su ubicación <b>incluso con la app cerrada o el teléfono bloqueado</b>, hasta que usted la detenga.':'<b>Mantenga este mapa abierto y la pantalla encendida.</b> Con el teléfono bloqueado solo funciona en la app de Android.')+'</li><li>Se envía sola: cada 2 minutos si se mueve y cada 5 si está quieto. Sin señal se guarda y se envía después.</li><li>Termina cuando toque «Detener», o sola a las 12 horas.</li></ul>'+(p.ecn||p.tel?'<label style="display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;font-size:15px;line-height:1.4"><input type="checkbox" id="tkcon" style="width:24px;height:24px;flex:none;margin:0"><span>Mostrarle también '+(p.tel?'mi teléfono':'')+(p.tel&&p.ecn?' y ':'')+(p.ecn?'mi contacto de emergencia ('+esc(p.ecn)+')':'')+' mientras la comparto.</span></label>':'')+'<p class="m">No sustituye la radio ni el control del personal.</p><p class="er" role="alert"></p><button type="button" class="tkb p" data-u="s">Compartir mi ubicación</button>'+NO,async(a,b)=>{
       b.disabled=true;err('');
-      try{await empezar(V,p);dlg.close();if(E.bat&&!lee('tkabi-bateria',0)){pon('tkabi-bateria',1);ventana('<h2>Un ajuste recomendado</h2><p>Para que el teléfono no detenga el envío con la pantalla bloqueada, ponga la batería de Tkabi App en «Sin restricciones».</p><button type="button" class="tkb p" data-u="a">Abrir ajustes</button><button type="button" class="tkb" data-u="x">Después</button>',()=>{dlg.close();TKNativo.ajustes()})}}
+      try{const ch=dlg.querySelector('#tkcon');await empezar(V,p,!!(ch&&ch.checked));dlg.close();if(E.bat&&!lee('tkabi-bateria',0)){pon('tkabi-bateria',1);ventana('<h2>Un ajuste recomendado</h2><p>Para que el teléfono no detenga el envío con la pantalla bloqueada, ponga la batería de Tkabi App en «Sin restricciones».</p><button type="button" class="tkb p" data-u="a">Abrir ajustes</button><button type="button" class="tkb" data-u="x">Después</button>',()=>{dlg.close();TKNativo.ajustes()})}}
       catch(e){E=null;pon(K,null);b.disabled=false;err(e.message||'No se pudo activar.')}
     });
   }catch(e){ventana('<h2>Compartir mi ubicación</h2><p>'+esc(e.code==='red'?'Se necesita internet para activarla la primera vez. Después sigue funcionando sin señal.':e.message)+'</p><button type="button" class="tkb" data-u="x">Cerrar</button>',()=>0)}
@@ -237,6 +246,7 @@ async function traer(todo){
     q.l=[...m.values()];if(todo){q.lleno=Date.now();
       /* a las 24 horas de terminar, lo recibido se borra de la nube */
       for(const x of q.l.slice()){const f=x.fin?x.t:Math.max(x.t,Math.min(x.ini+HORAS,Date.now()));if(Date.now()-f>DIA){await borrarDoc(q.pid,x.id).catch(()=>0);q.l.splice(q.l.indexOf(x),1)}}}
+    if(todo)q.con=Object.fromEntries((await listar(q.pid,0,'contacto').catch(()=>[])).map(x=>[x.id,x]));
     q.err='';q.ult=Date.now();pon('tkabi-per:'+q.pid,q.l);
   }catch(e){q.err=e.code==='no'?'La nube no permitió leer las ubicaciones. Solo puede verlas el dueño del proyecto.':e.message}
   q.oc=false;dibuja();
@@ -254,9 +264,11 @@ function dibuja(){
   });
   lista();
 }
+const tl=t=>/^\+[1-9][0-9]{7,14}$/.test(t||'')?'<a style="color:var(--pri)" href="tel:'+t+'">'+t+'</a>':'';
+function contacto(x){const c=(R.con||{})[x.id];return!c||x.fin?'':(tl(c.tel)?'<small>Tel. '+tl(c.tel)+'</small>':'')+(c.ecn?'<small style="white-space:normal">Emergencia: '+esc(c.ecn)+(c.ecr?' ('+esc(c.ecr)+')':'')+' '+tl(c.ecc)+(c.ecm?' '+esc(c.ecm):'')+'</small>':'')}
 function lista(){
   const P=document.getElementById('tkpp');if(!P||P.hidden)return;const y=P.querySelector('.l').scrollTop;
-  P.querySelector('.l').innerHTML=(R.err?'<div class="e">'+esc(R.err)+'</div>':'')+(orden().map(x=>'<div class="r" data-i="'+esc(x.id)+'"><i class="tkav'+(x.fin?' f':'')+'" style="--c:'+color(x)+';font-style:normal">'+esc(inic(x.nom))+'</i><span><b>'+esc(x.nom)+'</b>'+(x.org?'<small>'+esc(x.org)+'</small>':'')+'<small class="t">'+(x.fin?'Terminó, '+hace(x.tg):hace(x.tg).replace('h','H')+', ±'+Math.round(x.ac||0)+' m')+'</small></span><button type="button" data-p="v">Ver</button><button type="button" class="x" data-p="q" aria-label="Retirar a '+esc(x.nom)+'">Retirar</button></div>').join('')||(R.err?'':'<div class="e">Todavía nadie comparte su ubicación. Las personas con el código QR de este mapa verán el botón «Compartir mi ubicación»; necesitan una cuenta con el correo confirmado.</div>'));
+  P.querySelector('.l').innerHTML=(R.err?'<div class="e">'+esc(R.err)+'</div>':'')+(orden().map(x=>'<div class="r" data-i="'+esc(x.id)+'"><i class="tkav'+(x.fin?' f':'')+'" style="--c:'+color(x)+';font-style:normal">'+esc(inic(x.nom))+'</i><span><b>'+esc(x.nom)+'</b>'+(x.org?'<small>'+esc(x.org)+'</small>':'')+'<small class="t">'+(x.fin?'Terminó, '+hace(x.tg):hace(x.tg).replace('h','H')+', ±'+Math.round(x.ac||0)+' m')+'</small>'+contacto(x)+'</span><button type="button" data-p="v">Ver</button><button type="button" class="x" data-p="q" aria-label="Retirar a '+esc(x.nom)+'">Retirar</button></div>').join('')||(R.err?'':'<div class="e">Todavía nadie comparte su ubicación. Las personas con el código QR de este mapa verán el botón «Compartir mi ubicación»; necesitan una cuenta con el correo confirmado.</div>'));
   P.querySelector('.l').scrollTop=y;P.querySelector('.rv').textContent='Se actualiza sola cada minuto'+(R.ult?' (revisada '+hace(R.ult)+').':'.');P.querySelector('[data-p=r]').textContent=R.rec?'Ocultar recorridos':'Ver recorridos';
 }
 function panelP(v){
@@ -280,10 +292,10 @@ function panelP(v){
 async function activar(v){
   await cargarSDK();if(!B().usuario())throw falla('Entre con su cuenta primero.','sesion');
   await rest('PATCH','/proyectos/'+R.pid+'?updateMask.fieldPaths=ubi&currentDocument.exists=true',{fields:{ubi:{booleanValue:v}}});
-  if(!v)await borrarTodas(R.pid);
+  if(!v)await borrarUbic(R.pid);
   R.on=v;pon('tkabi-per-on:'+R.pid,v?1:null);if(v){encender();panelP(true)}else{R.l=[];apagar()}
 }
 window.TKUBI={visor,mando,activar,borrarTodas,borrarMias,parar:()=>{if(E)parar('')},activo,
   hayMando:()=>!!R,recibe:()=>!!(R&&R.on),abrir:()=>panelP(true),cerrar:()=>{const P=document.getElementById('tkpp');if(P&&!P.hidden){panelP(false);return true}return false},
-  _:{sumar,cadena,trazo,hace,inic}};
+  _r:{rest,aV,deD,sdk:cargarSDK,esc,hace,lee,pon,NOM},_:{sumar,cadena,trazo,hace,inic}};
 })();

@@ -3079,7 +3079,8 @@ window.addEventListener('resize',()=>map.invalidateSize());
 </script>
 <script src="../editar.js"></script>
 <script src="../ubic.js"></script>
-<script>(function(){var a=TKP.act(),n=TKP.nube(a.id);if(n&&!a.gen&&!a.ws)TKUBI.mando({pid:n.id,map:map})})();</script>
+<script src="../emer.js"></script>
+<script>(function(){var a=TKP.act(),n=TKP.nube(a.id);if(n&&!a.gen&&!a.ws){TKUBI.mando({pid:n.id,map:map});TKEMER.mando({pid:n.id,map:map})}})();</script>
 <script src="../seguir.js"></script>
 <script src="../drive.js"></script>
 <script src="../geopdf.js"></script>
