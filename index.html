@@ -497,7 +497,7 @@ dialog#ldlg::backdrop,dialog#admdlg::backdrop,dialog#pfdlg::backdrop{background:
 #pfdlg input{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;margin:0 0 12px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;background:#fff;color:#111}
 #pfdlg button{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);padding:0 14px;cursor:pointer}#pfdlg .main{background:var(--pri);color:var(--onpri)}#pfdlg .fr{display:flex;gap:8px;flex-wrap:wrap}
 #pfmsg{min-height:20px;color:var(--acc);font-size:14px;margin-top:8px}#pfmsg.ok{color:var(--pri)}
-#ldlg select,#pfdlg select{width:100%;box-sizing:border-box;min-height:48px;padding:0 10px;margin:0 0 12px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;background:#fff;color:#111}#ldlg select:focus,#pfdlg select:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--pri)}.tf{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:8px}.cmp>p{margin:0 0 10px;color:var(--mut);font-size:14px}.cmp .hl{font-size:13px;color:var(--mut);margin:-6px 0 12px}#ldlg .ck,#pfdlg .ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400;margin:6px 0 12px;color:var(--ink)}#ldlg .ck input,#pfdlg .ck input{flex:none;width:22px;height:22px;min-height:0;margin:2px 0 0;padding:0}#ldlg .ck a,#pfdlg .ck a,.lnote a{color:var(--pri)}.lnote{font-size:13px;color:var(--mut);margin:8px 0 0;text-align:center}.em0{margin:10px 0 8px!important;font-size:14px!important}#adl .em1{margin:8px 0 0;padding:8px 10px;border:1px dashed #c92a2a;border-radius:10px;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+#ldlg select,#pfdlg select{width:100%;box-sizing:border-box;min-height:48px;padding:0 10px;margin:0 0 12px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;background:#fff;color:#111}#ldlg select:focus,#pfdlg select:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--pri)}.tf{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:8px}.opc{border:2px solid var(--line);border-radius:12px;margin:0 0 12px;padding:0 12px}.opc summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 16px system-ui,sans-serif;list-style:none}.opc summary::-webkit-details-marker{display:none}.opc summary::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg)}.opc[open] summary::after{transform:translateY(3px) rotate(225deg)}.opc summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}.opc>p{margin:0 0 10px;color:var(--mut);font-size:14px}.cmp>p{margin:0 0 10px;color:var(--mut);font-size:14px}.cmp .hl{font-size:13px;color:var(--mut);margin:-6px 0 12px}#ldlg .ck,#pfdlg .ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400;margin:6px 0 12px;color:var(--ink)}#ldlg .ck input,#pfdlg .ck input{flex:none;width:22px;height:22px;min-height:0;margin:2px 0 0;padding:0}#ldlg .ck a,#pfdlg .ck a,.lnote a{color:var(--pri)}.lnote{font-size:13px;color:var(--mut);margin:8px 0 0;text-align:center}.em0{margin:10px 0 8px!important;font-size:14px!important}#adl .em1{margin:8px 0 0;padding:8px 10px;border:1px dashed #c92a2a;border-radius:10px;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
 #ldlg #lreg{border-top:1px solid var(--line);margin:4px 0 12px;padding-top:12px}#ldlg #lreg p{margin:0 0 10px;color:var(--mut);font-size:13px}
 #admdlg .pf,#msgdlg .pf{font-size:13px;color:var(--mut);margin:2px 0 0}
 #ldlg input{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;margin:0 0 12px;font:16px system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;background:#fff;color:#111}
@@ -585,7 +585,7 @@ dialog#edlg{width:min(94vw,460px);max-height:92vh;overflow:auto;border:0;border-
 <div id="edpwb"><label for="edpw" id="edpwl">Escriba su contraseña para confirmar</label><input type="password" id="edpw" autocomplete="current-password"></div>
 <button type="button" class="b no" id="edok" disabled>Eliminar mi cuenta</button></div>
 <button type="button" class="b" id="edno">Cancelar</button><div id="edmsg" role="status"></div></dialog>
-<dialog id="pfdlg"><h2 id="pft">Sus datos</h2><p id="pfp">Estos datos los ve el administrador, para decidir quién recibe permiso de editor. Si comparte su ubicación en un mapa, el responsable de ese mapa ve su nombre y su organización.</p><div id="pfcamp"></div><div id="pftw" hidden><label class="ck"><input type="checkbox" id="pftr"><span>He leído y acepto los <a href="terminos/" target="_blank" rel="noopener">Términos y condiciones</a>, incluido el uso de mis datos para estadística y, en caso de emergencia, para contactar a mi contacto de emergencia.</span></label></div><div class="fr"><button type="button" class="main" id="pfok">Guardar</button><button type="button" id="pfno">Cerrar</button></div><div id="pfmsg" role="status"></div></dialog>
+<dialog id="pfdlg"><h2 id="pft">Sus datos</h2><p id="pfp">Si comparte su ubicación en un mapa, el responsable de ese mapa ve su nombre y, si la indicó, su organización.</p><div id="pfcamp"></div><div id="pftw" hidden><label class="ck"><input type="checkbox" id="pftr"><span>He leído y acepto los <a href="terminos/" target="_blank" rel="noopener">Términos y condiciones</a>, incluido el uso de mis datos para estadística y, en caso de emergencia, para contactar a mi contacto de emergencia.</span></label></div><div class="fr"><button type="button" class="main" id="pfok">Guardar</button><button type="button" id="pfno">Cerrar</button></div><div id="pfmsg" role="status"></div></dialog>
 <dialog id="sgdlg"><h2>Sugerencias y soporte</h2><p>Escriba un mensaje corto al administrador: pedir permiso de editor, informar un problema, solicitar ayuda o dar una idea. Puede enviar hasta 3 mensajes por día.</p>
 <label for="sgtipo" class="pm" style="font-size:14px;color:var(--mut)">Motivo</label><select id="sgtipo"><option value="permiso">Solicitar permiso de editor</option><option value="problema">Informar un problema</option><option value="soporte">Pedir soporte</option><option value="sugerencia">Sugerencia o idea</option><option value="otro">Otro</option></select>
 <textarea id="sgtxt" maxlength="300" placeholder="Escriba su mensaje (máximo 300 caracteres)"></textarea><div class="cn"><span id="sgn">0</span>/300 · <span id="sghoy"></span></div>
@@ -641,7 +641,7 @@ function revisar(d,completo){
   var o={},k,ks=['nom','pai','ciu','pro','org','tel','ecn','ecr','ecc','ecm'];
   for(var i=0;i<ks.length;i++){k=ks[i];var v=txt(d[k]);if(k==='tel'||k==='ecc'||k==='pai')v=v.replace(/\s/g,'');
     if(!ok(k,v))return{err:msgCampo(k)};o[k]=v}
-  if(completo){var f=['nom','pai','ciu','pro','org'];for(i=0;i<f.length;i++)if(!o[f[i]])return{err:'Complete su nombre, país, ciudad, profesión y organización.'}}
+  if(completo&&!o.nom)return{err:'Escriba su nombre.'};
   var e=[o.ecn,o.ecr,o.ecc||o.ecm].filter(Boolean).length;
   if(e&&e<3)return{err:'Si indica un contacto de emergencia, complete su nombre, su relación con usted y un teléfono o un correo, o deje todo vacío.'};
   return{d:o}}
@@ -1177,22 +1177,25 @@ function opcCod(){return TKV.paises.filter(function(x){return x[2]}).map(functio
 function campos(pre){
   function t(k,lab,max,ac,ph,hl){return'<label for="'+pre+k+'">'+lab+'</label><input id="'+pre+k+'" type="text" maxlength="'+max+'" autocomplete="'+ac+'" autocapitalize="words" spellcheck="false" placeholder="'+ph+'">'+(hl?'<div class="hl">'+hl+'</div>':'')}
   function f(k,lab,cod,ph){return'<label for="'+pre+k+'">'+lab+'</label><div class="tf"><select id="'+pre+cod+'" aria-label="Código de país">'+opcCod()+'</select><input id="'+pre+k+'" type="tel" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="'+ph+'"></div>'}
-  return'<div class="cmp"><p>Estos datos solo los ve el administrador, para decidir quién recibe permiso de editor.</p>'
-   +t('nom','Nombre completo',100,'name','Nombre y apellidos')
+  return'<div class="cmp"><p>De estos datos, solo el nombre es obligatorio.</p>'
+   +t('nom','Su nombre',100,'name','Nombre y apellido')
+   +'<details class="opc"><summary>Más datos (opcional)</summary><p>Los ve el administrador. La profesión y la organización le ayudan a decidir quién recibe permiso de editor.</p>'
    +'<label for="'+pre+'pai">País</label><select id="'+pre+'pai" autocomplete="country">'+opcPais()+'</select>'
    +t('ciu','Ciudad o localidad',80,'address-level2','Ej.: Liberia, Guanacaste')
-   +f('tel','Su teléfono (opcional)','tcod','Solo números, sin espacios')
+   +f('tel','Su teléfono','tcod','Solo números, sin espacios')
    +t('pro','Profesión u ocupación',80,'off','Ej.: Bombero forestal, ingeniero forestal')
    +t('org','Organización o institución',100,'organization','Ej.: SINAC, bomberos, brigada comunal')
-   +'<p class="em0"><b>Contacto en caso de emergencia</b> (opcional). Es privado: solo se usará si le ocurre una emergencia.</p>'
+   +'</details><details class="opc"><summary>Contacto de emergencia (opcional)</summary><p>Es privado: solo se usará si a usted le ocurre una emergencia.</p>'
    +t('ecn','Nombre de la persona de contacto',100,'off','Nombre y apellidos')
    +t('ecr','Relación con usted',60,'off','Ej.: madre, esposa, hermano, amigo')
    +f('ecc','Teléfono de contacto','eccod','Solo números, sin espacios')
-   +t('ecm','Correo de contacto (si no tiene teléfono)',120,'off','nombre@correo.com')+'</div>'}
+   +t('ecm','Correo de contacto (si no tiene teléfono)',120,'off','nombre@correo.com')+'</details></div>'}
+/* los apartados opcionales se abren solos si ya tienen datos, o si hay algo por corregir en ellos */
+function abrirOpc(pre,todo){[].forEach.call($('#'+pre+'camp').querySelectorAll('details.opc'),function(d){d.open=!!todo&&d.open||[].some.call(d.querySelectorAll('input,select:not([aria-label])'),function(i){return!!i.value})})}
 function leer(pre){var g=function(k){var e=$('#'+pre+k);return e?e.value:''};
   return TKV.validar({nom:g('nom'),pai:g('pai'),ciu:g('ciu'),pro:g('pro'),org:g('org'),tcod:g('tcod'),tel:g('tel'),ecn:g('ecn'),ecr:g('ecr'),eccod:g('eccod'),ecc:g('ecc'),ecm:g('ecm')},true)}
 function ponerTel(pre,k,cod,v,pai){var q=TKV.partir(v),c=q?q.cod:(TKV.codigoPais(pai)||'506');$('#'+pre+cod).value=c;if(!$('#'+pre+cod).value)$('#'+pre+cod).value='506';$('#'+pre+k).value=q?q.num:''}
-function llenar(pre,p){p=p||{};['nom','ciu','pro','org','ecn','ecr','ecm'].forEach(function(k){$('#'+pre+k).value=p[k]||''});$('#'+pre+'pai').value=p.pai||'';ponerTel(pre,'tel','tcod',p.tel,p.pai);ponerTel(pre,'ecc','eccod',p.ecc,p.pai)}
+function llenar(pre,p){p=p||{};['nom','ciu','pro','org','ecn','ecr','ecm'].forEach(function(k){$('#'+pre+k).value=p[k]||''});$('#'+pre+'pai').value=p.pai||'';ponerTel(pre,'tel','tcod',p.tel,p.pai);ponerTel(pre,'ecc','eccod',p.ecc,p.pai);abrirOpc(pre)}
 function enganchar(pre){
   ['tel','ecc'].forEach(function(k){$('#'+pre+k).addEventListener('input',function(){var v=this.value.replace(/\D/g,'').slice(0,12);if(v!==this.value)this.value=v})});
   $('#'+pre+'pai').addEventListener('change',function(){var c=TKV.codigoPais(this.value);if(!c)return;if(!$('#'+pre+'tel').value)$('#'+pre+'tcod').value=c;if(!$('#'+pre+'ecc').value)$('#'+pre+'eccod').value=c})}
@@ -1261,7 +1264,7 @@ function pintarRol(){
 $('#uinf').onclick=function(){var h=$('#uinfo').hidden;$('#uinfo').hidden=!h;this.setAttribute('aria-expanded',h?'true':'false')};
 /* ---------- datos de la persona (nombre, ciudad, profesión, organización) ---------- */
 var pf=$('#pfdlg');
-function datosCompletos(p){return!!(p&&p.nom&&p.pai&&p.ciu&&p.pro&&p.org)}
+function datosCompletos(p){return!!(p&&p.nom)}
 function terminosOk(p){return!!(p&&p.tv>=TV)}
 function abrirDatos(pedido){
   llenar('pf',PF);if(!$('#pfnom').value&&U&&U.nombre&&TKV.ok('nom',TKV.txt(U.nombre)))$('#pfnom').value=TKV.txt(U.nombre);
@@ -1278,7 +1281,7 @@ $('#upf').onclick=function(){ud.close();abrirDatos(false)};
 $('#pfno').onclick=function(){pf.close()};pf.addEventListener('close',function(){setTimeout(volverMapa,0)});
 $('#pfok').onclick=function(){
   var r=leer('pf'),m=$('#pfmsg'),d;m.className='';
-  if(r.err){m.textContent=r.err;return}d=r.d;
+  if(r.err){m.textContent=r.err;abrirOpc('pf',true);return}d=r.d;
   if(!terminosOk(PF)){if(!$('#pftr').checked){m.textContent='Para continuar, acepte los Términos y condiciones.';return}d.tv=TV;d.ta=Date.now()}
   m.textContent='Guardando…';this.disabled=true;var b=this;
   N.guardarDatos(d).then(function(p){b.disabled=false;PF=p||Object.assign({},PF,d);saludo();m.className='ok';m.textContent='Datos guardados.';setTimeout(function(){if(pf.open)pf.close()},700)}).catch(function(x){b.disabled=false;m.textContent=x.message});
@@ -1404,7 +1407,7 @@ $('#lok').onclick=function(){
   var em=$('#lem').value.trim(),pw=$('#lpw').value;
   if(!em||!pw){lmsg('Escriba su correo y su contraseña.');return}
   if(MODO==='new'){
-    var r=leer('lr');if(r.err){lmsg(r.err);return}var d=r.d;
+    var r=leer('lr');if(r.err){lmsg(r.err);abrirOpc('lr',true);return}var d=r.d;
     if(!$('#ltr').checked){lmsg('Para crear la cuenta, acepte los Términos y condiciones.');return}
     d.tv=TV;d.ta=Date.now();N.datosRegistro(d);
   }
