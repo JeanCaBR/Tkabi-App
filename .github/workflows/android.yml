@@ -62,6 +62,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # GitHub a veces responde con un error pasajero: se intenta hasta 4 veces
+          varias() { for i in 1 2 3 4; do "$@" && return 0; sleep $((i * 10)); done; return 1; }
           gh release view android-prueba >/dev/null 2>&1 || gh release create android-prueba --prerelease --target android --title "Tkabi Prueba (Android)" --notes "Versión de prueba para instalar en el teléfono. No es la versión final."
-          gh release upload android-prueba "$RUNNER_TEMP/Tkabi-Prueba.apk" --clobber
-          gh release edit android-prueba --prerelease --notes "Versión de prueba n.º ${{ github.run_number }}. No es la versión final."
+          varias gh release upload android-prueba "$RUNNER_TEMP/Tkabi-Prueba.apk" --clobber
+          varias gh release edit android-prueba --prerelease --notes "Versión de prueba n.º ${{ github.run_number }}. No es la versión final."
