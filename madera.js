@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 if(window.TKMAD)return;
-const PMT_T=362,PMT_A=462,FF=.7,PULG=.0254; /* PMT por m³ en troza y aserrada (valores aproximados usados en Costa Rica) */
+const PMT_T=362,PMT_A=462,FF=.7,PULG=.0254; /* PMT por m³ en troza y aserrada (equivalencias estipuladas) */
 const ESPS=['Almendro','Caoba','Cedro amargo','Cenízaro','Ciprés','Cocobolo','Espavel','Eucalipto','Gallinazo','Guanacaste','Guapinol','Laurel','Melina','Pino','Pochote','Roble de sabana','Ron ron','Teca'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=v=>{const n=typeof v==='number'?v:parseFloat(String(v==null?'':v).trim().replace(',','.'));return isFinite(n)&&n>0?n:0};
@@ -86,7 +86,7 @@ function resumen(marks){
    +'</tbody><tfoot><tr><td>Total</td><td>'+f(R.v,3)+'</td><td>'+f(R.p,0)+'</td></tr></tfoot></table>'
    +(R.rep?'<p class="n">'+(R.rep===1?'Un árbol no se sumó al total porque su madera ya está apuntada con el mismo número.':R.rep+' árboles no se sumaron al total porque su madera ya está apuntada con el mismo número.')+'</p>':'')
    +(e.length>1||(e[0]&&e[0].nom!=='Sin especie')?'<table><thead><tr><th>Por especie</th><th>m³</th><th>PMT</th></tr></thead><tbody>'+e.map(x=>'<tr><td>'+esc(x.nom)+'</td><td>'+f(x.v,3)+'</td><td>'+f(x.p,0)+'</td></tr>').join('')+'</tbody></table>':'')
-   +'<p class="n">PMT aproximadas: '+PMT_T+' por m³ en troza o en pie y '+PMT_A+' por m³ aserrada.</p></div><button type="button" class="tkmb" data-madcsv="1">Descargar tabla para Excel</button>';
+   +'<p class="n">Equivalencias: 1 m³ en troza o en pie = '+PMT_T+' PMT; 1 m³ aserrado = '+PMT_A+' PMT.</p></div><button type="button" class="tkmb" data-madcsv="1">Descargar tabla para Excel</button>';
 }
 /* tabla con una fila por troza, pieza o árbol (se abre en Excel: separada por punto y coma, con coma decimal) */
 function csv(marks,ruta){
