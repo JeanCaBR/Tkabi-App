@@ -203,7 +203,7 @@ addEventListener('online',()=>{if(E){delete E.no;paso()}else avisarFin()});
 const CSS2=`
 #tkpb{position:absolute;left:10px;top:108px;z-index:890;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 15px 0 11px;border:0;border-radius:22px;background:var(--card);color:var(--pri);font:700 14px system-ui,sans-serif;box-shadow:0 1px 6px #0006;cursor:pointer}
 #tkpb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#tkpb b{min-width:22px;padding:2px 6px;border-radius:99px;background:var(--pri);color:var(--onpri);font-size:13px;text-align:center;box-sizing:border-box}
-body.conper .leaflet-top.leaflet-left{margin-top:110px}body.nodos #tkpb{display:none}
+body.conper .leaflet-top.leaflet-left{margin-top:110px}body.nodos #tkpb{display:none}#tkpb{background:var(--pri);color:var(--onpri)}#tkpb b{background:var(--onpri);color:var(--pri)}#tkpb svg circle.lz{fill:#5be08c;stroke:var(--pri);stroke-width:1.500}@media(prefers-reduced-motion:no-preference){#tkpb svg circle.lz{animation:tkpl 2s ease-in-out infinite}@keyframes tkpl{50%{opacity:.25}}}
 #tkpp{position:absolute;left:0;right:0;bottom:0;z-index:1250;max-height:62vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -4px 22px #0005;padding-bottom:env(safe-area-inset-bottom)}
 @media(min-width:700px){#tkpp{left:auto;right:14px;bottom:74px;width:380px;border-radius:20px}}
 #tkpp[hidden]{display:none}#tkpp header{display:flex;align-items:center;gap:8px;padding:14px 12px 8px 18px}#tkpp h2{flex:1;margin:0;font:700 18px/1.2 system-ui,sans-serif}
@@ -254,7 +254,7 @@ async function traer(todo){
 const orden=()=>R.l.slice().sort((a,b)=>(a.fin?1:0)-(b.fin?1:0)||b.tg-a.tg);
 function dibuja(){
   if(!R||!R.b)return;const act=R.l.filter(x=>!x.fin);
-  R.b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.200"/><path d="M3 20c0-3.800 2.500-6 6-6s6 2.200 6 6M16 5.200a3.200 3.200 0 0 1 0 5.800M17.500 14.400c2.200.7 3.500 2.700 3.500 5.600"/></svg><span>Personal</span><b>'+act.length+'</b>';R.b.setAttribute('aria-label','Personal en campo: '+act.length);
+  R.b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.200"/><path d="M3 20c0-3.800 2.500-6 6-6s6 2.200 6 6M16 5.200a3.200 3.200 0 0 1 0 5.800M17.500 14.400c2.200.7 3.500 2.700 3.500 5.600"/><circle class="lz" cx="20" cy="4" r="3.600"/></svg><span>Personal</span><b>'+act.length+'</b>';R.b.setAttribute('aria-label','Recibiendo ubicaciones. Personal en campo: '+act.length);
   R.g.clearLayers();
   orden().reverse().forEach(x=>{
     const c=color(x),t=R.rec||R.sel===x.id?trazo(x.pts):[];
