@@ -62,19 +62,19 @@ public class GuardiaService extends Service {
         super.onCreate();
         NotificationManager nm = nm();
         NotificationChannel a = new NotificationChannel(CANAL, "Modo guardia", NotificationManager.IMPORTANCE_LOW);
-        a.setDescription("Se muestra mientras Tkabi App espera emergencias o envía la suya");
+        a.setDescription("Se muestra mientras Tkabi App espera avisos de «Pedir ayuda» o envía el suyo");
         nm.createNotificationChannel(a);
         // la alarma continua la pone el servicio. El canal también lleva sonido y vibración propios: algunos teléfonos
         // tratan como «silencioso» el que no los tiene y no lo muestran en la pantalla
         nm.deleteNotificationChannel("emergencia");
         NotificationChannel b = new NotificationChannel(CANAL_ALARMA, "Emergencias", NotificationManager.IMPORTANCE_HIGH);
-        b.setDescription("Alguien pidió ayuda en un mapa suyo");
+        b.setDescription("Alguien está en peligro en un mapa suyo");
         b.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
         b.enableVibration(true);
         b.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(b);
         NotificationChannel c = new NotificationChannel(CANAL_AVISO, "Avisos de guardia", NotificationManager.IMPORTANCE_HIGH);
-        c.setDescription("Pérdida de señal, fin de la guardia y respuesta a su emergencia");
+        c.setDescription("Solicitudes de apoyo, pérdida de señal, fin de la guardia y respuesta a lo que usted pidió");
         nm.createNotificationChannel(c);
         hilo = new HandlerThread("guardia");
         hilo.start();
@@ -136,7 +136,9 @@ public class GuardiaService extends Service {
             } catch (RuntimeException x) {
                 Log.e("Tkabi", "Falla en la guardia", x);
             }
-            if (!activas.isEmpty() || Guardia.cola(d).exists()) espera = 20_000;
+            boolean urge = false;
+            for (Guardia.Emergencia x : activas.values()) if (!x.apoyo()) urge = true;
+            if (urge || Guardia.cola(d).exists()) espera = 20_000;
             if (!Guardia.config(d).exists() && !Guardia.cola(d).exists() && pruebaHasta == 0) {
                 stopForeground(STOP_FOREGROUND_REMOVE);
                 stopSelf();
@@ -221,6 +223,7 @@ public class GuardiaService extends Service {
     private void repetir(long n) {
         boolean toca = false;
         for (String k : activas.keySet()) {
+            if (activas.get(k).apoyo()) continue;
             Long s = silenciadas.get(k);
             if (s == null || n - s > 5 * Guardia.MINUTO) {
                 silenciadas.remove(k);
@@ -234,7 +237,7 @@ public class GuardiaService extends Service {
     private void sinSenal(long n) {
         if (n - bien < 5 * Guardia.MINUTO || avisoSinSenal) return;
         avisoSinSenal = true;
-        nm().notify(SIN_SENAL, base(CANAL_AVISO, "Guardia sin conexión", "Desde hace 5 minutos no se están recibiendo emergencias. Busque señal o manténgase en la radio.", null).setAutoCancel(true).build());
+        nm().notify(SIN_SENAL, base(CANAL_AVISO, "Guardia sin conexión", "Desde hace 5 minutos no se están recibiendo los avisos de «Pedir ayuda». Busque señal o manténgase en la radio.", null).setAutoCancel(true).build());
     }
 
     private boolean terminar(File d, String por) {
@@ -247,13 +250,14 @@ public class GuardiaService extends Service {
 
     private void recibir(String pid, String id) {
         String k = pid + "/" + id;
+        boolean apoyo = activas.containsKey(k) && activas.get(k).apoyo();
         silenciadas.put(k, System.currentTimeMillis());
         callar();
         try {
             if (nubeG != null && Guardia.recibir(nubeG, pid, id)) {
                 activas.remove(k);
                 nm().cancel(k, 1);
-                nm().notify(FIN, base(CANAL_AVISO, "Emergencia recibida", "La persona ya ve que usted la recibió. Abra el mapa para atenderla.", pid).setAutoCancel(true).build());
+                nm().notify(FIN, base(CANAL_AVISO, apoyo ? "Solicitud recibida" : "Emergencia recibida", "La persona ya ve que usted la recibió. Abra el mapa para atenderla.", pid).setAutoCancel(true).build());
                 return;
             }
         } catch (IOException x) {
@@ -289,7 +293,7 @@ public class GuardiaService extends Service {
             idE = c.getProperty("id", "");
             nubeE = new Guardia.Nube(c.getProperty("llave", ""), c.getProperty("refresco", ""));
         }
-        boolean antes = "1".equals(c.getProperty("enviada"));
+        boolean antes = "1".equals(c.getProperty("enviada")), apoyo = Guardia.colaApoyo(c);
         int r;
         try {
             r = Guardia.intentar(nubeE, c);
@@ -306,7 +310,7 @@ public class GuardiaService extends Service {
                 if (!antes) {
                     c.setProperty("hasta", String.valueOf(n + 120 * Guardia.MINUTO));
                     UbicEnvio.escribir(Guardia.cola(d), c);
-                    avisar("Emergencia enviada", "El responsable todavía no la ha visto. Si es grave, llame al 9-1-1.");
+                    avisar(apoyo ? "Solicitud de apoyo enviada" : "Emergencia enviada", "El responsable todavía no la ha visto." + (apoyo ? "" : " Si es grave, llame al 9-1-1."));
                 }
                 return true;
             }
@@ -314,8 +318,8 @@ public class GuardiaService extends Service {
             return true;
         }
         Guardia.cola(d).delete();
-        if (r == Guardia.VISTA) avisar("El responsable vio su emergencia", c.getProperty("resp", "").isEmpty() ? "Siga atento a la radio y al teléfono." : "Mensaje: " + c.getProperty("resp"));
-        else if (r == Guardia.RECHAZADA) avisar("Emergencia SIN ENVIAR", "La nube no la aceptó. Pida ayuda por SMS, por radio o al 9-1-1.");
+        if (r == Guardia.VISTA) avisar(apoyo ? "El responsable vio su solicitud" : "El responsable vio su emergencia", c.getProperty("resp", "").isEmpty() ? "Siga atento a la radio y al teléfono." : "Mensaje: " + c.getProperty("resp"));
+        else if (r == Guardia.RECHAZADA) avisar(apoyo ? "Solicitud SIN ENVIAR" : "Emergencia SIN ENVIAR", "La nube no la aceptó. Use la radio o el SMS" + (apoyo ? "." : ", o llame al 9-1-1."));
         return false;
     }
 
@@ -400,6 +404,10 @@ public class GuardiaService extends Service {
     }
 
     private Notification avisoEmergencia(Guardia.Emergencia e, String mapa) {
+        if (e.apoyo()) return base(CANAL_AVISO, e.titulo(), e.detalle() + (mapa.isEmpty() ? "" : " · Mapa: " + mapa), e.pid).setColor(0xFF1D5C86)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(base(CANAL_AVISO, "Piden apoyo en campo", "Desbloquee para ver los datos.", e.pid).setColor(0xFF1D5C86).build())
+            .addAction(new NotificationCompat.Action.Builder(0, "Recibido", orden(RECIBIDO, e)).setAuthenticationRequired(true).build()).build();
         // con el teléfono bloqueado no se muestran los datos de la persona
         Notification publica = base(CANAL_ALARMA, "¡Emergencia en campo!", "Desbloquee para ver los datos.", e.pid).setColor(0xFFC21F1F).build();
         return base(CANAL_ALARMA, e.titulo(), e.detalle() + (mapa.isEmpty() ? "" : " · Mapa: " + mapa), e.pid)
@@ -412,19 +420,20 @@ public class GuardiaService extends Service {
     private Notification aviso() {
         File d = TrackArchivo.carpeta(this);
         boolean g = Guardia.config(d).exists(), e = Guardia.cola(d).exists();
-        String t = "Tkabi App", x = "Revisando emergencias.";
+        String t = "Tkabi App", x = "Revisando si alguien pide ayuda.";
         try {
             if (e) {
-                boolean ya = "1".equals(UbicEnvio.leer(Guardia.cola(d)).getProperty("enviada"));
-                t = ya ? "Emergencia enviada" : "Emergencia SIN ENVIAR";
-                x = ya ? "Esperando que el responsable la vea." : "Se sigue intentando cada 20 segundos. Si puede, use SMS, la radio o el 9-1-1.";
+                Properties q = UbicEnvio.leer(Guardia.cola(d));
+                boolean ya = "1".equals(q.getProperty("enviada")), ap = Guardia.colaApoyo(q);
+                t = (ap ? "Solicitud de apoyo " : "Emergencia ") + (ya ? "enviada" : "SIN ENVIAR");
+                x = ya ? "Esperando que el responsable la vea." : "Se sigue intentando cada 20 segundos. Si puede, use SMS" + (ap ? " o la radio." : ", la radio o el 9-1-1.");
             } else if (g) {
                 Properties c = UbicEnvio.leer(Guardia.config(d));
                 StringBuilder b = new StringBuilder();
                 for (String p : Guardia.pids(c)) b.append(b.length() > 0 ? ", " : "").append(c.getProperty("tit." + p, "su mapa"));
                 boolean mal = System.currentTimeMillis() - bien > 3 * Guardia.MINUTO;
                 t = mal ? "Modo guardia SIN CONEXIÓN" : "Modo guardia activo";
-                x = mal ? "No se están recibiendo emergencias de: " + b + "." : "Sonará si alguien pide ayuda en: " + b + ".";
+                x = mal ? "No se están recibiendo avisos de: " + b + "." : "Sonará si alguien está en peligro en: " + b + ".";
             }
         } catch (IOException z) {
             // se muestra el texto general

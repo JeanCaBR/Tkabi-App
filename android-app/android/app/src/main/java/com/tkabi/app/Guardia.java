@@ -123,13 +123,21 @@ final class Guardia {
         int cant;
         boolean cancelada;
 
-        String titulo() { return "Emergencia: " + nombreTipo(tipo).toLowerCase(java.util.Locale.ROOT); }
+        /** Almuerzo, agua, radio…: llega como aviso normal; la alarma se guarda para cuando hay alguien en peligro. */
+        boolean apoyo() { return "apoyo".equals(tipo); }
+
+        boolean pide911() { return !apoyo() && rec.startsWith("Llamar al 9-1-1"); }
+
+        String titulo() {
+            if (apoyo()) return rec.isEmpty() ? "Piden apoyo" : "Piden apoyo: " + rec;
+            return "Emergencia: " + nombreTipo(tipo).toLowerCase(java.util.Locale.ROOT) + (pide911() ? ". PIDE LLAMAR AL 9-1-1" : "");
+        }
 
         String detalle() {
             StringBuilder b = new StringBuilder(nom);
             b.append(". Personas: ").append(cant == 0 ? "no se sabe" : cant >= 4 ? "4 o más" : String.valueOf(cant)).append('.');
             if (!txt.isEmpty()) b.append(' ').append(txt).append('.');
-            if (!rec.isEmpty()) b.append(" Necesitan: ").append(rec).append('.');
+            if (!rec.isEmpty() && !apoyo()) b.append(" Necesitan: ").append(rec).append('.');
             if (!tel.isEmpty()) b.append(" Tel. ").append(tel);
             return b.toString();
         }
@@ -142,6 +150,9 @@ final class Guardia {
         for (String[] x : l) if (x[0].equals(t)) return x[1];
         return "Piden ayuda";
     }
+
+    /** ¿Lo que está en cola es una solicitud de apoyo? (las comillas de lo que escribe la persona van escapadas en el cuerpo) */
+    static boolean colaApoyo(Properties c) { return c.getProperty("cuerpo", "").contains("\"tipo\":{\"stringValue\":\"apoyo\"}"); }
 
     /** Emergencias sin ver de un mapa. Devuelve null si la nube no lo permite (el proyecto ya no existe o no es suyo). */
     static List<Emergencia> pendientes(Nube n, String pid) throws IOException {
