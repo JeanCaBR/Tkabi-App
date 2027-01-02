@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.tkabi.app.prueba",
+      "sha256_cert_fingerprints": [
+        "0C:04:F4:98:A4:C6:31:BB:1F:57:56:65:4C:B9:91:CF:24:6A:A7:48:46:BD:4D:15:F7:3C:B5:85:29:F6:73:68"
+      ]
+    }
+  }
+]
