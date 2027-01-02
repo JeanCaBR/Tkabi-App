@@ -88,6 +88,10 @@ test('emergencia: la envía quien entró con el QR, con cuenta, sin confirmar el
   await si(setDoc(X(cta('ana')), eme())); await si(setDoc(X(cta('luis', false), 'luis'), eme({ nom: 'Luis Vega' }))); await si(setDoc(X(anon('sin'), 'sin'), eme({ nom: 'Pedro', tel: '', ecn: '', ecr: '', ecc: '' })));
 });
 test('emergencia: sin ubicación también', async () => { const o = eme({ don: 'sin' }); delete o.lat; delete o.lng; delete o.ac; await si(setDoc(X(cta('ana')), o)); });
+test('pedir ayuda: apoyo (almuerzo, agua, radio) y petición de llamar al 9-1-1', async () => {
+  await si(setDoc(X(cta('ana')), eme({ tipo: 'apoyo', rec: 'Almuerzo, Agua, Radio o baterías, Combustible, Herramientas, Transporte, Relevo, Más personal' })));
+  await si(setDoc(X(cta('ana'), 'ana', 2), eme({ rec: 'Llamar al 9-1-1, Paramédico, Camilla, Agua, Vehículo, Más personal, Rescate' })));
+});
 test('emergencia: aunque el dueño no reciba ubicaciones', async () => { await siembra(d => updateDoc(doc(d, 'proyectos/' + P), { ubi: false })); await si(setDoc(X(cta('ana')), eme())); });
 test('emergencia: no la envía quien no abrió el QR, ni sin sesión, ni a nombre de otra persona', async () => {
   await no(setDoc(X(cta('otro'), 'otro'), eme())); await no(setDoc(X(E.unauthenticatedContext().firestore()), eme())); await no(setDoc(X(cta('luis'), 'ana'), eme()));
