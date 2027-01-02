@@ -10,17 +10,19 @@ function raw(k){try{return gi.call(LS,k)}catch(e){return null}}
 function rawSet(k,v){try{si.call(LS,k,v)}catch(e){}}
 function rawDel(k){try{ri.call(LS,k)}catch(e){}}
 var R=null;try{R=JSON.parse(raw(REG)||'null')}catch(e){}
-if(!R||!R.list||!R.list.length){var n=Date.now();R={v:1,act:'p1',list:[{id:'p1',nom:'Proyecto 1',t:n,mod:n,legacy:true}]};rawSet(REG,JSON.stringify(R))}
+if(!R||!R.list||!R.list.length){var n=Date.now();R={v:1,act:'p1',list:[{id:'p1',nom:'Proyecto 1',t:n,mod:n,legacy:true,vac:1}]};rawSet(REG,JSON.stringify(R))}
 function guardarReg(){rawSet(REG,JSON.stringify(R))}
 function get(id){for(var i=0;i<R.list.length;i++)if(R.list[i].id===id)return R.list[i];return null}
 /* Mapa General: un espacio oculto en la lista de proyectos, uno por cuenta (du). Solo se abre con «mapa/?g=1» y no cambia el proyecto abierto. */
-function vis(){return R.list.filter(function(x){return!x.ws&&!x.gen})}
+/* «vac»: espacio en blanco que existe solo para que las herramientas siempre tengan dónde escribir. No sale en la lista; al escribir algo pasa a ser un proyecto normal. */
+function vis(){return R.list.filter(function(x){return!x.ws&&!x.gen&&!x.vac})}
+function hueco(){var p=R.list.filter(function(x){return x.vac})[0];if(!p){p=crear('Proyecto 1');p.vac=1;guardarReg()}return p}
 function genAct(){var p=get(R.gen);if(!p||!p.gen){p=crear('Mapa General');p.gen=1;R.gen=p.id;guardarReg()}return p}
 var SEG=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'').split('/').pop(),ESG=SEG==='mapa'&&/[?&]g=1(&|$)/.test(location.search);
-var act=get(R.act);if(!act||act.gen)act=vis()[0]||crear('Proyecto 1');if(R.act!==act.id){R.act=act.id;guardarReg()}
+var act=get(R.act);if(!act||act.gen)act=vis()[0]||hueco();if(R.act!==act.id){R.act=act.id;guardarReg()}
 if(ESG)act=genAct();
 function pk(p,k){return p.legacy?k:'p:'+p.id+':'+k}
-var tm=null;function tocar(){act.mod=Date.now();clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
+var tm=null;function tocar(){act.mod=Date.now();delete act.vac;clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
 addEventListener('pagehide',function(){if(tm){clearTimeout(tm);guardarReg()}});
 /* Claves que no se pueden escribir en el proyecto abierto: un formulario asignado a otra persona (en el proyecto del dueño)
    o todo lo que no sea el formulario asignado y la cabecera (en el espacio de trabajo de quien lo recibió). */
@@ -53,11 +55,11 @@ function vacio(o){
   return false;
 }
 function nuevoId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
-function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return p.nom===n}))n=b+' ('+(i++)+')';return n}
+function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return!p.vac&&p.nom===n}))n=b+' ('+(i++)+')';return n}
 function crear(nom,extra){var t=Date.now(),p={id:nuevoId(),nom:nom,t:t,mod:t};R.list.push(p);guardarReg();return p}
 function bytesB64(b){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(f.result)};f.onerror=function(){no(f.error)};f.readAsDataURL(b)})}
 window.TKP={
-  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws,gen:!!act.gen}},
+  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws,gen:!!act.gen,vac:!!act.vac}},
   lista:function(){return vis().map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
   gen:function(){return genAct().id},
   /* cada cuenta usa su propio Mapa General; el que se dibujó sin cuenta pasa a la primera que entra */
@@ -89,7 +91,7 @@ window.TKP={
   lkFijar:function(id,m){var p=get(id);if(!p)return;if(m&&Object.keys(m).length)p.lk=m;else delete p.lk;guardarReg()},
   bloqueo:function(key){return act.lk&&act.lk[key]?JSON.parse(JSON.stringify(act.lk[key])):null},
   leerForm:function(id,key){var p=get(id);return p?raw(pk(p,key)):null},
-  escribirForm:function(id,key,v){var p=get(id);if(!p||!SC.test(key))return;if(v==null||v==='')rawDel(pk(p,key));else rawSet(pk(p,key),v);p.mod=Date.now();guardarReg()},
+  escribirForm:function(id,key,v){var p=get(id);if(!p||!SC.test(key))return;if(v==null||v==='')rawDel(pk(p,key));else rawSet(pk(p,key),v);delete p.vac;p.mod=Date.now();guardarReg()},
   /* espacio de trabajo de quien recibe un formulario: un proyecto oculto con solo ese formulario y su contexto de lectura */
   wsDe:function(aid){for(var i=0;i<R.list.length;i++)if(R.list[i].ws&&R.list[i].ws.aid===aid)return R.list[i].id;return null},
   wsLista:function(){return R.list.filter(function(p){return p.ws}).map(function(p){return{id:p.id,aid:p.ws.aid}})},
@@ -110,7 +112,7 @@ window.TKP={
     var p=get(id);if(!p||!p.ws)return;
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
-    if(R.act===id){var v=vis(),q=get(R.prev);if(!q||q.ws)q=v[0]||crear('Proyecto 1');R.act=q.id;act=q}
+    if(R.act===id){var v=vis(),q=get(R.prev);if(!q||q.ws)q=v[0]||hueco();R.act=q.id;act=q}
     guardarReg();
   },
   entrarWS:function(id){var p=get(id);if(!p||!p.ws)return;if(!act.ws)R.prev=act.id;R.act=id;act=p;guardarReg()},
@@ -118,7 +120,7 @@ window.TKP={
   salirWS:function(){
     if(!act.ws)return false;
     var q=get(R.prev);if(!q||q.ws)q=vis()[0];
-    if(!q){q=crear('Proyecto 1')}
+    if(!q){q=hueco()}
     R.act=q.id;act=q;guardarReg();return true;
   },
   /* ---- enlace con la nube ---- */
@@ -151,7 +153,7 @@ window.TKP={
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
     var v=vis();
-    if(!v.length){var q=crear('Proyecto 1');R.act=q.id}
+    if(!v.length){var q=hueco();R.act=q.id}
     else if(R.act===id)R.act=v[0].id;act=get(R.act);
     guardarReg();
     return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(dbOf(p));r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}});
@@ -1066,7 +1068,7 @@ dialog#dpt .row2{margin-top:14px}
 .cbtn{width:100%;min-height:48px;font:700 15px system-ui;border-radius:10px;border:2px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer}
 .cop{display:flex;gap:8px;align-items:center;padding:2px 0 8px}.cop input{flex:1}
 </style>
-<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
+<link rel="stylesheet" href="../panel.css"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
 <body>
 <div class="top">
 <a href="../" aria-label="Volver al inicio" style="color:var(--pri);font:700 22px/1 system-ui;text-decoration:none;padding:6px 4px">←</a>
@@ -2513,9 +2515,9 @@ function pintarCapa(c){
 let _rt=null;map.on('moveend',()=>{clearTimeout(_rt);_rt=setTimeout(()=>CAPAS.forEach(refrescarCapa),150)});
 function capasInteractivas(){CAPAS.forEach(c=>{const y=CLY[c.id];if(y)y.vec.forEach(l=>{l.options.interactive=!mode})})}
 function capasHTML(){
-  let h='<div id="cap"><h3>Capas de referencia</h3><p class="m">Abra sobre el mapa archivos de otras fuentes: KML, KMZ, GeoPDF, GPX o GeoJSON. Son solo de consulta: no se mezclan con lo que usted dibuja ni salen en las descargas.</p><button type="button" id="cabrir" class="cbtn">Abrir archivo…</button><input type="file" id="cfile" multiple hidden accept=".kml,.kmz,.pdf,.gpx,.geojson,.json"><p class="m" id="cmsg"></p>';
+  let h='<p class="m">Abra sobre el mapa archivos de otras fuentes: KML, KMZ, GeoPDF, GPX o GeoJSON. Son solo de consulta: no se mezclan con lo que usted dibuja ni salen en las descargas.</p><button type="button" id="cabrir" class="cbtn">Abrir archivo…</button><input type="file" id="cfile" multiple hidden accept=".kml,.kmz,.pdf,.gpx,.geojson,.json"><p class="m" id="cmsg"></p>';
   CAPAS.forEach(c=>{h+='<div class="tl2"><label style="flex:1;min-width:0"><input type="checkbox" data-cv="'+c.id+'"'+(c.vis!==false?' checked':'')+'> <b>'+esc(c.nom)+'</b><br><span class="m" style="font-size:13px">'+esc(c.info||'')+'</span></label><span style="display:flex;gap:6px"><button type="button" data-cz="'+c.id+'">Ver</button><button type="button" data-cd="'+c.id+'">Quitar</button></span></div>'+((c.img||(c.ovs&&c.ovs.length))?'<div class="cop"><span class="m">Transparencia</span><input type="range" min="15" max="100" value="'+Math.round((c.op==null?.85:c.op)*100)+'" data-co="'+c.id+'"></div>':'')});
-  return h+'</div>';
+  return h;
 }
 function verCapa(c){if(c.bb){$('#sheet').hidden=true;map.fitBounds(c.bb,{padding:[40,40],maxZoom:18})}}
 async function abrirArchivos(files){
@@ -2541,7 +2543,7 @@ $('#sheet').addEventListener('input',e=>{
   const c=CAPAS.find(x=>x.id===t.dataset.co),y=c&&CLY[c.id];if(!c||!y)return;c.op=t.value/100;y.ov.forEach(o=>o.setOpacity(c.op));
 });
 $('#sheet').addEventListener('change',e=>{if(e.target.dataset.co){const c=CAPAS.find(x=>x.id===e.target.dataset.co);if(c)cput(c).catch(()=>0)}});
-$('#bca').onclick=()=>{abrirSheet();setTimeout(()=>{const c=$('#cap');if(c)c.scrollIntoView()},60)};
+$('#bca').onclick=()=>{PAB.cap=true;abrirSheet();setTimeout(()=>{const c=$('#cap');if(c)c.scrollIntoView()},60)};
 ctodas().then(l=>{CAPAS=l.sort((a,b)=>a.t-b.t);CAPAS.forEach(pintarCapa)});
 
 /* ---------- grilla ---------- */
@@ -2781,8 +2783,18 @@ $('#bg').onclick=()=>{
     map.setView(ll,Math.max(map.getZoom(),16));$('#bg').classList.remove('busy');toast('Ubicación a ±'+Math.round(p.coords.accuracy)+' m',2500);
   },()=>{$('#bg').classList.remove('busy');toast('No se pudo obtener la ubicación. Active el GPS y permita el acceso.',4000)},{enableHighAccuracy:true,timeout:30000,maximumAge:0});
 };
+/* ---------- piezas de la ventana «Más» (estilo en panel.css) ---------- */
+const PIC={'down':'<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500"/><path d="M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/>','qr':'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>','nube':'<path d="M7 18a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 9.500a4 4 0 0 1-.5 8.500z"/>','per':'<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/>','gua':'<path d="M12 3 5 6v5c0 4.600 3 8 7 10 4-2 7-5.400 7-10V6z"/><path d="M9 12l2.200 2.200L15.200 10"/>','cap':'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.500 9 5 9-5"/>','off':'<path d="M3 9a14 14 0 0 1 18 0M6.500 12.500a9 9 0 0 1 11 0M10 16a4 4 0 0 1 4 0"/><path d="M12 19.500h.01M4 4l16 16"/>'};
+const pic=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+PIC[k]+'</svg>',pfl='<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const pcab=(t,id,s)=>'<div class="pnh"><h2>'+t+(s?'<small>'+s+'</small>':'')+'</h2><button type="button" id="'+id+'" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>';
+const pfila=(id,ic,c,t,s,on)=>'<button type="button" class="pr'+(on?' on':'')+'" id="'+id+'"><span class="pi2 '+c+'">'+pic(ic)+'</span><span class="pt2"><b>'+t+'</b><small>'+s+'</small></span>'+pfl+'</button>';
+const psec=(id,ic,c,t,s,h,ab)=>'<details class="sec" id="'+id+'"'+(ab||PAB[id]?' open':'')+'><summary><span class="pi2 '+c+'">'+pic(ic)+'</span><span class="pt2"><b>'+t+'</b><small>'+s+'</small></span>'+pfl+'</summary><div class="cu">'+h+'</div></details>';
+const PAB={};$('#sheet').addEventListener('toggle',e=>{if(e.target.classList.contains('sec')){PAB[e.target.id]=e.target.open;if(e.target.id==='psoff')offEst()}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&!document.querySelector('dialog[open]'))$('#sheet').hidden=true});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.dock button')&&!e.target.closest("#bmas"))$('#sheet').hidden=true},true);
+map.on('moveend',()=>{if(!$('#sheet').hidden&&$('#oest'))offEst()});
 function resumenHTML(){
-  let h='<h3>Resumen</h3>';
+  let h='';
   if(!M.areas.length)h+='<p class="m">Todavía no hay áreas dibujadas.</p>';
   const tk=Object.keys(AT).filter(k=>M.areas.some(a=>atipo(a)===k));
   tk.forEach(k=>{const l=M.areas.filter(a=>atipo(a)===k);h+='<p><span class="lg"><i style="background:'+AT[k][1]+'"></i></span><b>'+AT[k][0]+' (total)</b>: '+f(l.reduce((t,a)=>t+ha(a.pts),0),2)+' ha · '+l.length+' polígono'+(l.length>1?'s':'')+'</p>'});
@@ -2797,15 +2809,22 @@ function resumenHTML(){
   return h;
 }
 function abrirResumen(){
-  $('#pn').innerHTML=resumenHTML()+'<div class="row2"><button type="button" id="sx">Cerrar</button></div>';
+  $('#pn').innerHTML=pcab('Resumen','sx',esc(TKP.act().gen?'Mapa General':TKP.act().nom))+resumenHTML();
   $('#sheet').hidden=false;
 }
 function abrirSheet(){
   const PA=TKP.act();
   const HZ=TKHIST.hay();
-  let h='<div class="hz"><button type="button" data-hz="des"'+(HZ[0]?'':' disabled')+'>'+TKNOD.DES+'<span>Deshacer<small>'+esc(HZ[0]||'Nada por ahora')+'</small></span></button><button type="button" data-hz="reh"'+(HZ[1]?'':' disabled')+'>'+TKNOD.REH+'<span>Rehacer<small>'+esc(HZ[1]||'Nada por ahora')+'</small></span></button></div><h3>Descargar</h3><button type="button" id="xgeo" class="cbtn" style="margin-bottom:10px">GeoPDF o datos del mapa…</button>'+(PA.gen||PA.ws?'':'<h3>Compartir mapa</h3><p class="m" style="margin-bottom:8px">Cree un código QR o un enlace para que otras personas vean este mapa.</p><button type="button" id="xshr" class="cbtn" style="margin-bottom:10px">Compartir mapa (QR o enlace)</button>'+(TKDRV.comp(PA.id)?'<button type="button" id="xdac" class="cbtn" style="margin-bottom:10px">'+(TKDRV.pend(PA.id)?'Enviar cambios al mapa compartido':'Mapa compartido por Drive: al día')+'</button>':''))+(PA.gen||PA.ws?'':'<h3>Personal en campo</h3><p class="m" style="margin-bottom:8px">'+(TKUBI.hayMando()?'Vea en el mapa la posición de las personas que abrieron su código QR y aceptaron compartirla.':'Primero comparta el mapa con la nube de Tkabi (cuentas de editor). Los mapas compartidos por Google Drive no reciben ubicaciones.')+'</p>'+(TKUBI.hayMando()?'<button type="button" id="xper" class="cbtn" style="margin-bottom:10px">'+(TKUBI.recibe()?'Recibiendo ubicaciones: ver o desactivar':'Recibir ubicaciones')+'</button>':'')+(TKEMER.hayGuardia()?'<button type="button" id="xgua" class="cbtn" style="margin-bottom:10px">'+(TKEMER.deGuardia()?'Modo guardia activado: ver o desactivar':'Modo guardia para emergencias')+'</button>':''))+capasHTML();if(TKDRV.comp(PA.id))TKDRV.preparar();
-  h+=offHTML();
-  h+='<div class="row2"><button type="button" id="sc" class="dng">Borrar todo</button><button type="button" id="sx">Cerrar</button></div>';
+  const comp=!PA.gen&&!PA.ws,dc=comp&&TKDRV.comp(PA.id),hm=comp&&TKUBI.hayMando(),pe=hm&&TKUBI.recibe(),hg=TKEMER.hayGuardia(),gu=hg&&TKEMER.deGuardia();
+  let h=pcab('Opciones del mapa','sx',esc(PA.gen?'Mapa General':PA.nom))
+   +'<div class="hz"><button type="button" data-hz="des"'+(HZ[0]?'':' disabled')+'>'+TKNOD.DES+'<span>Deshacer<small>'+esc(HZ[0]||'Nada por ahora')+'</small></span></button><button type="button" data-hz="reh"'+(HZ[1]?'':' disabled')+'>'+TKNOD.REH+'<span>Rehacer<small>'+esc(HZ[1]||'Nada por ahora')+'</small></span></button></div>';
+  h+='<div class="pg">'+pfila('xgeo','down','','Descargar','GeoPDF o datos del mapa')
+   +(comp?pfila('xshr','qr','a','Compartir mapa','Código QR o enlace para que otras personas lo vean'):'')
+   +(dc?pfila('xdac','nube','z',TKDRV.pend(PA.id)?'Enviar cambios al mapa compartido':'Mapa compartido por Drive: al día','Actualiza lo que ven quienes tienen el enlace'):'')+'</div>';
+  if(comp)h+='<div class="pg">'+(hm?pfila('xper','per','n',pe?'Recibiendo ubicaciones':'Recibir ubicaciones',pe?'Toque para ver o desactivar':'Del personal que abrió su código QR y aceptó compartirla',pe):'<p class="avis">Para recibir la ubicación del personal en campo, primero comparta el mapa con la nube de Tkabi (cuentas de editor). Con Google Drive no se reciben ubicaciones.</p>')
+   +(hg?pfila('xgua','gua','n','Modo guardia',gu?'Toque para ver o desactivar':'El teléfono suena si alguien pide ayuda',gu):'')+'</div>';
+  h+='<div class="pg">'+psec('cap','cap','z','Capas de referencia',CAPAS.length?CAPAS.length+(CAPAS.length===1?' archivo abierto':' archivos abiertos'):'Abrir KML, KMZ, GeoPDF, GPX o GeoJSON',capasHTML())+psec('psoff','off','','Mapa sin internet','Guardar el fondo de una zona antes de salir',offHTML())+'</div><button type="button" id="sc" class="del">Borrar todo el mapa</button>';
+  if(dc)TKDRV.preparar();
   $('#pn').innerHTML=h;$('#sheet').hidden=false;offInit();
 }
 /* ---------- mapa sin internet ---------- */
@@ -2887,7 +2906,7 @@ function offInit(){
     b.disabled=false;offSaved();
   };
 }
-$('#bmas').onclick=abrirSheet;
+$('#bmas').onclick=()=>{if($('#sheet').hidden||!$('#sc')){abrirSheet();$('#pn').scrollTop=0}else $('#sheet').hidden=true};
 $('#chip').onclick=abrirResumen;
 $('#sheet').onclick=e=>{
   const b=e.target.closest('button');
@@ -2899,9 +2918,9 @@ $('#sheet').onclick=e=>{
   if(b.dataset.go!==undefined){const x=M.marks[+b.dataset.go];if(x){$('#sheet').hidden=true;map.setView([x.lat,x.lng],Math.max(map.getZoom(),17));toast((x.txt||SY[x.k][0])+(x.des?' · '+x.des:''),4000)}return}
   if(b.dataset.tk!==undefined){const t=M.tracks[+b.dataset.tk];if(t&&t.pts.length){$('#sheet').hidden=true;map.fitBounds(L.latLngBounds(t.pts.map(p=>[p[0],p[1]])),{padding:[40,40]})}return}
   if(b.id==='xgeo'){$('#sheet').hidden=true;TKGEO.abrir();return}
-  if(b.id==='xdac'){b.disabled=true;b.textContent='Enviando a Google Drive…';const id=TKP.act().id;TKDRV.publicar(id,true).then(()=>{b.textContent='Mapa compartido por Drive: al día'}).catch(e=>{b.textContent='Enviar cambios al mapa compartido';toast(e.message,6000)}).finally(()=>{b.disabled=false});return}
+  if(b.id==='xdac'){const T=b.querySelector('b');b.disabled=true;T.textContent='Enviando a Google Drive…';const id=TKP.act().id;TKDRV.publicar(id,true).then(()=>{T.textContent='Mapa compartido por Drive: al día'}).catch(e=>{T.textContent='Enviar cambios al mapa compartido';toast(e.message,6000)}).finally(()=>{b.disabled=false});return}
   if(b.id==='xgua'){$('#sheet').hidden=true;TKEMER.guardia();return}
-  if(b.id==='xper'){if(TKUBI.recibe()){$('#sheet').hidden=true;TKUBI.abrir();return}b.disabled=true;b.textContent='Activando…';TKUBI.activar(true).then(()=>{$('#sheet').hidden=true}).catch(e=>{b.disabled=false;b.textContent='Recibir ubicaciones';toast(e.code==='no'?'Solo el dueño del proyecto, con cuenta de editor y correo confirmado, puede recibir ubicaciones.':e.message,6000)});return}
+  if(b.id==='xper'){if(TKUBI.recibe()){$('#sheet').hidden=true;TKUBI.abrir();return}const T=b.querySelector('b');b.disabled=true;T.textContent='Activando…';TKUBI.activar(true).then(()=>{$('#sheet').hidden=true}).catch(e=>{b.disabled=false;T.textContent='Recibir ubicaciones';toast(e.code==='no'?'Solo el dueño del proyecto, con cuenta de editor y correo confirmado, puede recibir ubicaciones.':e.message,6000)});return}
   if(b.id==='xshr'){location.href='../?compartir#proyecto';return}
   if(b.id==='cabrir'){$('#cfile').click();return}
   if(b.dataset.cz){const c=CAPAS.find(x=>x.id===b.dataset.cz);if(c)verCapa(c);return}
