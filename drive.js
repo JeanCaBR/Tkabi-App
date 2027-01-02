@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 if(window.TKDRV||typeof TKP==='undefined')return;
-const CLIENTE='126208353882-qnlic0ecsj3af6r4ptiufnu8fa5hpb1q.apps.googleusercontent.com',PERM='https://www.googleapis.com/auth/drive.file';
+const CLIENTE='126208353882-nqlic0ecsj3af6r4ptiufnu8fa5hpb1q.apps.googleusercontent.com',PERM='https://www.googleapis.com/auth/drive.file';
 const API='https://www.googleapis.com/drive/v3/files',SUB='https://www.googleapis.com/upload/drive/v3/files',DIR='application/vnd.google-apps.folder';
 const NAT=!!(window.TKNativo&&TKNativo.driveToken);
 /* el permiso temporal es de la cuenta de Tkabi que lo pidió */

@@ -38,7 +38,17 @@
             </intent-filter>
 
             <!-- QR de mapas compartidos (…/ver/?p=…) y enlaces de formularios asignados (…/?asig=…).
-                 Android lo comprueba con https://jeancabr.github.io/.well-known/assetlinks.json -->
+                 Android lo comprueba con el archivo /.well-known/assetlinks.json de cada dirección. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="tkabi-app.com" />
+                <data android:path="/" />
+                <data android:pathPrefix="/ver/" />
+            </intent-filter>
+            <!-- dirección anterior: QR y enlaces que ya se compartieron -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

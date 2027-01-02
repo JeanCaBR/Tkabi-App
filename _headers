@@ -1,0 +1,3 @@
+# Solo Cloudflare. Los mapas compartidos con QR o enlace no deben salir en los buscadores.
+/ver/*
+  X-Robots-Tag: noindex

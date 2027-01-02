@@ -1,0 +1,8 @@
+{
+	// Publica Tkabi App en tkabi-app.com (Cloudflare). GitHub Pages no usa este archivo.
+	"name": "tkabi-app",
+	"compatibility_date": "2026-12-31",
+	"assets": {
+		"directory": "."
+	}
+}

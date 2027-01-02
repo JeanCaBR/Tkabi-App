@@ -1,3 +1,4 @@
 firebase/pruebas/node_modules/
 firebase/pruebas/package-lock.json
 firebase/**/*.log
+.wrangler/

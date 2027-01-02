@@ -22,6 +22,7 @@ const CSS=`
 #tkeb{left:10px;bottom:calc(60px + env(safe-area-inset-bottom) + 24px);max-width:min(66vw,300px)}#tkea{left:10px;bottom:calc(60px + env(safe-area-inset-bottom) + 24px);white-space:nowrap}
 #tkeb svg,#tkea svg,#tkem h2 svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#tkeb small{display:block;font-weight:500;font-size:12.5px}
 #tkeb.v{background:#1f6b45}#tkeb.p{background:#8a5a00}#tkeb[hidden],#tkea[hidden]{display:none}
+#tkgb{position:absolute;left:10px;top:108px;z-index:890;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 15px 0 11px;border:0;border-radius:22px;background:var(--pri);color:var(--onpri);font:700 14px system-ui,sans-serif;box-shadow:0 1px 6px #0006;cursor:pointer}#tkgb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#tkgb.sin{background:#8a5a00;color:#fff}#tkgb:focus-visible{outline:3px solid var(--acc);outline-offset:1px}body.conper #tkgb{top:160px}body.nodos #tkgb{display:none}body.congua .leaflet-top.leaflet-left{margin-top:110px}body.congua.conper .leaflet-top.leaflet-left{margin-top:162px}#tkgl{position:absolute;left:0;right:0;top:44px;bottom:calc(var(--dock) + env(safe-area-inset-bottom));z-index:880;pointer-events:none;box-shadow:inset 0 0 0 3px #2f9e5b,inset 0 0 20px #2f9e5b99}#tkgl.sin{box-shadow:inset 0 0 0 3px #d98a00,inset 0 0 20px #d98a0099}
 #tkes{position:absolute;left:10px;right:10px;top:56px;z-index:1190;padding:10px 14px;border-radius:12px;background:#8a5a00;color:#fff;font:600 14px/1.35 system-ui,sans-serif}#tkes[hidden]{display:none}
 dialog#tkem{width:min(96vw,460px);max-height:94vh;max-height:94dvh;overflow:auto;border:0;border-radius:20px;padding:18px;background:var(--card);color:var(--ink);font-family:system-ui,sans-serif}dialog#tkem::backdrop{background:#000a}
 #tkem h2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:700 21px/1.25 system-ui,sans-serif;color:#c21f1f}#tkem h2.bien{color:#1f6b45}#tkem h2.p{color:#8a5a00}
@@ -217,6 +218,16 @@ function mando(o){
   /* los navegadores solo dejan sonar después de que la persona toca la pantalla */
   const ab=()=>{try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}};['pointerdown','keydown'].forEach(k=>addEventListener(k,ab,{capture:true,passive:true}));
   setInterval(revisar,CADA);setInterval(alarma,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisar()});addEventListener('online',revisar);revisar();
+  if(GUA){luz();setInterval(()=>{if(!document.hidden)luz()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)luz()})}
+}
+/* el mapa se ilumina mientras este teléfono está de guardia por él; ámbar si lleva más de 3 minutos sin poder revisar */
+async function luz(e){
+  if(!R||!GUA)return;if(!e){try{e=await NAT.guardiaEstado()}catch(x){return}}
+  const on=String(e.pids||'').split(',').includes(R.pid);R.gua=on;document.body.classList.toggle('congua',on);
+  let b=document.getElementById('tkgb'),l=document.getElementById('tkgl');if(!on){if(b)b.remove();if(l)l.remove();R.gd=0;return}
+  if(!b){b=document.createElement('button');b.type='button';b.id='tkgb';b.onclick=()=>guardia();document.body.appendChild(b);l=document.createElement('div');l.id='tkgl';document.body.appendChild(l);R.gd=Date.now()}
+  const sin=Date.now()-Math.max(e.ult||0,R.gd)>180000;b.className=l.className=sin?'sin':'';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.600 3 8 7 10 4-2 7-5.400 7-10V6z"/><path d="M9 12l2.200 2.200L15.200 10"/></svg><span>'+(sin?'Guardia sin señal':'De guardia')+'</span>';b.setAttribute('aria-label',(sin?'Modo guardia sin conexión':'Modo guardia activado')+'. Toque para verlo o desactivarlo');
 }
 const compartido=()=>{try{const a=TKP.act();return!!TKP.comp(a.id)}catch(e){return false}};
 async function revisar(){
@@ -275,7 +286,7 @@ const rato=t=>t&&Date.now()-t<864e5?(Date.now()-t<9e4?'hace un momento':'hace '+
 const AV={app:'Las notificaciones de Tkabi App están apagadas en este teléfono.',canal:'Los avisos de «Emergencias» están en silencio o apagados en este teléfono.',molestar:'Este teléfono está en «No molestar». Puede que la emergencia no suene.'};
 async function guardia(aviso){
   if(!R||!GUA)return;estilo();let e;try{e=await NAT.guardiaEstado()}catch(x){e={pids:''}}
-  const on=String(e.pids||'').split(',').includes(R.pid);
+  const on=String(e.pids||'').split(',').includes(R.pid);luz(e);
   ventana('<h2 class="'+(on?'bien':'')+'" id="tkgt">'+ICO+'Modo guardia'+(on?' activado':'')+'</h2><p>'+(on?'Este teléfono revisa cada minuto si alguien pidió ayuda en este mapa. Última revisión: <b>'+rato(e.ult)+'</b>.':'Este teléfono revisará cada minuto si alguien pidió ayuda en este mapa, aunque esté bloqueado o use otra app. Si llega una emergencia, suena como alarma hasta que usted la reciba o la silencie.')+'</p>'
     +'<p class="m">Necesita señal de internet y gasta algo más de batería. Se apaga a las 24 horas, y también si apaga o reinicia el teléfono. No reemplaza la radio.</p>'
     +(AV[e.avisos]?'<p class="er" style="margin:0 0 10px">'+AV[e.avisos]+'</p>':'')
@@ -295,5 +306,5 @@ async function guardia(aviso){
 }
 /* número del responsable: lo guarda en el proyecto de la nube, para que quien pide ayuda pueda escribirle por SMS */
 const telefono=async(pid,t)=>{await cargarSDK();await rest('PATCH','/proyectos/'+pid+'?updateMask.fieldPaths=telr&currentDocument.exists=true',{fields:{telr:{stringValue:t||''}}})};
-window.TKEMER={visor,mando,telefono,telf,guardia:()=>guardia(),hayGuardia:()=>GUA&&!!R,_:{texto,limpio,estado:()=>X,revisar:()=>revisar(),empuja}};
+window.TKEMER={visor,mando,telefono,telf,guardia:()=>guardia(),hayGuardia:()=>GUA&&!!R,deGuardia:()=>!!(R&&R.gua),_:{texto,limpio,estado:()=>X,revisar:()=>revisar(),empuja}};
 })();

@@ -388,7 +388,7 @@ public class GuardiaService extends Service {
 
     private NotificationCompat.Builder base(String canal, String titulo, String texto, String pid) {
         Intent i = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (pid != null) i.setAction(Intent.ACTION_VIEW).setData(Uri.parse("https://jeancabr.github.io/Tkabi-App/?guardia=" + Uri.encode(pid)));
+        if (pid != null) i.setAction(Intent.ACTION_VIEW).setData(Uri.parse("https://tkabi-app.com/?guardia=" + Uri.encode(pid)));
         PendingIntent pi = PendingIntent.getActivity(this, pid == null ? 1 : pid.hashCode(), i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new NotificationCompat.Builder(this, canal).setSmallIcon(R.drawable.ic_track).setContentTitle(titulo).setContentText(texto)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(texto)).setContentIntent(pi);

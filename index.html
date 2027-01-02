@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es-CR">
 <head>
-<script>(function(){
+<script src="direccion.js"></script><script>(function(){
 if(window.TKP)return;
 var REG='tkabi-proyectos',SC=/^(primer-reporte|segundo-reporte|mapa-incendio|sci-cab|sci\d{3}|informe)$/;
 var LAB={'mapa-incendio':'Mapa','primer-reporte':'Primer reporte','segundo-reporte':'Segundo reporte','sci201':'SCI-201','sci202':'SCI-202','sci205':'SCI-205','sci206':'SCI-206','sci207':'SCI-207','sci211':'SCI-211','informe':'Informe de situación'};
@@ -278,6 +278,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <meta name="color-scheme" content="light dark">
 <script>try{var h=document.documentElement;if(localStorage.getItem("tkabi-nube")==="1")h.classList.add("ses");if(localStorage.getItem("tkabi-fx")!=="0")h.classList.add("fx")}catch(e){}</script>
 <title>Tkabi App · Gestión de Incendios Forestales</title>
+<link rel="canonical" href="https://tkabi-app.com/">
 <style>
 :root{--ink:#16211b;--mut:#55625a;--bg:#eef1ea;--card:#fff;--line:#c9d1c6;--pri:#1f4d3a;--onpri:#fff;--acc:#c2410c}
 @media(prefers-color-scheme:dark){:root{--ink:#eef3ec;--mut:#a9b5ad;--bg:#121a15;--card:#1b2620;--line:#37463c;--pri:#7fd1a3;--onpri:#0e1a13;--acc:#ff8a4c}}
@@ -422,6 +423,7 @@ addEventListener('appinstalled',function(){box.hidden=true});})();
 .pi{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
 .pi.on{border-color:var(--pri)}
 .pi .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pi .ph b{font-size:18px;overflow-wrap:anywhere}
+.mks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.mapc>.mks{margin:0;padding:12px 14px 0}.mk{display:inline-flex;align-items:center;gap:5px;background:var(--pri);color:var(--onpri);border-radius:99px;font-size:13px;font-weight:700;padding:4px 11px 4px 8px}.mk svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}
 .pi .bd{background:var(--pri);color:var(--onpri);border-radius:99px;font-size:12px;padding:2px 9px}
 .pi .pm{color:var(--mut);font-size:14px;margin:4px 0 8px}
 .pi .pb{display:flex;gap:6px;flex-wrap:wrap}.pi .pb button{min-height:40px;font-size:14px;padding:0 11px}
@@ -1203,6 +1205,21 @@ function enganchar(pre){
 $('#lrcamp').innerHTML=campos('lr');$('#pfcamp').innerHTML=campos('pf');enganchar('lr');enganchar('pf');
 function fecha(t){try{return new Date(t).toLocaleString('es-CR',{dateStyle:'medium',timeStyle:'short'})}catch(e){return''}}
 function msg(t){$('#pmsg').textContent=t||''}
+/* modos encendidos en este dispositivo, para no olvidar apagarlos */
+var GPIDS=[];
+function marcas(p){
+  var n=T.nube(p.id),h='';if(!n)return'';
+  if(GPIDS.indexOf(n.id)>=0)h+='<span class="mk g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.600 3 8 7 10 4-2 7-5.400 7-10V6z"/><path d="M9 12l2.200 2.200L15.200 10"/></svg>De guardia</span>';
+  var r=0;try{r=JSON.parse(localStorage.getItem('tkabi-per-on:'+n.id)||'0')}catch(e){}
+  if(r)h+='<span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/></svg>Recibe ubicaciones</span>';
+  return h?'<div class="mks">'+h+'</div>':'';
+}
+function leerGuardia(){if(!window.TKNativo||!TKNativo.guardiaEstado)return;TKNativo.guardiaEstado().then(function(e){var l=String(e.pids||'').split(',').filter(Boolean);if(l.join()!==GPIDS.join()){GPIDS=l;pintarMarcas()}}).catch(function(){})}
+function pintarMarcas(){
+  Array.prototype.forEach.call(document.querySelectorAll('#plist .pi'),function(d){var p=T.lista().filter(function(x){return x.id===d.dataset.id})[0],v=d.querySelector('.mks');if(v)v.remove();if(p)d.querySelector('.ph').insertAdjacentHTML('afterend',marcas(p))});
+  var c=document.querySelector('#v-proyecto .mapc'),a=T.act(),v=c&&c.querySelector('.mks');if(v)v.remove();if(c&&a&&!a.gen&&!a.ws)c.insertAdjacentHTML('afterbegin',marcas(a));
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)leerGuardia()});addEventListener('hashchange',function(){setTimeout(pintarMarcas,0)});setTimeout(function(){pintarMarcas();leerGuardia()},0);
 function nubeTxt(p){
   var n=T.nube(p.id);if(!n)return'';
   if(!U)return'<div class="nb">☁ En la nube · inicie sesión para sincronizar</div>';
@@ -1233,7 +1250,7 @@ function pintar(){
     var pri=B('open','Abrir','main')+nubePri;
     var mas=B('shr','Compartir mapa')+B('ren','Renombrar')+B('dup','Duplicar')+B('exp','Exportar')+(U&&nube&&n?B('unc','Quitar de la nube','dn'):'');
     var tr='<button type="button" class="tr" data-a="del" aria-label="Eliminar proyecto" title="Eliminar proyecto"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC.del+'</svg></button>';
-    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on&&T.lista().length>1?'<span class="bd">Último abierto</span>':'')+tr+'</div><div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+(pri?'<div class="pp">'+pri+'</div>':'')+'<details class="mas"'+(MAS[p.id]?' open':'')+'><summary>Más acciones</summary><div class="mg">'+mas+'</div></details></div>';
+    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on&&T.lista().length>1?'<span class="bd">Último abierto</span>':'')+tr+'</div>'+marcas(p)+'<div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+(pri?'<div class="pp">'+pri+'</div>':'')+'<details class="mas"'+(MAS[p.id]?' open':'')+'><summary>Más acciones</summary><div class="mg">'+mas+'</div></details></div>';
   }).join('');
   pintarCuenta();pintarDis();
 }

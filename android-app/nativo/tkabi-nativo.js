@@ -1,7 +1,7 @@
 /* Tkabi App · puente entre la web y Android. Solo se incluye en la app instalada. */
 (function () {
   if (window.TKNativo) return;
-  var INICIO = '/Tkabi-App/';
+  var INICIO = '/';
   function N() { return window.Capacitor.Plugins.TkabiNativo; }
 
   /* ---------- track: lo graba un servicio de Android; aquí se leen los puntos ya guardados ---------- */

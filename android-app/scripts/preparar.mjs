@@ -5,8 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(AQUI, '..'), WEB = path.join(APP, '..');
-const WWW = path.join(APP, 'www'), DEST = path.join(WWW, 'Tkabi-App');
-const FUERA = new Set(['android-app', 'firebase', 'diagnostico-mapas', 'README.md', 'node_modules']);
+const WWW = path.join(APP, 'www'), DEST = WWW;
+const FUERA = new Set(['android-app', 'firebase', 'diagnostico-mapas', 'README.md', 'node_modules', 'wrangler.jsonc', '_headers']);
 
 fs.rmSync(WWW, { recursive: true, force: true });
 fs.mkdirSync(DEST, { recursive: true });
@@ -18,7 +18,6 @@ fs.mkdirSync(path.join(DEST, 'nativo'));
 fs.copyFileSync(path.join(APP, 'nativo/tkabi-nativo.js'), path.join(DEST, 'nativo/tkabi-nativo.js'));
 fs.copyFileSync(path.join(APP, 'node_modules/jsqr/dist/jsQR.js'), path.join(DEST, 'nativo/jsQR.js'));
 fs.copyFileSync(path.join(APP, 'node_modules/jsqr/LICENSE'), path.join(DEST, 'licencias/jsQR-Apache-2.0.txt'));
-fs.writeFileSync(path.join(WWW, 'index.html'), '<!doctype html><meta charset="utf-8"><title>Tkabi App</title><script>location.replace("/Tkabi-App/index.html")</script>');
 
 /* ajustes: [texto original, texto nuevo]; cada original debe aparecer exactamente una vez */
 const RELOJ = "REC.estado==='rec'&&document.visibilityState==='visible'&&Date.now()-REC.ult>45000";
@@ -88,7 +87,7 @@ const poner = d => {
       /* sin «viewport-fit=cover» Android deja libres la barra de la hora y la de navegación en todas las páginas */
       const v = s.replace(',viewport-fit=cover', '');
       if (/viewport-fit/.test(v)) { console.error('viewport-fit escrito de otra forma: ' + p); process.exit(1); }
-      const t = v.replace(/<head[^>]*>|<meta charset[^>]*>/i, m => m + '<script src="/Tkabi-App/nativo/tkabi-nativo.js"></script>');
+      const t = v.replace(/<head[^>]*>|<meta charset[^>]*>/i, m => m + '<script src="/nativo/tkabi-nativo.js"></script>');
       if (t === v) { console.error('Sin <head>: ' + p); process.exit(1); }
       fs.writeFileSync(p, t); n++;
     }
