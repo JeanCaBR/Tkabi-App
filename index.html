@@ -1254,26 +1254,23 @@ function nubeTxt(p){
   var rol=e.rol==='viewer'?' (solo lectura)':e.rol==='editor'?' (editor)':'';
   return'<div class="nb'+(/aldia/.test(e.estado)?'':' w')+'">'+CLD+'<span>'+(m[e.estado]||'')+rol+'</span></div>';
 }
-/* portada de la tarjeta: los dibujos del mapa del proyecto sobre curvas de nivel */
-var CAR={quemada:'#ff7a3d',potencial:'#f7bd0a',amenaza:'#ff6b6b',proteger:'#a98bff',segura:'#69db7c',trabajo:'#74c0fc'},CLI={ctrl:'#ff6b6b',def:'#ffa94d',via:'#fff',sen:'#e8c39a',rio:'#74c0fc',seg:'#da77f2',defp:'#ffa94d'};
+/* portada de la tarjeta: solo el área quemada y la línea de defensa del proyecto, sobre curvas de nivel (pedido de Jean) */
 function portada(id){
   var cu='<path class="cn" d="M300-10c-34 26-22 60 12 78s34 46 12 70M330-10c-32 26-16 56 14 72s34 46 16 74M362-10c-28 22-14 48 12 62s34 46 20 76M396-10c-26 20-8 42 14 54s30 46 22 80"/><path class="cn" d="M470 20c22-12 48-4 52 16s-10 40-34 40-40-16-36-32 6-17 18-24z"/><path class="cn" d="M478 31c13-7 29-3 31 9s-7 23-20 23-24-10-22-19 4-10 11-13z"/>',h='';
   try{
     var m=JSON.parse(T.leerForm(id,'mapa-incendio')||'null')||{};if(Array.isArray(m))m={areas:m};
-    var hx=function(c,d){return/^#[0-9a-f]{6}$/i.test(c||'')?c:d},L=[],P=[];
+    var L=[],t=[];
     var ok=function(p){return p&&isFinite(p[0])&&isFinite(p[1])&&p[0]!==null&&p[1]!==null};
-    (m.areas||[]).forEach(function(a){var q=(a.pts||[]).filter(ok);if(q.length>2)L.push([q,a.t==='per'?hx(a.c,'#74c0fc'):CAR[a.t]||CAR.quemada,1])});
-    (m.lines||[]).forEach(function(l){var q=(l.pts||[]).filter(ok);if(q.length>1)L.push([q,l.t==='per'?hx(l.c,'#74c0fc'):CLI[l.t]||'#fff',0])});
-    (m.tracks||[]).forEach(function(t){var q=(t.pts||[]).filter(ok);if(q.length>1)L.push([q,'#4dabf7',0])});
-    (m.marks||[]).forEach(function(k){if(ok([k.lat,k.lng])&&k.lat!=null)P.push([k.lat,k.lng])});
-    var t=P.slice();L.forEach(function(x){t=t.concat(x[0])});
+    /* las áreas antiguas no tienen tipo: son quemadas */
+    (m.areas||[]).forEach(function(a){if(a.t&&a.t!=='quemada')return;var q=(a.pts||[]).filter(ok);if(q.length>2)L.push([q,'#ff7a3d',1])});
+    (m.lines||[]).forEach(function(l){if(l.t!=='def')return;var q=(l.pts||[]).filter(ok);if(q.length>1)L.push([q,'#ffc94d',0])});
+    L.forEach(function(x){t=t.concat(x[0])});
     if(t.length){
       var a0=1/0,a1=-1/0,o0=1/0,o1=-1/0;t.forEach(function(p){a0=Math.min(a0,p[0]);a1=Math.max(a1,p[0]);o0=Math.min(o0,p[1]);o1=Math.max(o1,p[1])});
       var k=Math.cos((a0+a1)/2*Math.PI/180),W=Math.max((o1-o0)*k,1e-5),H=Math.max(a1-a0,1e-5),e=Math.min(200/W,92/H),
         xy=function(p){return((410+((p[1]-(o0+o1)/2)*k)*e).toFixed(1)+' '+(64-(p[0]-(a0+a1)/2)*e).toFixed(1))};
       var ra=function(q){var n=Math.ceil(q.length/160);return q.filter(function(_,i){return i%n===0||i===q.length-1})};
-      L.slice(0,120).forEach(function(x){h+='<path d="M'+ra(x[0]).map(xy).join('L')+(x[2]?'Z':'')+'" fill="'+(x[2]?x[1]:'none')+'" fill-opacity=".38" stroke="'+x[1]+'" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"/>'});
-      P.slice(0,80).forEach(function(p){var c=xy(p).split(' ');h+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="4" fill="#fff" stroke="#16211b" stroke-width="1.500"/>'});
+      L.slice(0,120).forEach(function(x){h+='<path d="M'+ra(x[0]).map(xy).join('L')+(x[2]?'Z':'')+'" fill="'+(x[2]?x[1]:'none')+'" fill-opacity=".38" stroke="'+x[1]+'" stroke-width="'+(x[2]?2.6:3.4)+'"'+(x[2]?'':' stroke-dasharray="9 7"')+' stroke-linejoin="round" stroke-linecap="round"/>'});
     }
   }catch(e){}
   return'<svg viewBox="0 0 540 128" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">'+cu+h+'</svg>';
