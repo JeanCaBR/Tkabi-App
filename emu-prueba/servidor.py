@@ -5,7 +5,9 @@ class H(http.server.BaseHTTPRequestHandler):
         if s.path.startswith('/s'):o={'id_token':'T','refresh_token':'R'}
         elif 'runQuery' in s.path:
             o=[{'readTime':'x'}]
-            if os.path.exists('/tmp/hay'):o=[{'document':{'name':'x/emerg/ana_1','fields':{'tipo':{'stringValue':'picadura'},'nom':{'stringValue':'Ana Prueba'},'txt':{'stringValue':'Avispas'},'est':{'stringValue':'nueva'},'cant':{'integerValue':'1'},'can':{'booleanValue':False}}}}]
+            D=lambda i,t,x,r:{'document':{'name':'x/emerg/'+i,'fields':{'tipo':{'stringValue':t},'nom':{'stringValue':'Ana Prueba'},'txt':{'stringValue':x},'rec':{'stringValue':r},'est':{'stringValue':'nueva'},'cant':{'integerValue':'1'},'can':{'booleanValue':False}}}}
+            l=([D('ana_1','apoyo','Cuatro almuerzos','Almuerzo, Agua')] if os.path.exists('/tmp/ap') else [])+([D('ana_2','cortadura','Se corto la mano','Llamar al 9-1-1, Camilla')] if os.path.exists('/tmp/hay') else [])
+            o=l or o
         else:o={}
         o=json.dumps(o).encode();s.send_response(200);s.send_header('content-length',str(len(o)));s.end_headers();s.wfile.write(o)
     def log_message(s,*a):pass
