@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(AQUI, '..'), WEB = path.join(APP, '..');
 const WWW = path.join(APP, 'www'), DEST = path.join(WWW, 'Tkabi-App');
-const FUERA = new Set(['android-app', 'firebase', 'diagnostico-mapas', 'README.md', 'node_modules', 'wrangler.jsonc', '_headers']);
+const FUERA = new Set(['android-app', 'firebase', 'diagnostico-mapas', 'README.md', 'node_modules', 'wrangler.jsonc', '_headers', 'pasar']);
 
 fs.rmSync(WWW, { recursive: true, force: true });
 fs.mkdirSync(DEST, { recursive: true });
