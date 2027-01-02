@@ -59,16 +59,24 @@ public class MainActivity extends BridgeActivity {
         if (lista) abrirEnlace(intent);
     }
 
+    private static final String ANTERIOR = "jeancabr.github.io";
+
     private void abrirEnlace(Intent i) {
         if (i == null || !Intent.ACTION_VIEW.equals(i.getAction())) return;
         // al volver desde «apps recientes» Android repite el último enlace: no se abre otra vez
         if ((i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         Uri u = i.getData();
         Bridge b = getBridge();
-        if (u == null || b == null || !"https".equals(u.getScheme()) || !b.getHost().equalsIgnoreCase(u.getHost())) return;
+        if (u == null || b == null || !"https".equals(u.getScheme()) || u.getHost() == null || u.getPath() == null) return;
         String p = u.getPath();
-        if (p == null || !(p.equals("/Tkabi-App/") || p.startsWith("/Tkabi-App/ver/"))) return;
-        b.getWebView().loadUrl(u.toString());
+        // los QR y enlaces de la dirección anterior abren la misma página en la oficial
+        if (ANTERIOR.equalsIgnoreCase(u.getHost())) {
+            if (!p.startsWith("/Tkabi-App/")) return;
+            p = p.substring("/Tkabi-App".length());
+        } else if (!b.getHost().equalsIgnoreCase(u.getHost())) return;
+        if (p.isEmpty()) p = "/";
+        if (!(p.equals("/") || p.startsWith("/ver/"))) return;
+        b.getWebView().loadUrl(u.buildUpon().authority(b.getHost()).path(p).build().toString());
     }
 
     /** Cada herramienta vive en su carpeta: «…/mapa/» debe abrir «…/mapa/index.html». */

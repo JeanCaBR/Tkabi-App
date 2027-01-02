@@ -4,8 +4,8 @@
   "webDir": "www",
   "server": {
     "androidScheme": "https",
-    "hostname": "jeancabr.github.io",
-    "appStartPath": "/Tkabi-App/index.html"
+    "hostname": "tkabi-app.com",
+    "appStartPath": "/index.html"
   },
   "android": { "backgroundColor": "#eef1ea" }
 }
