@@ -10,17 +10,19 @@ function raw(k){try{return gi.call(LS,k)}catch(e){return null}}
 function rawSet(k,v){try{si.call(LS,k,v)}catch(e){}}
 function rawDel(k){try{ri.call(LS,k)}catch(e){}}
 var R=null;try{R=JSON.parse(raw(REG)||'null')}catch(e){}
-if(!R||!R.list||!R.list.length){var n=Date.now();R={v:1,act:'p1',list:[{id:'p1',nom:'Proyecto 1',t:n,mod:n,legacy:true}]};rawSet(REG,JSON.stringify(R))}
+if(!R||!R.list||!R.list.length){var n=Date.now();R={v:1,act:'p1',list:[{id:'p1',nom:'Proyecto 1',t:n,mod:n,legacy:true,vac:1}]};rawSet(REG,JSON.stringify(R))}
 function guardarReg(){rawSet(REG,JSON.stringify(R))}
 function get(id){for(var i=0;i<R.list.length;i++)if(R.list[i].id===id)return R.list[i];return null}
 /* Mapa General: un espacio oculto en la lista de proyectos, uno por cuenta (du). Solo se abre con «mapa/?g=1» y no cambia el proyecto abierto. */
-function vis(){return R.list.filter(function(x){return!x.ws&&!x.gen})}
+/* «vac»: espacio en blanco que existe solo para que las herramientas siempre tengan dónde escribir. No sale en la lista; al escribir algo pasa a ser un proyecto normal. */
+function vis(){return R.list.filter(function(x){return!x.ws&&!x.gen&&!x.vac})}
+function hueco(){var p=R.list.filter(function(x){return x.vac})[0];if(!p){p=crear('Proyecto 1');p.vac=1;guardarReg()}return p}
 function genAct(){var p=get(R.gen);if(!p||!p.gen){p=crear('Mapa General');p.gen=1;R.gen=p.id;guardarReg()}return p}
 var SEG=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'').split('/').pop(),ESG=SEG==='mapa'&&/[?&]g=1(&|$)/.test(location.search);
-var act=get(R.act);if(!act||act.gen)act=vis()[0]||crear('Proyecto 1');if(R.act!==act.id){R.act=act.id;guardarReg()}
+var act=get(R.act);if(!act||act.gen)act=vis()[0]||hueco();if(R.act!==act.id){R.act=act.id;guardarReg()}
 if(ESG)act=genAct();
 function pk(p,k){return p.legacy?k:'p:'+p.id+':'+k}
-var tm=null;function tocar(){act.mod=Date.now();clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
+var tm=null;function tocar(){act.mod=Date.now();delete act.vac;clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
 addEventListener('pagehide',function(){if(tm){clearTimeout(tm);guardarReg()}});
 /* Claves que no se pueden escribir en el proyecto abierto: un formulario asignado a otra persona (en el proyecto del dueño)
    o todo lo que no sea el formulario asignado y la cabecera (en el espacio de trabajo de quien lo recibió). */
@@ -53,11 +55,11 @@ function vacio(o){
   return false;
 }
 function nuevoId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
-function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return p.nom===n}))n=b+' ('+(i++)+')';return n}
+function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return!p.vac&&p.nom===n}))n=b+' ('+(i++)+')';return n}
 function crear(nom,extra){var t=Date.now(),p={id:nuevoId(),nom:nom,t:t,mod:t};R.list.push(p);guardarReg();return p}
 function bytesB64(b){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(f.result)};f.onerror=function(){no(f.error)};f.readAsDataURL(b)})}
 window.TKP={
-  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws,gen:!!act.gen}},
+  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws,gen:!!act.gen,vac:!!act.vac}},
   lista:function(){return vis().map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
   gen:function(){return genAct().id},
   /* cada cuenta usa su propio Mapa General; el que se dibujó sin cuenta pasa a la primera que entra */
@@ -89,7 +91,7 @@ window.TKP={
   lkFijar:function(id,m){var p=get(id);if(!p)return;if(m&&Object.keys(m).length)p.lk=m;else delete p.lk;guardarReg()},
   bloqueo:function(key){return act.lk&&act.lk[key]?JSON.parse(JSON.stringify(act.lk[key])):null},
   leerForm:function(id,key){var p=get(id);return p?raw(pk(p,key)):null},
-  escribirForm:function(id,key,v){var p=get(id);if(!p||!SC.test(key))return;if(v==null||v==='')rawDel(pk(p,key));else rawSet(pk(p,key),v);p.mod=Date.now();guardarReg()},
+  escribirForm:function(id,key,v){var p=get(id);if(!p||!SC.test(key))return;if(v==null||v==='')rawDel(pk(p,key));else rawSet(pk(p,key),v);delete p.vac;p.mod=Date.now();guardarReg()},
   /* espacio de trabajo de quien recibe un formulario: un proyecto oculto con solo ese formulario y su contexto de lectura */
   wsDe:function(aid){for(var i=0;i<R.list.length;i++)if(R.list[i].ws&&R.list[i].ws.aid===aid)return R.list[i].id;return null},
   wsLista:function(){return R.list.filter(function(p){return p.ws}).map(function(p){return{id:p.id,aid:p.ws.aid}})},
@@ -110,7 +112,7 @@ window.TKP={
     var p=get(id);if(!p||!p.ws)return;
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
-    if(R.act===id){var v=vis(),q=get(R.prev);if(!q||q.ws)q=v[0]||crear('Proyecto 1');R.act=q.id;act=q}
+    if(R.act===id){var v=vis(),q=get(R.prev);if(!q||q.ws)q=v[0]||hueco();R.act=q.id;act=q}
     guardarReg();
   },
   entrarWS:function(id){var p=get(id);if(!p||!p.ws)return;if(!act.ws)R.prev=act.id;R.act=id;act=p;guardarReg()},
@@ -118,7 +120,7 @@ window.TKP={
   salirWS:function(){
     if(!act.ws)return false;
     var q=get(R.prev);if(!q||q.ws)q=vis()[0];
-    if(!q){q=crear('Proyecto 1')}
+    if(!q){q=hueco()}
     R.act=q.id;act=q;guardarReg();return true;
   },
   /* ---- enlace con la nube ---- */
@@ -151,7 +153,7 @@ window.TKP={
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
     var v=vis();
-    if(!v.length){var q=crear('Proyecto 1');R.act=q.id}
+    if(!v.length){var q=hueco();R.act=q.id}
     else if(R.act===id)R.act=v[0].id;act=get(R.act);
     guardarReg();
     return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(dbOf(p));r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}});
@@ -165,7 +167,7 @@ window.TKP={
   borrarTodo:function(){
     var ks=[],i,bd=R.list.map(dbOf).concat(['tkabi-mapa','tkabi-visor-fotos']);
     for(i=0;i<LS.length;i++){var k=LS.key(i);if(/^(tkabi|p:p)/.test(k)||SC.test(k))ks.push(k)}
-    R.list=[];act=crear('Proyecto 1');R.act=act.id;ks.forEach(rawDel);
+    R.list=[];act=hueco();R.act=act.id;ks.forEach(rawDel);
     try{sessionStorage.clear()}catch(e){}
     return Promise.all(bd.map(function(n){return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(n);r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}})})
       .concat([window.caches?caches.delete('tkabi-tiles').catch(function(){}):0,window.TKNativo?TKNativo.borrarTracks():0,window.TKNativo&&TKNativo.guardiaDetener?TKNativo.guardiaDetener({}):0]));
@@ -379,7 +381,7 @@ dialog#acdlg{width:min(94vw,460px);max-height:92vh;overflow:auto;border:0;border
 <a class="op" href="#compartidos" id="ocom"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></span><span class="ot"><b>Mis mapas compartidos</b><small>Mapas que le compartieron con un QR o enlace.</small><em id="ecom"></em></span><svg class="chev r" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
 </nav>
 <section id="v-proyectos" class="vista" hidden><a class="atr" href="#">← Inicio</a><div id="pdlg"><h1 tabindex="-1">Mis proyectos</h1><p class="sub">Cada incendio es un proyecto con su propio mapa e informes. Abra uno para trabajar en él.</p>
-<div class="top"><button type="button" class="main" id="pnew">+ Nuevo proyecto</button><button type="button" id="pimp">Importar archivo</button></div>
+<div class="top"><button type="button" class="main" id="pnew" style="flex:1 1 auto">+ Nuevo proyecto</button><button type="button" id="pimp">Importar archivo</button></div>
 <div id="pcta"></div>
 <input type="file" id="pfile" accept=".tkabi,.json,application/json" hidden>
 <div id="plist"></div><div id="pdis"></div><div id="pmsg" role="status"></div></div></section>
@@ -439,6 +441,29 @@ addEventListener('appinstalled',function(){box.hidden=true});})();
 .pi .mas summary::-webkit-details-marker{display:none}.pi .mas summary::after{content:'▾';font-size:16px;transition:transform .15s}.pi .mas[open] summary::after{transform:rotate(180deg)}
 .pi .mas summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
 .pi .mg{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px 0 4px}.pi .mg button{width:100%;min-height:44px;font-size:14px;padding:0 8px}.pi .mg .dn{grid-column:1/-1}
+/* tarjetas de proyecto: el encabezado muestra el dibujo del propio mapa */
+#plist .pi{padding:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:0 0 16px;box-shadow:0 2px 10px #0000001c}
+#plist .pi.on{border-color:var(--line)}
+.pcv{position:relative;display:flex;align-items:flex-end;min-height:118px;padding:14px 16px 12px;background:linear-gradient(120deg,#2c6b50,#1b4534 70%,#153528);color:#fff;cursor:pointer;overflow:hidden}
+.pcv>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.pcv .cn{fill:none;stroke:#fff;stroke-opacity:.17;stroke-width:1.5}
+.pcv::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#17382bd9 0,#17382b99 42%,transparent 70%);pointer-events:none}
+.pcv .tx{position:relative;z-index:1;min-width:0;max-width:72%}
+.pcv b{display:block;font-size:21px;line-height:1.2;overflow-wrap:anywhere;text-shadow:0 1px 3px #0007}.pcv small{display:block;margin-top:3px;font-size:14px;color:#e2eee7}
+.pcv .ult{display:inline-block;margin-bottom:7px;padding:2px 9px;border-radius:99px;background:#f7bd0a;color:#16211b;font-size:12px;font-weight:700}
+#plist .cb{padding:12px 14px 14px}
+.chs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.chs span{padding:4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:600}.chs .va{border-style:dashed;color:var(--mut);font-weight:500}
+#plist .mks{margin:0 0 10px}
+#plist .nb{display:flex;align-items:center;gap:7px;margin:0 0 12px;font-size:14px;color:var(--mut)}#plist .nb svg{flex:none;width:19px;height:19px;color:#2f9e44}#plist .nb.w svg{color:#e8a200}#plist .nb.w{color:var(--ink)}
+#plist .ac{display:flex;gap:8px}#plist .ac button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border-width:1.5px;border-radius:12px;padding:0 10px}
+#plist .ac>button{flex:1 1 auto}
+#plist .ac>.mbt{flex:0 0 50px;padding:0;border-color:var(--line);color:var(--ink)}#plist .mbt svg{width:22px;height:22px;fill:currentColor}#plist .mbt[aria-expanded=true]{background:var(--bg);border-color:var(--pri)}
+.pcv:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+#plist .mg{display:grid;grid-template-columns:1fr;gap:0;margin-top:10px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}#plist .mg[hidden]{display:none}
+#pdlg #plist .mg button{justify-content:flex-start;width:100%;min-height:48px;border:0;border-radius:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);gap:12px;grid-column:auto}#pdlg #plist .mg button:first-child{border-top:0}#pdlg #plist .mg button:hover{background:var(--bg)}
+#plist .mg svg{color:var(--pri);width:20px;height:20px}#pdlg #plist .mg .dn{color:#c92a2a}#plist .mg .dn svg{color:inherit}
+.nada{padding:30px 20px 26px;text-align:center;border:2px dashed var(--line);border-radius:18px;background:var(--card);margin:0 0 16px}.nada svg{width:58px;height:58px;fill:none;stroke:var(--pri);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.nada svg .fg{stroke:#e8590c}.nada b{display:block;margin:8px 0 4px;font-size:19px}.nada p{margin:0;color:var(--mut);font-size:15px}
+#pdis .pi{border:1.5px dashed var(--line);border-radius:16px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:14px;align-items:center}#pdis .pi>svg{grid-row:1/3;width:34px;height:34px;padding:7px;box-sizing:content-box;border-radius:13px;background:var(--bg);color:var(--pri);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#pdis .pm{margin:0}#pdis .pb{grid-column:1/-1;margin-top:10px}#pdis .pb button{flex:1;min-height:46px;border-radius:12px}
+@media(prefers-color-scheme:dark){#pdlg #plist .mg .dn{color:#ff9c8f}}
 #pmsg{min-height:22px;color:var(--acc);font-size:15px;margin:6px 0 0}
 #pcta{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px}
 #pcta:empty{display:none}
@@ -1216,22 +1241,49 @@ function marcas(p){
 }
 function leerGuardia(){if(!window.TKNativo||!TKNativo.guardiaEstado)return;TKNativo.guardiaEstado().then(function(e){var l=String(e.pids||'').split(',').filter(Boolean);if(l.join()!==GPIDS.join()){GPIDS=l;pintarMarcas()}}).catch(function(){})}
 function pintarMarcas(){
-  Array.prototype.forEach.call(document.querySelectorAll('#plist .pi'),function(d){var p=T.lista().filter(function(x){return x.id===d.dataset.id})[0],v=d.querySelector('.mks');if(v)v.remove();if(p)d.querySelector('.ph').insertAdjacentHTML('afterend',marcas(p))});
+  Array.prototype.forEach.call(document.querySelectorAll('#plist .pi'),function(d){var p=T.lista().filter(function(x){return x.id===d.dataset.id})[0],v=d.querySelector('.mks');if(v)v.remove();if(p)d.querySelector('.cb').insertAdjacentHTML('afterbegin',marcas(p))});
   var c=document.querySelector('#v-proyecto .mapc'),a=T.act(),v=c&&c.querySelector('.mks');if(v)v.remove();if(c&&a&&!a.gen&&!a.ws)c.insertAdjacentHTML('afterbegin',marcas(a));
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden)leerGuardia()});addEventListener('hashchange',function(){setTimeout(pintarMarcas,0)});setTimeout(function(){pintarMarcas();leerGuardia()},0);
+var CLD='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 19a5 5 0 0 1-.6-9.960A6.500 6.500 0 0 1 18.700 9.800 4.700 4.700 0 0 1 17.700 19z"/></svg>';
 function nubeTxt(p){
   var n=T.nube(p.id);if(!n)return'';
-  if(!U)return'<div class="nb">☁ En la nube · inicie sesión para sincronizar</div>';
-  var e=EST[p.id];if(!e)return'<div class="nb">☁ En la nube · comprobando…</div>';
-  var m={aldia:'☁ En la nube · al día',local:'☁ En la nube · hay cambios sin subir',nube:'☁ En la nube · hay cambios nuevos en la nube',conflicto:'☁ Cambios en este dispositivo y en la nube a la vez',perdido:'☁ La copia en la nube ya no existe',sinacceso:'☁ La copia en la nube es de otra cuenta o ya no existe: pulse Sincronizar',error:'☁ No se pudo comprobar la nube'};
+  if(!U)return'<div class="nb">'+CLD+'En la nube · inicie sesión para sincronizar</div>';
+  var e=EST[p.id];if(!e)return'<div class="nb">'+CLD+'En la nube · comprobando…</div>';
+  var m={aldia:'En la nube · al día',local:'En la nube · hay cambios sin subir',nube:'En la nube · hay cambios nuevos en la nube',conflicto:'Cambios en este dispositivo y en la nube a la vez',perdido:'La copia en la nube ya no existe',sinacceso:'La copia en la nube es de otra cuenta o ya no existe: pulse Sincronizar',error:'No se pudo comprobar la nube'};
   var rol=e.rol==='viewer'?' (solo lectura)':e.rol==='editor'?' (editor)':'';
-  return'<div class="nb'+(/aldia/.test(e.estado)?'':' w')+'">'+(m[e.estado]||'')+rol+'</div>';
+  return'<div class="nb'+(/aldia/.test(e.estado)?'':' w')+'">'+CLD+'<span>'+(m[e.estado]||'')+rol+'</span></div>';
+}
+/* portada de la tarjeta: los dibujos del mapa del proyecto sobre curvas de nivel */
+var CAR={quemada:'#ff7a3d',potencial:'#f7bd0a',amenaza:'#ff6b6b',proteger:'#a98bff',segura:'#69db7c',trabajo:'#74c0fc'},CLI={ctrl:'#ff6b6b',def:'#ffa94d',via:'#fff',sen:'#e8c39a',rio:'#74c0fc',seg:'#da77f2',defp:'#ffa94d'};
+function portada(id){
+  var cu='<path class="cn" d="M300-10c-34 26-22 60 12 78s34 46 12 70M330-10c-32 26-16 56 14 72s34 46 16 74M362-10c-28 22-14 48 12 62s34 46 20 76M396-10c-26 20-8 42 14 54s30 46 22 80"/><path class="cn" d="M470 20c22-12 48-4 52 16s-10 40-34 40-40-16-36-32 6-17 18-24z"/><path class="cn" d="M478 31c13-7 29-3 31 9s-7 23-20 23-24-10-22-19 4-10 11-13z"/>',h='';
+  try{
+    var m=JSON.parse(T.leerForm(id,'mapa-incendio')||'null')||{};if(Array.isArray(m))m={areas:m};
+    var hx=function(c,d){return/^#[0-9a-f]{6}$/i.test(c||'')?c:d},L=[],P=[];
+    var ok=function(p){return p&&isFinite(p[0])&&isFinite(p[1])&&p[0]!==null&&p[1]!==null};
+    (m.areas||[]).forEach(function(a){var q=(a.pts||[]).filter(ok);if(q.length>2)L.push([q,a.t==='per'?hx(a.c,'#74c0fc'):CAR[a.t]||CAR.quemada,1])});
+    (m.lines||[]).forEach(function(l){var q=(l.pts||[]).filter(ok);if(q.length>1)L.push([q,l.t==='per'?hx(l.c,'#74c0fc'):CLI[l.t]||'#fff',0])});
+    (m.tracks||[]).forEach(function(t){var q=(t.pts||[]).filter(ok);if(q.length>1)L.push([q,'#4dabf7',0])});
+    (m.marks||[]).forEach(function(k){if(ok([k.lat,k.lng])&&k.lat!=null)P.push([k.lat,k.lng])});
+    var t=P.slice();L.forEach(function(x){t=t.concat(x[0])});
+    if(t.length){
+      var a0=1/0,a1=-1/0,o0=1/0,o1=-1/0;t.forEach(function(p){a0=Math.min(a0,p[0]);a1=Math.max(a1,p[0]);o0=Math.min(o0,p[1]);o1=Math.max(o1,p[1])});
+      var k=Math.cos((a0+a1)/2*Math.PI/180),W=Math.max((o1-o0)*k,1e-5),H=Math.max(a1-a0,1e-5),e=Math.min(200/W,92/H),
+        xy=function(p){return((410+((p[1]-(o0+o1)/2)*k)*e).toFixed(1)+' '+(64-(p[0]-(a0+a1)/2)*e).toFixed(1))};
+      var ra=function(q){var n=Math.ceil(q.length/160);return q.filter(function(_,i){return i%n===0||i===q.length-1})};
+      L.slice(0,120).forEach(function(x){h+='<path d="M'+ra(x[0]).map(xy).join('L')+(x[2]?'Z':'')+'" fill="'+(x[2]?x[1]:'none')+'" fill-opacity=".38" stroke="'+x[1]+'" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"/>'});
+      P.slice(0,80).forEach(function(p){var c=xy(p).split(' ');h+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="4" fill="#fff" stroke="#16211b" stroke-width="1.500"/>'});
+    }
+  }catch(e){}
+  return'<svg viewBox="0 0 540 128" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">'+cu+h+'</svg>';
 }
 function pintar(){
   var a=T.act();$('#pnom').textContent=a.nom;estados();
-  $('#plist').innerHTML=T.lista().map(function(p){
-    var on=p.id===a.id,r=T.resumen(p.id).map(function(k){return T.etiquetas[k]}).join(', '),n=T.nube(p.id);
+  var LP=T.lista();
+  if(!LP.length)$('#plist').innerHTML='<div class="nada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="fg" d="M12 10c.6 1.900 2.700 2.600 2.700 4.700a2.700 2.700 0 0 1-5.400 0c0-1 .5-1.700 1.100-2.200.2 1 .6 1.300 1 1.400.300-1 .200-2.400.600-3.900z"/></svg><b>No hay proyectos en este dispositivo</b><p>Toque «+ Nuevo proyecto» para empezar uno, o impórtelo desde un archivo.</p></div>';
+  else $('#plist').innerHTML=LP.map(function(p){
+    var on=p.id===a.id,r=T.resumen(p.id).map(function(k){return'<span>'+esc(T.etiquetas[k])+'</span>'}).join(''),n=T.nube(p.id);
     var nube=U&&PF!==undefined&&(!PF||PF.rol!=='consulta');
     var IC={
       open:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H8.5a2 2 0 0 0-1.9 1.4L4 18.5V7z"/><path d="M4 18.5 6.6 11.4A2 2 0 0 1 8.5 10H22l-2.6 7.2A2 2 0 0 1 17.5 18.5z"/>',
@@ -1249,8 +1301,8 @@ function pintar(){
     var nubePri=!U||!nube?'':n?B('sync','Sincronizar'):B('up','Subir a la nube');
     var pri=B('open','Abrir','main')+nubePri;
     var mas=B('shr','Compartir mapa')+B('ren','Renombrar')+B('dup','Duplicar')+B('exp','Exportar')+(U&&nube&&n?B('unc','Quitar de la nube','dn'):'');
-    var tr='<button type="button" class="tr" data-a="del" aria-label="Eliminar proyecto" title="Eliminar proyecto"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC.del+'</svg></button>';
-    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="ph"><b>'+esc(p.nom)+'</b>'+(on&&T.lista().length>1?'<span class="bd">Último abierto</span>':'')+tr+'</div>'+marcas(p)+'<div class="pm">Modificado: '+fecha(p.mod)+'<br>'+(r?'Con datos: '+esc(r):'Vacío')+'</div>'+nubeTxt(p)+(pri?'<div class="pp">'+pri+'</div>':'')+'<details class="mas"'+(MAS[p.id]?' open':'')+'><summary>Más acciones</summary><div class="mg">'+mas+'</div></details></div>';
+    mas+=B('del','Eliminar proyecto','dn');
+    return '<div class="pi'+(on?' on':'')+'" data-id="'+p.id+'"><div class="pcv ph" data-abre="1">'+portada(p.id)+'<div class="tx">'+(on&&LP.length>1?'<span class="ult">Último abierto</span>':'')+'<b>'+esc(p.nom)+'</b><small>'+fecha(p.mod)+'</small></div></div><div class="cb">'+marcas(p)+'<div class="chs">'+(r||'<span class="va">Todavía sin datos</span>')+'</div>'+nubeTxt(p)+'<div class="ac">'+pri+'<button type="button" class="mbt" data-a="mas" aria-expanded="'+!!MAS[p.id]+'" title="Más acciones" aria-label="Más acciones de '+esc(p.nom)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div><div class="mg"'+(MAS[p.id]?'':' hidden')+'>'+mas+'</div></div></div>';
   }).join('');
   pintarCuenta();pintarDis();
 }
@@ -1649,7 +1701,7 @@ function refrescar(){
 function pintarDis(){
   var d=$('#pdis');
   if(!U||!DIS||!DIS.length){d.innerHTML='';return}
-  d.innerHTML='<h3>En su cuenta, no en este dispositivo</h3>'+DIS.map(function(c){return'<div class="pi" data-cid="'+esc(c.id)+'"><div class="ph"><b>'+esc(c.nom)+'</b></div><div class="pm">'+(c.rol==='owner'?'Suyo':c.rol==='editor'?'Compartido (editor)':'Compartido (solo lectura)')+(c.mod?' · '+fecha(c.mod):'')+'</div><div class="pb"><button type="button" class="main" data-a="get">Descargar a este dispositivo</button></div></div>'}).join('');
+  d.innerHTML='<h3>En su cuenta, no en este dispositivo</h3>'+DIS.map(function(c){return'<div class="pi" data-cid="'+esc(c.id)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 8.500a4 4 0 0 1-.5 8.500"/><path d="M12 11v9M9 17l3 3 3-3"/></svg><div class="ph"><b>'+esc(c.nom)+'</b></div><div class="pm">'+(c.rol==='owner'?'Suyo':c.rol==='editor'?'Compartido (editor)':'Compartido (solo lectura)')+(c.mod?' · '+fecha(c.mod):'')+'</div><div class="pb"><button type="button" class="main" data-a="get">Descargar a este dispositivo</button></div></div>'}).join('');
 }
 $('#pdis').onclick=function(e){
   var b=e.target.closest('button[data-a=get]');if(!b)return;var cid=b.closest('.pi').dataset.cid;
@@ -1794,6 +1846,7 @@ var PIDE='';
 function mostrar(foco){
   var v=actual(),con=!!U||sesionGuardada();
   if(v&&v!=='compartidos'&&!con){PIDE=v;history.replaceState(null,'',location.pathname);v='';abrirLogin()}
+  if(v==='proyecto'&&T.act().vac){history.replaceState(null,'','#proyectos');v='proyectos'}
   if(v!=='compartidos')pararScan();
   $('#v-ini').hidden=!!v;Object.keys(VISTAS).forEach(function(k){$('#v-'+k).hidden=k!==v});
   if(v==='proyectos')abrir();else if(v==='proyecto'){pintar();pintarCD();pintarAsig();cargarAsig()}else if(v==='asignados')entrarFA();else if(v==='compartidos')abrirVis();else estados();
@@ -1806,7 +1859,7 @@ addEventListener('pageshow',function(e){if(e.persisted)location.reload()});
 function estados(){
   var con=!!U||sesionGuardada(),l=T.lista(),v=visores().length;
   $('#egen').textContent=con?driveTxt():'';
-  $('#epro').textContent=!con?'Inicie sesión para usarlos':l.length===1?'1 proyecto':l.length+' proyectos';
+  $('#epro').textContent=!con?'Inicie sesión para usarlos':!l.length?'Ninguno en este dispositivo':l.length===1?'1 proyecto':l.length+' proyectos';
   if(!con){$('#easg').className='';$('#easg').textContent='Inicie sesión para verlos'}else if(/^Inicie/.test($('#easg').textContent))$('#easg').textContent='';
   $('#ecom').textContent=v?v+(v===1?' mapa guardado':' mapas guardados'):'';
 }
@@ -1844,10 +1897,11 @@ $('#pfile').onchange=function(){
   var fr=new FileReader();fr.onload=function(){T.importar(fr.result).then(function(id){T.abrir(id);pintar();msg('Proyecto importado y abierto.')}).catch(function(e){msg(e.message||'No se pudo importar el archivo.')})};
   fr.onerror=function(){msg('No se pudo leer el archivo.')};fr.readAsText(f);
 };
-$('#plist').addEventListener('toggle',function(e){var d=e.target;if(d.classList&&d.classList.contains('mas'))MAS[d.closest('.pi').dataset.id]=d.open},true);
 $('#plist').onclick=function(e){
+  var cv=e.target.closest('[data-abre]');if(cv){T.abrir(cv.closest('.pi').dataset.id);ASG=[];irV('proyecto');return}
   var b=e.target.closest('button[data-a]');if(!b)return;
   var id=b.closest('.pi').dataset.id,a=b.dataset.a,p=T.lista().filter(function(x){return x.id===id})[0];if(!p)return;
+  if(a==='mas'){var ab=MAS[id]=!MAS[id];b.setAttribute('aria-expanded',ab);b.closest('.cb').querySelector('.mg').hidden=!ab;return}
   if(a==='open'){T.abrir(id);ASG=[];irV('proyecto');return}
   if(a==='up'){b.disabled=true;msg('Subiendo…');N.subir(id).then(function(){delete EST[id];fin2('Proyecto subido a la nube.')}).catch(function(x){b.disabled=false;msg(x.message)});return}
   if(a==='sync'){sincronizar(id,b);return}

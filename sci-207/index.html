@@ -10,17 +10,19 @@ function raw(k){try{return gi.call(LS,k)}catch(e){return null}}
 function rawSet(k,v){try{si.call(LS,k,v)}catch(e){}}
 function rawDel(k){try{ri.call(LS,k)}catch(e){}}
 var R=null;try{R=JSON.parse(raw(REG)||'null')}catch(e){}
-if(!R||!R.list||!R.list.length){var n=Date.now();R={v:1,act:'p1',list:[{id:'p1',nom:'Proyecto 1',t:n,mod:n,legacy:true}]};rawSet(REG,JSON.stringify(R))}
+if(!R||!R.list||!R.list.length){var n=Date.now();R={v:1,act:'p1',list:[{id:'p1',nom:'Proyecto 1',t:n,mod:n,legacy:true,vac:1}]};rawSet(REG,JSON.stringify(R))}
 function guardarReg(){rawSet(REG,JSON.stringify(R))}
 function get(id){for(var i=0;i<R.list.length;i++)if(R.list[i].id===id)return R.list[i];return null}
 /* Mapa General: un espacio oculto en la lista de proyectos, uno por cuenta (du). Solo se abre con «mapa/?g=1» y no cambia el proyecto abierto. */
-function vis(){return R.list.filter(function(x){return!x.ws&&!x.gen})}
+/* «vac»: espacio en blanco que existe solo para que las herramientas siempre tengan dónde escribir. No sale en la lista; al escribir algo pasa a ser un proyecto normal. */
+function vis(){return R.list.filter(function(x){return!x.ws&&!x.gen&&!x.vac})}
+function hueco(){var p=R.list.filter(function(x){return x.vac})[0];if(!p){p=crear('Proyecto 1');p.vac=1;guardarReg()}return p}
 function genAct(){var p=get(R.gen);if(!p||!p.gen){p=crear('Mapa General');p.gen=1;R.gen=p.id;guardarReg()}return p}
 var SEG=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'').split('/').pop(),ESG=SEG==='mapa'&&/[?&]g=1(&|$)/.test(location.search);
-var act=get(R.act);if(!act||act.gen)act=vis()[0]||crear('Proyecto 1');if(R.act!==act.id){R.act=act.id;guardarReg()}
+var act=get(R.act);if(!act||act.gen)act=vis()[0]||hueco();if(R.act!==act.id){R.act=act.id;guardarReg()}
 if(ESG)act=genAct();
 function pk(p,k){return p.legacy?k:'p:'+p.id+':'+k}
-var tm=null;function tocar(){act.mod=Date.now();clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
+var tm=null;function tocar(){act.mod=Date.now();delete act.vac;clearTimeout(tm);tm=setTimeout(guardarReg,1500)}
 addEventListener('pagehide',function(){if(tm){clearTimeout(tm);guardarReg()}});
 /* Claves que no se pueden escribir en el proyecto abierto: un formulario asignado a otra persona (en el proyecto del dueño)
    o todo lo que no sea el formulario asignado y la cabecera (en el espacio de trabajo de quien lo recibió). */
@@ -53,11 +55,11 @@ function vacio(o){
   return false;
 }
 function nuevoId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
-function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return p.nom===n}))n=b+' ('+(i++)+')';return n}
+function nombreLibre(b){var n=b,i=2;while(R.list.some(function(p){return!p.vac&&p.nom===n}))n=b+' ('+(i++)+')';return n}
 function crear(nom,extra){var t=Date.now(),p={id:nuevoId(),nom:nom,t:t,mod:t};R.list.push(p);guardarReg();return p}
 function bytesB64(b){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(f.result)};f.onerror=function(){no(f.error)};f.readAsDataURL(b)})}
 window.TKP={
-  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws,gen:!!act.gen}},
+  act:function(){return{id:act.id,nom:act.nom,ws:!!act.ws,gen:!!act.gen,vac:!!act.vac}},
   lista:function(){return vis().map(function(p){return{id:p.id,nom:p.nom,t:p.t,mod:p.mod}})},
   gen:function(){return genAct().id},
   /* cada cuenta usa su propio Mapa General; el que se dibujó sin cuenta pasa a la primera que entra */
@@ -89,7 +91,7 @@ window.TKP={
   lkFijar:function(id,m){var p=get(id);if(!p)return;if(m&&Object.keys(m).length)p.lk=m;else delete p.lk;guardarReg()},
   bloqueo:function(key){return act.lk&&act.lk[key]?JSON.parse(JSON.stringify(act.lk[key])):null},
   leerForm:function(id,key){var p=get(id);return p?raw(pk(p,key)):null},
-  escribirForm:function(id,key,v){var p=get(id);if(!p||!SC.test(key))return;if(v==null||v==='')rawDel(pk(p,key));else rawSet(pk(p,key),v);p.mod=Date.now();guardarReg()},
+  escribirForm:function(id,key,v){var p=get(id);if(!p||!SC.test(key))return;if(v==null||v==='')rawDel(pk(p,key));else rawSet(pk(p,key),v);delete p.vac;p.mod=Date.now();guardarReg()},
   /* espacio de trabajo de quien recibe un formulario: un proyecto oculto con solo ese formulario y su contexto de lectura */
   wsDe:function(aid){for(var i=0;i<R.list.length;i++)if(R.list[i].ws&&R.list[i].ws.aid===aid)return R.list[i].id;return null},
   wsLista:function(){return R.list.filter(function(p){return p.ws}).map(function(p){return{id:p.id,aid:p.ws.aid}})},
@@ -110,7 +112,7 @@ window.TKP={
     var p=get(id);if(!p||!p.ws)return;
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
-    if(R.act===id){var v=vis(),q=get(R.prev);if(!q||q.ws)q=v[0]||crear('Proyecto 1');R.act=q.id;act=q}
+    if(R.act===id){var v=vis(),q=get(R.prev);if(!q||q.ws)q=v[0]||hueco();R.act=q.id;act=q}
     guardarReg();
   },
   entrarWS:function(id){var p=get(id);if(!p||!p.ws)return;if(!act.ws)R.prev=act.id;R.act=id;act=p;guardarReg()},
@@ -118,7 +120,7 @@ window.TKP={
   salirWS:function(){
     if(!act.ws)return false;
     var q=get(R.prev);if(!q||q.ws)q=vis()[0];
-    if(!q){q=crear('Proyecto 1')}
+    if(!q){q=hueco()}
     R.act=q.id;act=q;guardarReg();return true;
   },
   /* ---- enlace con la nube ---- */
@@ -151,7 +153,7 @@ window.TKP={
     claves(p).forEach(function(c){rawDel(c[1])});
     R.list.splice(R.list.indexOf(p),1);
     var v=vis();
-    if(!v.length){var q=crear('Proyecto 1');R.act=q.id}
+    if(!v.length){var q=hueco();R.act=q.id}
     else if(R.act===id)R.act=v[0].id;act=get(R.act);
     guardarReg();
     return new Promise(function(ok){try{var r=indexedDB.deleteDatabase(dbOf(p));r.onsuccess=r.onerror=r.onblocked=function(){ok()}}catch(e){ok()}});
