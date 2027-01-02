@@ -1,20 +1,11 @@
-P=com.tkabi.app.prueba; S=$P/com.tkabi.app.GuardiaService
-nohup python3 emu-prueba/servidor.py > /tmp/srv.log 2>&1 < /dev/null &
-SV=$!
-adb install -r -g /tmp/app.apk
-adb shell am start -W -n $P/com.tkabi.app.MainActivity; sleep 15; adb shell input keyevent HOME
-H=$(( ($(date +%s)+80000)*1000 ))
-printf 'pids=p1x\ntit.p1x=La Gloria\nuid=u1\nrefresco=R\nllave=K\nid=1\nhasta=%s\n' $H > /tmp/g.cfg
-adb push /tmp/g.cfg /data/local/tmp/g.cfg; adb shell chmod 644 /data/local/tmp/g.cfg
-adb shell "run-as $P mkdir -p files/tracks; run-as $P cp /data/local/tmp/g.cfg files/tracks/guardia.cfg; run-as $P ls -l files/tracks"
-adb logcat -c
-adb shell am start-foreground-service -n $S; sleep 8
-ver(){ echo "=== $1"; adb shell dumpsys notification --noredact | grep -A14 "NotificationRecord(.*$P" | grep -E "NotificationRecord|channel=|android.title|importance|mIntercept|flags" | cut -c1-260; echo "-- audio"; adb shell dumpsys audio | grep -E 'usage=USAGE_ALARM' | tail -3; adb shell dumpsys audio | grep -iE "USAGE_ALARM.*state|STREAM_ALARM" -A3 | head -14; echo "-- vibra"; adb shell dumpsys vibrator_manager 2>/dev/null| grep -iE "mCurrentVibration|$P" | head -4; adb exec-out screencap -p > /tmp/f-$1.png; }
-ver 1-activa
-adb shell am start-foreground-service -n $S -a prueba; sleep 3; ver 1b-prueba; adb shell cmd statusbar expand-notifications; sleep 2; echo '=== panel'; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -o 'text="[^"]\{3,\}"' | head -20; adb shell cmd statusbar collapse; sleep 6
-adb shell input keyevent SLEEP; touch /tmp/hay; sleep 75; ver 2-alarma-bloqueado
-adb shell input keyevent WAKEUP; sleep 2; ver 3-pantalla-bloqueo; adb shell wm dismiss-keyguard; sleep 2; adb shell cmd statusbar expand-notifications; sleep 3; ver 4-panel; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -o 'text="[^"]\{3,\}"' | head -20
-echo "=== canales"; adb shell dumpsys notification --noredact | grep -E "NotificationChannel\{mId='(guardia|emerg)" | cut -c1-400 | sort -u | head
-echo "=== log"; adb logcat -d | grep -E "Tkabi|AndroidRuntime|GuardiaService|MediaPlayer|ForegroundService|FATAL" | tail -50 | cut -c1-260
-kill $SV
+P=com.tkabi.app.prueba
+adb install -r -g /tmp/app.apk; adb logcat -c
+foto(){ echo "=== $1"; adb exec-out screencap -p > /tmp/f-$1.png; adb shell dumpsys activity activities | grep -m1 -E "ResumedActivity" ; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -o 'text="[^"]\{3,\}"' | head -25 | paste -sd' ' | cut -c1-900; }
+adb shell am start -W -n $P/com.tkabi.app.MainActivity; sleep 30; foto 1-inicio
+adb shell "am start -W -n $P/com.tkabi.app.MainActivity -a android.intent.action.VIEW -d 'https://tkabi-app.com/ver/?p=abcdef\&k=ghijkl'"; sleep 15; foto 2-enlace-nuevo
+adb shell "am start -W -n $P/com.tkabi.app.MainActivity -a android.intent.action.VIEW -d 'https://jeancabr.github.io/Tkabi-App/?guardia=abcdef'"; sleep 12; foto 3-inicio-viejo
+adb shell "am start -W -n $P/com.tkabi.app.MainActivity -a android.intent.action.VIEW -d 'https://jeancabr.github.io/Tkabi-App/ver/?p=abcdef\&k=ghijkl'"; sleep 15; foto 4-enlace-viejo
+echo "=== verificacion de enlaces"; adb shell pm verify-app-links --re-verify $P; sleep 25; adb shell pm get-app-links $P
+adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://tkabi-app.com/ver/?p=abcdef\&k=ghijkl'"; sleep 8; foto 5-enlace-sin-nombrar-app
+echo "=== log"; adb logcat -d | grep -E "Capacitor.*(Loading|Handling local|error)|Capacitor/Console|FATAL|AndroidRuntime" | cut -c1-220 | tail -60
 true
